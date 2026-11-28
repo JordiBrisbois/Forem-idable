@@ -60,7 +60,9 @@ Champs de l'instantané : `total_offers` (nullable), `new_offers`,
 
 `parseStatsFilters` lit `contrat` (liste), `mode=exclude` et `region` depuis
 l'URL ; `computeTodaySnapshot(now, filters)` et `computeFilteredHistory`
-appliquent le même fragment SQL à tous les agrégats.
+appliquent le même fragment SQL à tous les agrégats. Seul le calcul **sans**
+filtre est écrit dans `forem_offer_stats_daily` : une vue filtrée est mise en
+cache mais ne doit jamais devenir la référence du jour.
 
 `getOfferStatsCached(filters)` sert d'abord la mémoire (60 s), puis Redis si
 configuré (300 s, clé versionnée), puis calcule. `refreshOfferStats` vide la

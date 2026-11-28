@@ -175,6 +175,28 @@ describeWithDatabase("statistics filters (integration)", () => {
     expect(wallonia.byRegion).toEqual({ Wallonie: 2 });
   });
 
+  it("never overwrites the daily snapshot with a filtered computation", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", contractType: "Durée indéterminée" }),
+        offer({ id: "2", contractType: "Durée déterminée" }),
+      ],
+      syncedAt
+    );
+
+    await computeTodaySnapshot(now);
+    const filtered = await computeTodaySnapshot(now, {
+      contracts: ["CDI"],
+      excludeContracts: false,
+      region: null,
+    });
+
+    expect(filtered.totalOffers).toBe(1);
+    const stored = await getLatestSnapshot();
+    expect(stored?.totalOffers).toBe(2);
+    expect(Object.keys(stored?.byContract ?? {}).sort()).toEqual(["CDD", "CDI"]);
+  });
+
   it("caches each filter combination separately", async () => {
     await upsertOffers(
       [

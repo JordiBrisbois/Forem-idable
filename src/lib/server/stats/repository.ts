@@ -23,7 +23,7 @@ import type {
  * Bump when the shape or the definition of an aggregate changes: snapshots
  * computed by an older version are ignored and rebuilt on the next visit.
  */
-const OFFER_STATS_VERSION = 2;
+const OFFER_STATS_VERSION = 3;
 const HISTORY_DAYS = 90;
 const TOP_SECTORS = 20;
 const TOP_COMMUNES = 15;
@@ -258,6 +258,13 @@ export async function computeTodaySnapshot(
     detailsCached,
     computedAt: now.toISOString(),
   };
+
+  // Only the unfiltered view is the daily reference. Persisting a filtered
+  // computation here overwrote it with a subset and made the contract chips
+  // collapse to the two contracts of the last filtered visit.
+  if (hasStatsFilters(filters)) {
+    return snapshot;
+  }
 
   await db
     .insert(foremOfferStatsDaily)

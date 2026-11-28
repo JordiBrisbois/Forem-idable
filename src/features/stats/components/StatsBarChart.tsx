@@ -10,6 +10,39 @@ import {
 import { cn } from "@/lib/utils";
 import { formatStatNumber } from "@/lib/stats/format";
 
+type CategoryTickProps = {
+  x?: number;
+  y?: number;
+  payload?: { value?: string | number };
+  maxChars: number;
+};
+
+/**
+ * Category label with the full text in a native tooltip.
+ *
+ * Recharts only triggers its chart tooltip over the plotted area, so hovering the
+ * axis label did nothing. A `<title>` on the text gives the full name everywhere,
+ * including when the label is truncated.
+ */
+function CategoryTick({ x = 0, y = 0, payload, maxChars }: CategoryTickProps) {
+  const full = String(payload?.value ?? "");
+  const label = full.length > maxChars ? `${full.slice(0, maxChars - 1)}…` : full;
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text
+        x={-8}
+        dy={4}
+        textAnchor="end"
+        className="fill-muted-foreground text-xs"
+      >
+        <title>{full}</title>
+        {label}
+      </text>
+    </g>
+  );
+}
+
 interface BarTooltipProps {
   active?: boolean;
   payload?: Array<{ payload?: { name?: string; value?: number } }>;
@@ -92,9 +125,7 @@ export function StatsBarChart({
           tickLine={false}
           axisLine={false}
           width={axisWidth}
-          tickFormatter={(value: string) =>
-            value.length > maxChars ? `${value.slice(0, maxChars - 1)}…` : value
-          }
+          tick={<CategoryTick maxChars={maxChars} />}
         />
         <Tooltip cursor={false} content={<BarTooltip label={label} />} />
         <Bar
