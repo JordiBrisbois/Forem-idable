@@ -19,6 +19,11 @@ import type {
   RegionalLanguages,
 } from "@/lib/stats/types";
 
+/**
+ * Bump when the shape or the definition of an aggregate changes: snapshots
+ * computed by an older version are ignored and rebuilt on the next visit.
+ */
+const OFFER_STATS_VERSION = 2;
 const HISTORY_DAYS = 90;
 const TOP_SECTORS = 20;
 const TOP_COMMUNES = 15;
@@ -271,6 +276,7 @@ export async function computeTodaySnapshot(
       topEmployers: snapshot.topEmployers,
       languagesByRegion,
       detailsCached,
+      version: OFFER_STATS_VERSION,
       computedAt: now,
     })
     .onConflictDoUpdate({
@@ -289,6 +295,7 @@ export async function computeTodaySnapshot(
         topEmployers: snapshot.topEmployers,
         languagesByRegion,
         detailsCached,
+        version: OFFER_STATS_VERSION,
         computedAt: now,
       },
     });
@@ -353,6 +360,7 @@ export async function getLatestSnapshot(): Promise<OfferStatsSnapshot | null> {
   const [row] = await db
     .select()
     .from(foremOfferStatsDaily)
+    .where(sql`${foremOfferStatsDaily.version} = ${OFFER_STATS_VERSION}`)
     .orderBy(sql`${foremOfferStatsDaily.day} desc`)
     .limit(1);
 
@@ -515,11 +523,11 @@ async function computeFilteredHistory(
  */
 const STATS_MEMORY_TTL_MS = 60_000;
 const STATS_REDIS_TTL_SECONDS = 300;
-const STATS_CACHE_VERSION_KEY = "forem:stats:v1:version";
+const STATS_CACHE_VERSION_KEY = `forem:stats:v${OFFER_STATS_VERSION}:version`;
 const statsMemoryCache = new Map<string, { at: number; value: OfferStats }>();
 
 function statsRedisKey(version: string, filtersKey: string): string {
-  return `forem:stats:v1:${version}:${filtersKey}`;
+  return `forem:stats:v${OFFER_STATS_VERSION}:${version}:${filtersKey}`;
 }
 
 async function readStatsFromRedis(filtersKey: string): Promise<OfferStats | null> {

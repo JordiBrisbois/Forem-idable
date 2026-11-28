@@ -71,6 +71,13 @@
       "when": 1795887739872,
       "tag": "0009_offer_stats_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795893845695,
+      "tag": "0010_stats_version",
+      "breakpoints": true
     }
   ]
 }

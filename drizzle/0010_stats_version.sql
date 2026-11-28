@@ -1,0 +1,1 @@
+ALTER TABLE "forem_offer_stats_daily" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;

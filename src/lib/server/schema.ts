@@ -880,5 +880,7 @@ export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
   topEmployers: jsonb("top_employers").notNull().default(sql`'[]'::jsonb`),
   languagesByRegion: jsonb("languages_by_region").notNull().default(sql`'[]'::jsonb`),
   detailsCached: integer("details_cached").notNull().default(0),
+  /** Aggregate-definition version; older snapshots are ignored and recomputed. */
+  version: integer("version").notNull().default(1),
   computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
 });
