@@ -82,7 +82,7 @@ test.describe("offer panel", () => {
     await mockSearch(page);
     await page.goto(`/?kw=E2E&bm=OR&goal=job&offre=${offerId}`);
 
-    const link = page.getByRole("link", { name: /ouvrir dans un onglet/i });
+    const link = page.getByRole("link", { name: /ouvrir l'offre dans un onglet/i });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", new RegExp(`^/offres/${offerId}\\?from=`));
   });
