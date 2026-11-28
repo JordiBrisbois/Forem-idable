@@ -301,6 +301,7 @@ export function JobTable({
                 isAuthenticated={isAuthenticated}
                 isApplicationsLoaded={isApplicationsLoaded}
                 isApplied={isApplied(job.id)}
+                isSeen={seen.has(job.id)}
                 onToggleSelection={onToggleSelection}
                 onTrackApplication={onTrackApplication}
                 onRequireAuth={onRequireAuth}

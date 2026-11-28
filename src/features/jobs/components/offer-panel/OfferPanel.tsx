@@ -13,11 +13,12 @@ import {
   SheetPanelHeader,
 } from "@/components/ui/sheet-panel";
 import { ContractTypeBadge } from "@/components/jobs/ContractTypeBadge";
-import { JobDetailsActions } from "@/features/jobs/components/JobDetailsActions";
+import { OfferActions } from "@/features/jobs/components/offer-panel/OfferActions";
 import {
   OfferDetailSkeleton,
   OfferDetailView,
 } from "@/features/jobs/components/offer-panel/OfferDetailView";
+import { useOfferPageHref } from "@/features/jobs/hooks/useOfferPageHref";
 import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
 import { getForemOfferId, getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
 import type { Job } from "@/types/job";
@@ -56,31 +57,34 @@ export function OfferPanel({
   onTrackApplication,
   onRequireAuth,
 }: OfferPanelProps) {
+  const foremId = job ? getForemOfferId(job) : null;
+  const pageHref = useOfferPageHref(foremId);
+
   if (!job) return null;
 
   const publicationLabel = job.publicationDate
     ? format(new Date(job.publicationDate), "dd MMM yyyy", { locale: fr })
     : "N/A";
-  const foremId = getForemOfferId(job);
-  const pageUrl = foremId ? `/offres/${foremId}` : null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPanel size="xl" aria-label={`Offre : ${job.title}`}>
-        <SheetPanelHeader>
-          <SheetTitle className="text-lg leading-snug">{job.title}</SheetTitle>
-          <SheetDescription className="text-sm">
+        <SheetPanelHeader className="gap-1">
+          <SheetTitle className="text-base leading-snug sm:text-lg">{job.title}</SheetTitle>
+          <SheetDescription className="truncate text-xs sm:text-sm">
             {job.company || "Entreprise non précisée"} • {job.location}
           </SheetDescription>
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
             <ContractTypeBadge contractType={job.contractType} />
             <Badge variant="secondary">{job.source.toUpperCase()}</Badge>
-            <Badge variant="outline">Publiée le {publicationLabel}</Badge>
-            {pageUrl ? (
-              <Button asChild variant="ghost" size="sm" className="ml-auto h-8">
-                <a href={pageUrl} target="_blank" rel="noreferrer">
+            <Badge variant="outline" className="hidden sm:inline-flex">
+              Publiée le {publicationLabel}
+            </Badge>
+            {pageHref ? (
+              <Button asChild variant="ghost" size="sm" className="ml-auto h-8 px-2">
+                <a href={pageHref} target="_blank" rel="noreferrer" aria-label="Ouvrir l'offre dans un onglet">
                   <ExternalLink data-icon="inline-start" />
-                  Ouvrir dans un onglet
+                  <span className="hidden sm:inline">Ouvrir dans un onglet</span>
                 </a>
               </Button>
             ) : null}
@@ -106,16 +110,16 @@ export function OfferPanel({
         </SheetPanelBody>
 
         <SheetPanelFooter>
-          <JobDetailsActions
+          <OfferActions
             job={job}
-            mailtoHref={buildOfferMailtoLink(job, publicationLabel)}
-            pdfUrl={getJobPdfUrl(job)}
-            jobUrl={getJobExternalUrl(job)}
             applied={applied}
             isAuthenticated={isAuthenticated}
             isApplicationsLoaded={isApplicationsLoaded}
             onTrackApplication={onTrackApplication}
             onRequireAuth={onRequireAuth}
+            mailtoHref={buildOfferMailtoLink(job, publicationLabel)}
+            pdfUrl={getJobPdfUrl(job)}
+            externalHref={getJobExternalUrl(job)}
           />
         </SheetPanelFooter>
       </SheetPanel>

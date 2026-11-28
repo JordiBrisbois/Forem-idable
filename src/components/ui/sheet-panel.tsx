@@ -37,7 +37,7 @@ function SheetPanelHeader({ className, ...props }: React.ComponentProps<"div">) 
     <SheetHeader
       data-slot="sheet-panel-header"
       className={cn(
-        "sticky top-0 z-10 shrink-0 gap-1.5 border-b bg-background/95 px-5 py-4 pr-12 backdrop-blur",
+        "sticky top-0 z-10 shrink-0 gap-1.5 border-b bg-background/95 px-4 py-3 pr-10 backdrop-blur sm:px-5 sm:py-4 sm:pr-12",
         className
       )}
       {...props}
@@ -50,7 +50,7 @@ function SheetPanelBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sheet-panel-body"
       className={cn(
-        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 text-sm",
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 text-sm sm:px-5 sm:py-4",
         className
       )}
       {...props}
@@ -63,7 +63,7 @@ function SheetPanelFooter({ className, ...props }: React.ComponentProps<"div">) 
     <SheetFooter
       data-slot="sheet-panel-footer"
       className={cn(
-        "sticky bottom-0 z-10 mt-0 shrink-0 gap-2 border-t bg-background/95 p-4 backdrop-blur",
+        "sticky bottom-0 z-10 mt-0 shrink-0 gap-2 border-t bg-background/95 p-3 backdrop-blur sm:p-4",
         className
       )}
       {...props}

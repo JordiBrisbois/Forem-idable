@@ -8,14 +8,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Job } from "@/types/job";
-import {
-  ExternalLink,
-  FileText,
-  MessagesSquare,
-  Send,
-} from "lucide-react";
+import { ExternalLink, FileText, MessagesSquare, Send } from "lucide-react";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
-import { formatPublicationDateCompact } from "./jobTableUtils";
 
 interface JobActionsProps {
   job: Job;
@@ -34,14 +28,11 @@ interface JobActionsProps {
 export function JobActions({
   job,
   layout,
-  isSelected,
   isAuthenticated,
   isApplicationsLoaded,
   isApplied,
-  onToggleSelection,
   onTrackApplication,
   onRequireAuth,
-  onOpenDetails,
   onShareJob,
 }: JobActionsProps) {
   const jobUrl = getJobExternalUrl(job);
@@ -56,98 +47,43 @@ export function JobActions({
   };
 
   if (layout === "mobile") {
+    // Two rows became one: a primary action and icon-only secondary ones. The
+    // old card stacked four full-width buttons, which made each offer ~300 px tall.
     return (
       <div
-        className="flex flex-col gap-3"
+        className="flex items-center gap-1.5"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+        role="group"
+        aria-label="Actions sur l'offre"
       >
-        <div className="flex items-center justify-between gap-3">
-          {onToggleSelection ? (
-            <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={() => onToggleSelection(job)}
-                className="size-4 rounded border-border"
-                aria-label="Sélectionner pour comparer"
-              />
-              Comparer
-            </label>
-          ) : (
-            <span />
-          )}
-          <span className="text-xs text-muted-foreground">
-            {formatPublicationDateCompact(job.publicationDate)}
-          </span>
-        </div>
+        <Button
+          type="button"
+          variant={isApplied ? "secondary" : "default"}
+          size="sm"
+          className="h-9 min-w-0 flex-1 text-xs sm:text-sm"
+          onClick={() => void handleTrackApplication()}
+          disabled={!isApplicationsLoaded}
+        >
+          <Send data-icon="inline-start" className={isApplied ? "fill-current" : undefined} />
+          <span className="truncate">{isApplied ? "Suivie" : "Ajouter au suivi"}</span>
+        </Button>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={isApplied ? "secondary" : "default"}
-            className="col-span-2 h-11 w-full"
-            onClick={handleTrackApplication}
-            disabled={!isApplicationsLoaded}
-          >
-            <Send
-              data-icon="inline-start"
-              className={isApplied ? "fill-current" : undefined}
-            />
-            {isApplied ? "Déjà dans le suivi" : "Ajouter au suivi"}
-          </Button>
+        {onShareJob ? (
+          <IconAction label="Partager dans les messages" onClick={() => onShareJob(job)}>
+            <MessagesSquare />
+          </IconAction>
+        ) : null}
 
-          {onShareJob ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              className="rounded-md"
-              onClick={() => onShareJob(job)}
-              aria-label="Partager dans les messages"
-            >
-              <MessagesSquare />
-            </Button>
-          ) : null}
+        {pdfUrl ? (
+          <IconLink label="Télécharger le PDF" href={pdfUrl}>
+            <FileText />
+          </IconLink>
+        ) : null}
 
-          <Button type="button" className="h-10 w-full" asChild>
-            <a href={jobUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink data-icon="inline-start" />
-              WEB
-            </a>
-          </Button>
-
-          {pdfUrl ? (
-            <Button
-              variant="outline"
-              type="button"
-              className="h-10 w-full"
-              asChild
-            >
-              <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-                <FileText data-icon="inline-start" />
-                PDF
-              </a>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              className="h-10 w-full"
-              onClick={() => onOpenDetails?.(job)}
-              variant="outline"
-            >
-              Détails
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            className="col-span-2 h-10 w-full"
-            onClick={() => onOpenDetails?.(job)}
-            variant="outline"
-          >
-            Détails
-          </Button>
-        </div>
+        <IconLink label="Ouvrir l'offre sur le site" href={jobUrl} emphasis>
+          <ExternalLink />
+        </IconLink>
       </div>
     );
   }
@@ -162,7 +98,7 @@ export function JobActions({
           variant={isApplied ? "success" : "outline"}
           size="icon-sm"
           className="rounded-md"
-          onClick={handleTrackApplication}
+          onClick={() => void handleTrackApplication()}
           aria-label={isApplied ? "Déjà dans le suivi" : "Ajouter au suivi"}
           disabled={!isApplicationsLoaded}
         >
@@ -215,13 +151,56 @@ export function JobActions({
   );
 }
 
-function ActionTooltip({
+function IconAction({
   label,
+  onClick,
   children,
 }: {
   label: string;
+  onClick: () => void;
   children: ReactNode;
 }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className="size-9 shrink-0 rounded-lg"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function IconLink({
+  label,
+  href,
+  children,
+  emphasis = false,
+}: {
+  label: string;
+  href: string;
+  children: ReactNode;
+  emphasis?: boolean;
+}) {
+  return (
+    <Button
+      variant={emphasis ? "default" : "outline"}
+      size="icon"
+      className="size-9 shrink-0 rounded-lg"
+      asChild
+    >
+      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}>
+        {children}
+      </a>
+    </Button>
+  );
+}
+
+function ActionTooltip({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>

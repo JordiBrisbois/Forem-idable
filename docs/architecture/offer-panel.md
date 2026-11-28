@@ -45,6 +45,26 @@ panneau : le lien reste cohérent avec la liste affichée.
 Un appel au Forem n'a lieu que sur cache manquant ou périmé (rafraîchissement en
 tâche de fond). Aucun préchargement n'est déclenché par l'affichage d'une liste.
 
+## Actions et mobile
+
+`OfferActions` est partagée par le panneau et la page : une action primaire
+pleine largeur, puis Email / PDF / Forem en icônes sur mobile (libellés à partir
+de `sm`). La primaire est « Ajouter au suivi » dans l'application et « Postuler
+sur le Forem » sur la page publique.
+
+La carte mobile (`JobMobileCard`) tient en une ligne de métadonnées, un titre et
+une rangée d'actions ; la carte entière ouvre le panneau et se comporte comme un
+bouton au clavier.
+
+## Retour et défilement
+
+- le panneau transmet `?from=<recherche>` (chemin relatif validé) à la page
+  publique, qui affiche « Revenir à la recherche » ; sans `from`, elle propose
+  « Voir d'autres offres » ;
+- `useScrollToResults` ramène la liste dans la vue au changement de page, de tri,
+  de filtres ou de rayon, seulement si son haut est déjà sorti de l'écran, et
+  sans animation si `prefers-reduced-motion` est actif.
+
 ## Accessibilité
 
 Le panneau est un `Dialog` Radix : titre (`SheetTitle`) et description

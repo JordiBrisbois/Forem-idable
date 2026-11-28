@@ -30,8 +30,8 @@ const details = {
   sections: [{ title: "Comment postuler", content: "Envoyez votre CV." }],
 };
 
-function params(id = "2164057") {
-  return { params: Promise.resolve({ id }) };
+function pageProps(id = "2164057", search: Record<string, string> = {}) {
+  return { params: Promise.resolve({ id }), searchParams: Promise.resolve(search) };
 }
 
 describe("offer page", () => {
@@ -42,7 +42,7 @@ describe("offer page", () => {
   });
 
   it("renders the offer, its detail and the apply link", async () => {
-    const page = await OfferPage(params());
+    const page = await OfferPage(pageProps());
     render(page);
 
     expect(screen.getByRole("heading", { level: 1, name: job.title })).toBeVisible();
@@ -52,14 +52,14 @@ describe("offer page", () => {
       "href",
       expect.stringContaining("leforem.be")
     );
-    expect(screen.getByRole("link", { name: /revenir à la recherche/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /voir d'autres offres/i })).toHaveAttribute(
       "href",
       "/"
     );
   });
 
   it("exposes JobPosting structured data", async () => {
-    render(await OfferPage(params()));
+    render(await OfferPage(pageProps()));
 
     const script = document.querySelector('script[type="application/ld+json"]');
     expect(script).not.toBeNull();
@@ -76,11 +76,11 @@ describe("offer page", () => {
     getOfferJob.mockResolvedValue(null);
     getOfferDetail.mockResolvedValue(null);
 
-    await expect(OfferPage(params("999"))).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK|404/i);
+    await expect(OfferPage(pageProps("999"))).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK|404/i);
   });
 
   it("builds metadata with a canonical URL and a truncated description", async () => {
-    const metadata = await generateMetadata(params());
+    const metadata = await generateMetadata(pageProps());
 
     expect(metadata.title).toContain(job.title);
     expect(metadata.alternates?.canonical).toMatch(/\/offres\/2164057$/);
@@ -90,8 +90,36 @@ describe("offer page", () => {
   it("asks robots not to index an unknown offer", async () => {
     getOfferJob.mockResolvedValue(null);
 
-    const metadata = await generateMetadata(params("999"));
+    const metadata = await generateMetadata(pageProps("999"));
 
     expect(metadata.robots).toMatchObject({ index: false });
+  });
+});
+
+describe("offer page back link", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getOfferJob.mockResolvedValue(job);
+    getOfferDetail.mockResolvedValue(details);
+  });
+
+  it("returns to the search the visitor came from", async () => {
+    const from = "/?kw=cuisine&bm=OR&goal=job&page=2";
+    render(await OfferPage(pageProps("2164057", { from })));
+
+    expect(screen.getByRole("link", { name: /revenir à la recherche/i })).toHaveAttribute(
+      "href",
+      from
+    );
+  });
+
+  it("ignores an external from value", async () => {
+    render(await OfferPage(pageProps("2164057", { from: "//evil.example/phish" })));
+
+    expect(screen.getByRole("link", { name: /voir d'autres offres/i })).toHaveAttribute(
+      "href",
+      "/"
+    );
+    expect(screen.queryByRole("link", { name: /revenir à la recherche/i })).toBeNull();
   });
 });

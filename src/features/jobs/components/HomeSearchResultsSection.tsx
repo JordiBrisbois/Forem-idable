@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Job } from "@/types/job";
 import type { NearPoint, SearchFilters, SearchQuery, SearchSort } from "@/types/search";
 import { JobTable } from "@/components/jobs/JobTable";
@@ -8,6 +10,7 @@ import { ResultsToolbar } from "@/features/jobs/components/ResultsToolbar";
 import { SearchFiltersBar } from "@/features/jobs/components/SearchFiltersBar";
 import { JobAlertDialog } from "@/features/jobs/components/JobAlertDialog";
 import { SelectionPanel } from "@/features/jobs/components/SelectionPanel";
+import { useScrollToResults } from "@/features/jobs/hooks/useScrollToResults";
 
 interface HomeSearchResultsSectionProps {
   jobs: Job[];
@@ -80,6 +83,19 @@ export function HomeSearchResultsSection({
   onTrackApplication,
   onRequireAuth,
 }: HomeSearchResultsSectionProps) {
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const resetKey = [
+    page,
+    pageSize,
+    sort,
+    filters.regimes.join(","),
+    filters.sectors.join(","),
+    filters.languages.join(","),
+    near ? `${near.lat},${near.lon},${near.radiusKm}` : "",
+  ].join("|");
+
+  useScrollToResults(resultsRef, resetKey);
+
   if (!hasSearched) {
     return null;
   }
@@ -95,7 +111,10 @@ export function HomeSearchResultsSection({
         onSendToApplications={onSendToApplications}
       />
 
-      <div className="overflow-hidden rounded-[24px] border border-border/60 bg-card shadow-sm">
+      <div
+        ref={resultsRef}
+        className="scroll-mt-24 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm"
+      >
         <ResultsToolbar
           jobsCount={total}
           selectedCount={selectedCount}

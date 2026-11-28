@@ -84,6 +84,6 @@ test.describe("offer panel", () => {
 
     const link = page.getByRole("link", { name: /ouvrir dans un onglet/i });
     await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", `/offres/${offerId}`);
+    await expect(link).toHaveAttribute("href", new RegExp(`^/offres/${offerId}\\?from=`));
   });
 });

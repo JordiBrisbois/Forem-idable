@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ContractTypeBadge } from "@/components/jobs/ContractTypeBadge";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ContractTypeBadge } from "@/components/jobs/ContractTypeBadge";
 import { OfferDetailView } from "@/features/jobs/components/offer-panel/OfferDetailView";
-import { getJobExternalUrl } from "@/features/jobs/utils/jobLinks";
+import { OfferActions } from "@/features/jobs/components/offer-panel/OfferActions";
+import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
+import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
 import { runtimeConfig } from "@/config/runtime";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
 import { getOfferJob } from "@/lib/server/offers/repository";
@@ -18,7 +20,6 @@ import type { OfferDetails } from "@/types/offerDetails";
 
 export const dynamic = "force-dynamic";
 
-
 function plainDescription(job: Job, details: OfferDetails | null): string {
   const raw = details?.description || job.description || "";
   return raw.replace(/\s+/g, " ").trim();
@@ -27,6 +28,14 @@ function plainDescription(job: Job, details: OfferDetails | null): string {
 function excerpt(text: string, max = 155): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Only same-origin relative paths are accepted, so `from` cannot become a redirect. */
+function safeFrom(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
+  return value.length <= 2000 ? value : null;
 }
 
 async function loadOffer(id: string) {
@@ -65,8 +74,16 @@ export async function generateMetadata({
   };
 }
 
-export default async function OfferPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OfferPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
+  const { from: rawFrom } = await searchParams;
+  const from = safeFrom(rawFrom);
   const { job, details } = await loadOffer(id);
 
   if (!job) notFound();
@@ -79,63 +96,68 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
     description: description || job.title,
   });
   const externalUrl = getJobExternalUrl(job);
+  const publicationLabel = job.publicationDate
+    ? new Date(job.publicationDate).toLocaleDateString("fr-BE")
+    : null;
 
   return (
     <TooltipProvider delayDuration={120}>
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
         <Button asChild variant="ghost" size="sm" className="w-fit">
-          <Link href="/">
+          <Link href={from ?? "/"}>
             <ArrowLeft data-icon="inline-start" />
-            Revenir à la recherche
+            {from ? "Revenir à la recherche" : "Voir d'autres offres"}
           </Link>
         </Button>
-        <Button asChild size="sm" className="w-fit">
-          <a href={externalUrl} target="_blank" rel="noreferrer">
-            Postuler sur le Forem
-            <ExternalLink data-icon="inline-end" />
-          </a>
-        </Button>
-      </div>
 
-      <header className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
-          {job.source === "forem" ? "Offre du Forem" : `Offre ${job.source}`}
-        </p>
-        <h1 className="text-2xl font-semibold leading-tight text-foreground sm:text-3xl">
-          {job.title}
-        </h1>
-        <p className="text-muted-foreground">
-          {job.company || "Entreprise non précisée"} • {job.location}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <ContractTypeBadge contractType={job.contractType} />
-          <Badge variant="secondary">{job.source.toUpperCase()}</Badge>
-          {job.publicationDate ? (
-            <Badge variant="outline">
-              Publiée le {new Date(job.publicationDate).toLocaleDateString("fr-BE")}
-            </Badge>
-          ) : null}
+        <header className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
+          <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            {job.source === "forem" ? "Offre du Forem" : `Offre ${job.source}`}
+          </p>
+          <h1 className="mt-1 text-xl font-semibold leading-snug text-foreground sm:text-2xl">
+            {job.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {job.company || "Entreprise non précisée"} • {job.location}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <ContractTypeBadge contractType={job.contractType} />
+            <Badge variant="secondary">{job.source.toUpperCase()}</Badge>
+            {publicationLabel ? (
+              <Badge variant="outline" className="hidden sm:inline-flex">
+                Publiée le {publicationLabel}
+              </Badge>
+            ) : null}
+          </div>
+        </header>
+
+        <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
+          <OfferDetailView job={job} details={details} />
         </div>
-      </header>
 
-      <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
-        <OfferDetailView job={job} details={details} />
+        <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
+          <OfferActions
+            primary="apply"
+            job={job}
+            mailtoHref={buildOfferMailtoLink(job, publicationLabel ?? "N/A")}
+            pdfUrl={getJobPdfUrl(job)}
+            externalHref={externalUrl}
+          />
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Le détail de l&apos;offre est repris du Forem ; la candidature se fait sur son site
+          officiel. Les données sont rafraîchies automatiquement.
+        </p>
+
+        <script
+          type="application/ld+json"
+          // Our own object, serialised: escaping `<` keeps it from closing the tag.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
       </div>
-
-      <p className="text-xs text-muted-foreground">
-        Le détail de l&apos;offre est repris du Forem ; la candidature se fait sur son site
-        officiel. Les données sont rafraîchies automatiquement.
-      </p>
-
-      <script
-        type="application/ld+json"
-        // Our own object, serialised: escaping `<` keeps it from closing the tag.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
-    </div>
     </TooltipProvider>
   );
 }
