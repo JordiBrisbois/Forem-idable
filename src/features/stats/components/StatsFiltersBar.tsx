@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FilterX, SlidersHorizontal } from "lucide-react";
+import { Check, FilterX, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -51,31 +51,36 @@ export function StatsFiltersBar({
   return (
     <Card className="shadow-sm">
       <CardContent className="flex flex-col gap-3 py-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            <SlidersHorizontal className="size-3.5" aria-hidden />
-            Filtrer
-          </span>
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            <span className="mr-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              <SlidersHorizontal className="size-3.5" aria-hidden />
+              Filtrer
+            </span>
 
-          {contracts.map((contract) => {
-            const selected = filters.contracts.includes(contract);
-            return (
-              <Button
-                key={contract}
-                type="button"
-                size="sm"
-                variant={selected ? "secondary" : "outline"}
-                className="h-8 rounded-full"
-                aria-pressed={selected}
-                onClick={() => toggleContract(contract)}
-              >
-                {contract}
-              </Button>
-            );
-          })}
+            {contracts.map((contract) => {
+              const selected = filters.contracts.includes(contract);
+              return (
+                <Button
+                  key={contract}
+                  type="button"
+                  size="sm"
+                  variant={selected ? "default" : "outline"}
+                  className={selected ? "h-8 rounded-full shadow-sm ring-2 ring-primary/25" : "h-8 rounded-full"}
+                  aria-pressed={selected}
+                  onClick={() => toggleContract(contract)}
+                >
+                  {selected ? <Check data-icon="inline-start" className="size-3.5" /> : null}
+                  {contract}
+                </Button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
 
           {filters.contracts.length > 0 ? (
-            <div className="ml-1 flex items-center gap-1 rounded-full border border-border/70 p-0.5">
+            <div className="flex items-center gap-1 rounded-full border border-border/70 p-0.5">
               {(["include", "exclude"] as const).map((mode) => {
                 const isExclude = mode === "exclude";
                 const isActive = filters.excludeContracts === isExclude;
@@ -98,7 +103,7 @@ export function StatsFiltersBar({
             </div>
           ) : null}
 
-          <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Région
             <select
               className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
@@ -134,6 +139,7 @@ export function StatsFiltersBar({
               </Badge>
             </Button>
           ) : null}
+          </div>
         </div>
 
         {active ? (

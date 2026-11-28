@@ -4,8 +4,6 @@ import Link from "next/link";
 import { Cell, Pie, PieChart } from "recharts";
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
@@ -61,7 +59,7 @@ export function StatsContractChart({
             <Cell key={entry.name} fill={chartColor(index)} />
           ))}
         </Pie>
-        <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+
       </PieChart>
     </ChartContainer>
   );
