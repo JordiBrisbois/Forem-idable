@@ -29,9 +29,9 @@ test.describe("public statistics", () => {
 test("filters the aggregates by contract and keeps it in the URL", async ({ page }) => {
   await page.goto("/stats");
 
-  await page.getByRole("button", { name: "INTERIM", exact: true }).click();
+  await page.getByRole("button", { name: "CDI", exact: true }).click();
 
-  await expect(page).toHaveURL(/contrat=INTERIM/);
+  await expect(page).toHaveURL(/contrat=CDI/);
   await expect(page.getByText("Offres correspondantes")).toBeVisible();
 
   await page.getByRole("button", { name: /réinitialiser/i }).click();
