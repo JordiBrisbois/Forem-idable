@@ -546,6 +546,11 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
   };
 
   const hasSectors = target.sectors.length > 0;
+  // The pg driver serializes a JS array parameter as a scalar for `&&`; pass an
+  // explicit Postgres array literal instead.
+  const sectorsLiteral = `{${target.sectors
+    .map((sector) => `"${sector.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`)
+    .join(",")}}`;
 
   const rows = await db
     .select(columns)
@@ -554,7 +559,7 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
       and(
         ne(foremOffers.offerId, offerId),
         hasSectors
-          ? sql`${foremOffers.sectors} && ${target.sectors}::text[]`
+          ? sql`${foremOffers.sectors} && ${sectorsLiteral}::text[]`
           : or(
               target.region ? eq(foremOffers.region, target.region) : sql`false`,
               eq(foremOffers.contractType, target.contractType)
@@ -566,7 +571,7 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
         ? sql`cardinality(array(
             select unnest(${foremOffers.sectors})
             intersect
-            select unnest(${target.sectors}::text[])
+            select unnest(${sectorsLiteral}::text[])
           )) desc`
         : sql`${foremOffers.publicationDate} desc nulls last`,
       sql`${foremOffers.publicationDate} desc nulls last`
