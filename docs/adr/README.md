@@ -17,6 +17,7 @@ choix « faits maison » : ils sont **volontaires**, et cet index explique pourq
 | [0009](0009-panneau-offre-et-page-publique.md) | Panneau d'offre partageable et page publique indexable | Accepté |
 | [0010](0010-coherence-vues-offre-mobile.md) | Cohérence mobile des vues d'offre (panneau, carte, page) | Accepté |
 | [0011](0011-statistiques-offres.md) | Statistiques des offres : instantanés quotidiens et pages publique/admin | Accepté |
+| [0012](0012-offres-similaires.md) | Offres similaires : secteurs, région et contrat, sans personnalisation | Accepté |
 
 ## Format
 

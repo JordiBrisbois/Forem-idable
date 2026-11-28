@@ -9,6 +9,7 @@ import {
   deleteOffersSyncedBefore,
   getOfferJob,
   getOfferPayload,
+  getSimilarOffers,
   getSyncState,
   markSyncFailed,
   markSyncStarted,
@@ -28,6 +29,7 @@ function offer(overrides: {
   region?: string;
   metier?: string;
   publication?: string;
+  sectors?: string[];
 }): NormalizedOffer {
   return normalizeOffer({
     numerooffreforem: overrides.id,
@@ -37,6 +39,7 @@ function offer(overrides: {
     lieuxtravailcodepostal: overrides.postalCodes ?? [],
     lieuxtravailregion: overrides.region ?? null,
     typecontrat: overrides.contractType ?? "Durée indéterminée",
+    secteurs: overrides.sectors ?? [],
     datedebutdiffusion: overrides.publication ?? "2026-10-01T09:00:00+00:00",
     url: `https://www.leforem.be/recherche-offres/offre-detail/${overrides.id}`,
     metier: overrides.metier ?? null,
@@ -339,5 +342,61 @@ describeWithDatabase("location centroid (integration)", () => {
     await upsertOffers([offer({ id: "1", localities: ["Namur"], postalCodes: ["5000"] })], syncedAt);
 
     expect(await getLocationCentroid({ postalCode: "9999" })).toBeNull();
+  });
+});
+
+describeWithDatabase("similar offers (integration)", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("ranks shared sectors first, then the same region, and never itself", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", sectors: ["informatique"], region: "Belgique, RÉGION WALLONNE" }),
+        offer({
+          id: "2",
+          sectors: ["informatique", "construction"],
+          region: "Belgique, RÉGION WALLONNE",
+          publication: "2026-10-02T09:00:00+00:00",
+        }),
+        offer({
+          id: "3",
+          sectors: ["informatique"],
+          region: "Belgique, RÉGION DE BRUXELLES-CAPITALE",
+          publication: "2026-10-03T09:00:00+00:00",
+        }),
+        offer({ id: "4", sectors: ["construction"], region: "Belgique, RÉGION WALLONNE" }),
+      ],
+      new Date("2026-10-04T10:00:00Z")
+    );
+
+    const similar = await getSimilarOffers("1", 3);
+    const ids = similar.map((job) => job.id);
+
+    expect(ids).not.toContain("1");
+    expect(ids).not.toContain("4");
+    expect(ids[0]).toBe("2");
+    expect(ids).toEqual(expect.arrayContaining(["2", "3"]));
+  });
+
+  it("falls back to region and contract when the offer has no sector", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", sectors: [], region: "Belgique, RÉGION WALLONNE" }),
+        offer({ id: "2", sectors: [], region: "Belgique, RÉGION WALLONNE", contractType: "Durée indéterminée" }),
+        offer({ id: "3", sectors: [], region: "Belgique, RÉGION DE BRUXELLES-CAPITALE", contractType: "Stage" }),
+      ],
+      new Date("2026-10-04T10:00:00Z")
+    );
+
+    const similar = await getSimilarOffers("1", 2);
+
+    expect(similar.map((job) => job.id)).not.toContain("1");
+    expect(similar[0]?.id).toBe("2");
+  });
+
+  it("returns nothing for an unknown offer", async () => {
+    await expect(getSimilarOffers("999", 3)).resolves.toEqual([]);
   });
 });

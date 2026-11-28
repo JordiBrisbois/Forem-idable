@@ -45,6 +45,17 @@ panneau : le lien reste cohérent avec la liste affichée.
 Un appel au Forem n'a lieu que sur cache manquant ou périmé (rafraîchissement en
 tâche de fond). Aucun préchargement n'est déclenché par l'affichage d'une liste.
 
+## Date de clôture et offres similaires
+
+La date de fin de diffusion devient un badge près du titre (`Dernier jour`,
+`Clôture dans 3 j`, rouge sous 7 jours) : c'est l'information qui crée
+l'urgence, elle n'a pas à être enterrée dans les informations complémentaires.
+
+Un bloc « Offres similaires » (3 offres, secteurs partagés puis région et
+contrat) ferme le panneau et la page publique. Dans le panneau, un clic recharge
+l'offre dans le même panneau et met l'URL à jour ; sur la page, ce sont des liens
+vers les pages dédiées. Voir l'ADR-0012.
+
 ## Actions et mobile
 
 `OfferActions` est partagée par le panneau et la page : une action primaire

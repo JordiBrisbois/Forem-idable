@@ -246,6 +246,7 @@ function DashboardPageContent() {
         onTrackApplication={async (job) => {
           await page.addApplication(job);
         }}
+        onOpenOffer={(job) => page.openJobDetails(job)}
         onRequireAuth={() => {
           if (page.selectedJob) {
             page.requestAuthForApplications([page.selectedJob]);

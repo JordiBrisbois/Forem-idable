@@ -69,6 +69,12 @@ configuré (300 s, clé versionnée), puis calcule. `refreshOfferStats` vide la
 mémoire et incrémente la version Redis : toutes les combinaisons sont invalidées
 sans SCAN. Sans Redis, le cache mémoire suffit.
 
+## Export
+
+`GET /api/offers/stats/csv` exporte l'instantané courant en CSV (sections
+contrat, régime, région, secteur, langue, commune, employeur). Les parts sont
+incluses et les libellés contenant des virgules sont échappés.
+
 ## Limites assumées
 
 Pas de salaire (absent du jeu de données), pas de demande (candidatures privées),

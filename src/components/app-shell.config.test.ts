@@ -12,26 +12,27 @@ describe("app shell config", () => {
     expect(getSidebarNavItems("user").map((item) => item.url)).toEqual([
       "/",
       "/stats",
-      "/applications",
       "/account",
       "/about",
     ]);
 
-    expect(getSidebarNavItems("coach").map((item) => item.url)).toEqual([
+    expect(getSidebarNavItems("coach", true).map((item) => item.url)).toEqual([
       "/coach",
       "/",
       "/stats",
       "/applications",
+      "/scout",
       "/account",
       "/about",
     ]);
 
-    expect(getSidebarNavItems("admin").map((item) => item.url)).toEqual([
+    expect(getSidebarNavItems("admin", true).map((item) => item.url)).toEqual([
       "/admin",
       "/coach",
       "/",
       "/stats",
       "/applications",
+      "/scout",
       "/account",
       "/about",
     ]);

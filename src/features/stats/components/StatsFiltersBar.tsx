@@ -6,6 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { formatStatNumber } from "@/lib/stats/format";
+import {
   buildStatsQuery,
   hasStatsFilters,
   STATS_REGIONS,
@@ -20,9 +28,11 @@ import {
 export function StatsFiltersBar({
   filters,
   contracts,
+  contractCounts = {},
 }: {
   filters: OfferStatsFilters;
   contracts: string[];
+  contractCounts?: Record<string, number>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -72,6 +82,11 @@ export function StatsFiltersBar({
                 >
                   {selected ? <Check data-icon="inline-start" className="size-3.5" /> : null}
                   {contract}
+                  {contractCounts[contract] !== undefined ? (
+                    <span className={selected ? "ml-1 text-[0.7rem] opacity-80" : "ml-1 text-[0.7rem] text-muted-foreground"}>
+                      {formatStatNumber(contractCounts[contract])}
+                    </span>
+                  ) : null}
                 </Button>
               );
             })}
@@ -103,24 +118,30 @@ export function StatsFiltersBar({
             </div>
           ) : null}
 
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Région
-            <select
-              className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
-              value={filters.region ?? ""}
-              onChange={(event) =>
-                apply({ ...filters, region: event.target.value || null })
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span id="stats-region-label">Région</span>
+            <Select
+              value={filters.region ?? "all"}
+              onValueChange={(value) =>
+                apply({ ...filters, region: value === "all" ? null : value })
               }
-              aria-label="Filtrer par région"
             >
-              <option value="">Toutes</option>
-              {STATS_REGIONS.map((region) => (
-                <option key={region} value={region}>
-                  {region}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger
+                className="h-8 w-[9.5rem] text-xs"
+                aria-labelledby="stats-region-label"
+              >
+                <SelectValue placeholder="Toutes" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes</SelectItem>
+                {STATS_REGIONS.map((region) => (
+                  <SelectItem key={region} value={region}>
+                    {region}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {active ? (
             <Button

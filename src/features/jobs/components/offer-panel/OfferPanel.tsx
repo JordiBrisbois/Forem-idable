@@ -19,6 +19,9 @@ import {
   OfferDetailView,
 } from "@/features/jobs/components/offer-panel/OfferDetailView";
 import { useOfferPageHref } from "@/features/jobs/hooks/useOfferPageHref";
+import { useSimilarOffers } from "@/features/jobs/hooks/useSimilarOffers";
+import { SimilarOffers } from "@/features/jobs/components/offer-panel/SimilarOffers";
+import { getOfferDeadline } from "@/features/jobs/utils/offerDeadline";
 import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
 import { getForemOfferId, getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
 import type { Job } from "@/types/job";
@@ -36,6 +39,7 @@ interface OfferPanelProps {
   isApplicationsLoaded: boolean;
   onTrackApplication: (job: Job) => Promise<void> | void;
   onRequireAuth?: () => void;
+  onOpenOffer?: (job: Job) => void;
 }
 
 /**
@@ -56,9 +60,12 @@ export function OfferPanel({
   isApplicationsLoaded,
   onTrackApplication,
   onRequireAuth,
+  onOpenOffer,
 }: OfferPanelProps) {
   const foremId = job ? getForemOfferId(job) : null;
   const pageHref = useOfferPageHref(foremId);
+  const { jobs: similar } = useSimilarOffers(foremId, open);
+  const deadline = getOfferDeadline(details);
 
   if (!job) return null;
 
@@ -76,7 +83,14 @@ export function OfferPanel({
           </SheetDescription>
           <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
             <ContractTypeBadge contractType={job.contractType} />
-            <Badge variant="secondary">{job.source.toUpperCase()}</Badge>
+            {deadline ? (
+              <Badge
+                variant={deadline.urgent ? "destructive" : "outline"}
+                title={`Date de fin de diffusion : ${deadline.date}`}
+              >
+                {deadline.label}
+              </Badge>
+            ) : null}
             <Badge variant="outline" className="hidden sm:inline-flex">
               Publiée le {publicationLabel}
             </Badge>
@@ -105,7 +119,10 @@ export function OfferPanel({
               </p>
             </div>
           ) : (
-            <OfferDetailView job={job} details={details} />
+            <div className="flex flex-col gap-5">
+              <OfferDetailView job={job} details={details} />
+              <SimilarOffers jobs={similar} onSelect={onOpenOffer} />
+            </div>
           )}
         </SheetPanelBody>
 

@@ -6,7 +6,10 @@ const { getOfferJob, getOfferDetail } = vi.hoisted(() => ({
   getOfferDetail: vi.fn(),
 }));
 
-vi.mock("@/lib/server/offers/repository", () => ({ getOfferJob }));
+vi.mock("@/lib/server/offers/repository", () => ({
+  getOfferJob,
+  getSimilarOffers: vi.fn(async () => []),
+}));
 vi.mock("@/lib/server/offers/detailService", () => ({ getOfferDetail }));
 
 import OfferPage, { generateMetadata } from "./page";

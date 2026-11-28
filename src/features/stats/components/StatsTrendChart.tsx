@@ -42,6 +42,14 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
     () => data.reduce((max, point) => (point.published > max.published ? point : max), data[0]),
     [data]
   );
+  // The mirror's first synchronization imports every existing offer at once: the
+  // resulting spike is an artefact of the mirror, not a hiring boom.
+  const firstSync = useMemo(() => data.find((point) => point.newOffers > 0), [data]);
+  const maxNew = useMemo(
+    () => data.reduce((max, point) => Math.max(max, point.newOffers), 0),
+    [data]
+  );
+  const isFirstSyncSpike = Boolean(firstSync && maxNew > 0 && firstSync.newOffers === maxNew);
 
   if (data.length === 0) {
     return (
@@ -120,6 +128,14 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
         La courbe pleine compte les offres publiées ce jour-là ; la pointillée, celles que le miroir
         a vues pour la première fois (elles peuvent avoir été publiées avant).
       </p>
+
+      {isFirstSyncSpike ? (
+        <p className="text-xs text-muted-foreground">
+          Le pic de la courbe pointillée correspond à la première synchronisation du miroir : toutes
+          les offres déjà en ligne ont été vues d&apos;un coup. Ce n&apos;est pas un pic de
+          recrutement.
+        </p>
+      ) : null}
 
       <table className="sr-only">
         <caption>Offres publiées par jour</caption>

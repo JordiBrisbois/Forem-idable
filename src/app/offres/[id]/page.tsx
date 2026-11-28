@@ -8,11 +8,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ContractTypeBadge } from "@/components/jobs/ContractTypeBadge";
 import { OfferDetailView } from "@/features/jobs/components/offer-panel/OfferDetailView";
 import { OfferActions } from "@/features/jobs/components/offer-panel/OfferActions";
+import { SimilarOffers } from "@/features/jobs/components/offer-panel/SimilarOffers";
+import { getOfferDeadline } from "@/features/jobs/utils/offerDeadline";
 import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
 import { runtimeConfig } from "@/config/runtime";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
-import { getOfferJob } from "@/lib/server/offers/repository";
+import { getOfferJob, getSimilarOffers } from "@/lib/server/offers/repository";
 import { buildJobPostingJsonLd } from "@/lib/seo/jobPosting";
 import { siteBaseUrl } from "@/lib/siteUrl";
 import type { Job } from "@/types/job";
@@ -39,8 +41,12 @@ function safeFrom(raw: string | string[] | undefined): string | null {
 }
 
 async function loadOffer(id: string) {
-  const [job, details] = await Promise.all([getOfferJob(id), getOfferDetail(id)]);
-  return { job, details };
+  const [job, details, similar] = await Promise.all([
+    getOfferJob(id),
+    getOfferDetail(id),
+    getSimilarOffers(id, 3).catch(() => []),
+  ]);
+  return { job, details, similar };
 }
 
 export async function generateMetadata({
@@ -84,7 +90,7 @@ export default async function OfferPage({
   const { id } = await params;
   const { from: rawFrom } = await searchParams;
   const from = safeFrom(rawFrom);
-  const { job, details } = await loadOffer(id);
+  const { job, details, similar } = await loadOffer(id);
 
   if (!job) notFound();
 
@@ -96,6 +102,7 @@ export default async function OfferPage({
     description: description || job.title,
   });
   const externalUrl = getJobExternalUrl(job);
+  const deadline = getOfferDeadline(details);
   const publicationLabel = job.publicationDate
     ? new Date(job.publicationDate).toLocaleDateString("fr-BE")
     : null;
@@ -122,7 +129,14 @@ export default async function OfferPage({
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <ContractTypeBadge contractType={job.contractType} />
-            <Badge variant="secondary">{job.source.toUpperCase()}</Badge>
+            {deadline ? (
+              <Badge
+                variant={deadline.urgent ? "destructive" : "outline"}
+                title={`Date de fin de diffusion : ${deadline.date}`}
+              >
+                {deadline.label}
+              </Badge>
+            ) : null}
             {publicationLabel ? (
               <Badge variant="outline" className="hidden sm:inline-flex">
                 Publiée le {publicationLabel}
@@ -134,6 +148,12 @@ export default async function OfferPage({
         <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
           <OfferDetailView job={job} details={details} />
         </div>
+
+        {similar.length > 0 ? (
+          <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
+            <SimilarOffers jobs={similar} />
+          </div>
+        ) : null}
 
         <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
           <OfferActions

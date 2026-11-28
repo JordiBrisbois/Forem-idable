@@ -1,4 +1,4 @@
-import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, ne, or, sql, type SQL } from "drizzle-orm";
 import type { ContractType } from "@/lib/contractType";
 import type { OfferDetails } from "@/types/offerDetails";
 import { ensureDatabase, orm } from "@/lib/server/db";
@@ -509,4 +509,77 @@ export async function listSitemapOfferIds(limit = 5000): Promise<Array<{ id: str
     .limit(limit);
 
   return rows;
+}
+
+/**
+ * Offers close to a given one: same sectors first, then same region and contract.
+ *
+ * Computed against the mirror, like every search, so the panel can show a
+ * "similar offers" block without any upstream call.
+ */
+export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[]> {
+  const db = await database();
+
+  const [target] = await db
+    .select({
+      sectors: foremOffers.sectors,
+      region: foremOffers.region,
+      contractType: foremOffers.contractType,
+    })
+    .from(foremOffers)
+    .where(eq(foremOffers.offerId, offerId))
+    .limit(1);
+
+  if (!target) return [];
+
+  const columns = {
+    offerId: foremOffers.offerId,
+    title: foremOffers.title,
+    company: foremOffers.company,
+    contractType: foremOffers.contractType,
+    contractTypeRaw: foremOffers.contractTypeRaw,
+    locationLabel: foremOffers.locationLabel,
+    publicationDate: foremOffers.publicationDate,
+    url: foremOffers.url,
+    metier: foremOffers.metier,
+    region: foremOffers.region,
+  };
+
+  const hasSectors = target.sectors.length > 0;
+
+  const rows = await db
+    .select(columns)
+    .from(foremOffers)
+    .where(
+      and(
+        ne(foremOffers.offerId, offerId),
+        hasSectors
+          ? sql`${foremOffers.sectors} && ${target.sectors}::text[]`
+          : or(
+              target.region ? eq(foremOffers.region, target.region) : sql`false`,
+              eq(foremOffers.contractType, target.contractType)
+            )
+      )
+    )
+    .orderBy(
+      hasSectors
+        ? sql`cardinality(array(
+            select unnest(${foremOffers.sectors})
+            intersect
+            select unnest(${target.sectors}::text[])
+          )) desc`
+        : sql`${foremOffers.publicationDate} desc nulls last`,
+      sql`${foremOffers.publicationDate} desc nulls last`
+    )
+    .limit(limit * 3);
+
+  // Region and contract are weak signals: use them to break ties, not to filter.
+  const ranked = [...rows].sort((a, b) => {
+    const score = (row: (typeof rows)[number]) =>
+      (target.region && row.region === target.region ? 2 : 0) +
+      (row.contractType === target.contractType ? 1 : 0);
+    return score(b) - score(a);
+  });
+
+  return ranked.slice(0, limit).map((row) => toJob({ ...row, distanceKm: null }));
 }

@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import { getOfferStatsCached } from "@/lib/server/stats/repository";
+import { formatStatPercent } from "@/lib/stats/format";
+
+export const dynamic = "force-dynamic";
+
+function escapeCsv(value: string | number): string {
+  const text = String(value);
+  return /[",\n;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/**
+ * CSV export of the current snapshot, for the meetings where someone asks for
+ * the numbers in a spreadsheet. Aggregated data only, no personal information.
+ */
+export async function GET() {
+  const { snapshot } = await getOfferStatsCached().catch(() => ({ snapshot: null }));
+
+  if (!snapshot) {
+    return NextResponse.json({ error: "Aucune donnée disponible." }, { status: 503 });
+  }
+
+  const rows: Array<[string, string, number, string]> = [];
+  const push = (section: string, entries: Record<string, number>) => {
+    for (const [label, count] of Object.entries(entries)) {
+      rows.push([section, label, count, formatStatPercent(count, snapshot.totalOffers ?? 0)]);
+    }
+  };
+
+  push("contrat", snapshot.byContract);
+  push("regime", snapshot.byRegime);
+  push("region", snapshot.byRegion);
+  push("secteur", snapshot.bySector);
+  push("langue", snapshot.byLanguage);
+  push("commune", snapshot.byCommune);
+  for (const employer of snapshot.topEmployers) {
+    rows.push(["employeur", employer.name, employer.count, formatStatPercent(employer.count, snapshot.totalOffers ?? 0)]);
+  }
+
+  const csv = [
+    ["section", "label", "count", "share"].join(","),
+    ...rows.map((row) => row.map(escapeCsv).join(",")),
+  ].join("\n");
+
+  return new NextResponse(csv, {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      "content-disposition": `attachment; filename="forem-idable-stats-${snapshot.day}.csv"`,
+      "cache-control": "public, max-age=300",
+    },
+  });
+}

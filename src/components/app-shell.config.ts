@@ -58,7 +58,7 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
     { title: "Suppressions", url: "/admin#suppression-comptes" },
     { title: "Conformité", url: "/admin#conformite" },
     { title: "Audit", url: "/admin#audit" },
-    { title: "Stats miroir", url: "/admin/stats" },
+    { title: "Qualité des données", url: "/admin/stats" },
   ],
 };
 
@@ -76,7 +76,10 @@ export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): 
   }
 
   if (!isAuthenticated) {
-    items = items.filter((item) => item.url !== "/scout");
+    // A visitor has no applications, no scout and no account workspace yet.
+    items = items.filter(
+      (item) => item.url !== "/scout" && item.url !== "/applications"
+    );
   }
 
   if (isAdmin(role)) {

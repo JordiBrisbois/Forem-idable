@@ -194,6 +194,14 @@ export function SearchFiltersBar({
             {mirror.newOffers && mirror.newOffers > 0
               ? ` · ${mirror.newOffers} nouvelle${mirror.newOffers > 1 ? "s" : ""} offre${mirror.newOffers > 1 ? "s" : ""} depuis votre dernière visite`
               : ""}
+            {mirror.stale ? (
+              <span
+                className="ml-1 font-medium text-amber-600"
+                title="La synchronisation n'a pas abouti récemment : certaines offres peuvent avoir changé."
+              >
+                · mise à jour en attente
+              </span>
+            ) : null}
           </p>
         ) : null}
 

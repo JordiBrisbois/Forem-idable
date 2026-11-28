@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { Briefcase, CalendarClock, FilePlus2, TrendingUp } from "lucide-react";
+import { Briefcase, CalendarClock, Download, FilePlus2, TrendingUp } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatsKpiGrid } from "@/features/stats/components/StatsKpiGrid";
 import { StatsTrendChart } from "@/features/stats/components/StatsTrendChart";
@@ -114,9 +116,28 @@ export default async function StatsPage({
           analysées par contrat, région, secteur et langue demandée. Données agrégées, sans
           information personnelle.
         </p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Badge variant="outline">
+            Calculé le{" "}
+            {new Intl.DateTimeFormat("fr-BE", {
+              dateStyle: "short",
+              timeStyle: "short",
+            }).format(new Date(snapshot.computedAt))}
+          </Badge>
+          <Button asChild variant="outline" size="sm">
+            <a href="/api/offers/stats/csv" download>
+              <Download data-icon="inline-start" />
+              Télécharger les données (CSV)
+            </a>
+          </Button>
+        </div>
       </header>
 
-      <StatsFiltersBar filters={filters} contracts={contractOptions} />
+      <StatsFiltersBar
+        filters={filters}
+        contracts={contractOptions}
+        contractCounts={baseline?.snapshot?.byContract ?? {}}
+      />
 
       <StatsKpiGrid
         items={[
