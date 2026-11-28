@@ -23,7 +23,11 @@ const details = {
   job,
 };
 
-async function mockSearch(page: Page) {
+async function mockSearch(
+  page: Page,
+  jobs: (typeof job)[] = [job],
+  detailsById: Record<string, typeof details> = { [offerId]: details }
+) {
   await page.route("**/api/offers/facets", (route) =>
     route.fulfill({ json: { regimes: [], sectors: [], languages: [] } })
   );
@@ -40,9 +44,11 @@ async function mockSearch(page: Page) {
     })
   );
   await page.route("**/api/offers/search", (route) =>
-    route.fulfill({ json: { jobs: [job], total: 1 } })
+    route.fulfill({ json: { jobs, total: jobs.length } })
   );
-  await page.route(`**/api/offers/${offerId}`, (route) => route.fulfill({ json: details }));
+  for (const [id, payload] of Object.entries(detailsById)) {
+    await page.route(`**/api/offers/${id}`, (route) => route.fulfill({ json: payload }));
+  }
 }
 
 test.describe("offer panel", () => {
@@ -86,4 +92,31 @@ test.describe("offer panel", () => {
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute("href", new RegExp(`^/offres/${offerId}\\?from=`));
   });
+});
+
+test("keeps the same width whatever the description length", async ({ page }) => {
+  const shortJob = { ...job, id: "2164057", title: "Offre courte" };
+  const longJob = { ...job, id: "2164058", title: "Offre longue" };
+
+  await mockSearch(page, [shortJob, longJob], {
+    "2164057": { ...details, description: "Court.", job: shortJob },
+    "2164058": {
+      ...details,
+      description: "Une description beaucoup plus longue. ".repeat(120),
+      job: longJob,
+    },
+  });
+
+  await page.goto("/?kw=E2E&bm=OR&goal=job&offre=2164057");
+  const shortDialog = page.getByRole("dialog", { name: "Offre courte" });
+  await expect(shortDialog).toBeVisible();
+  const shortBox = await shortDialog.boundingBox();
+
+  await page.goto("/?kw=E2E&bm=OR&goal=job&offre=2164058");
+  const longDialog = page.getByRole("dialog", { name: "Offre longue" });
+  await expect(longDialog).toBeVisible();
+  const longBox = await longDialog.boundingBox();
+
+  expect(shortBox?.width ?? 0).toBeGreaterThan(700);
+  expect(shortBox?.width).toBe(longBox?.width);
 });

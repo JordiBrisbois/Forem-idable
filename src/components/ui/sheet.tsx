@@ -15,13 +15,16 @@ import { cn } from "@/lib/utils"
  */
 export type SheetSize = "sm" | "md" | "lg" | "xl" | "2xl" | "full"
 
+// A fixed width per size, not a max-width: with only a cap the panel shrank to
+// the width of its content, so a short offer description produced a narrower
+// panel than a long one. `max-w-[100vw]` keeps it inside small viewports.
 const SHEET_SIZE_CLASSES: Record<SheetSize, string> = {
-  sm: "sm:max-w-sm",
-  md: "sm:max-w-[32rem]",
-  lg: "sm:max-w-[44rem]",
-  xl: "sm:max-w-[56rem]",
-  "2xl": "sm:max-w-[64rem]",
-  full: "w-full sm:max-w-none",
+  sm: "sm:w-sm",
+  md: "sm:w-[32rem]",
+  lg: "sm:w-[44rem]",
+  xl: "sm:w-[56rem]",
+  "2xl": "sm:w-[64rem]",
+  full: "sm:w-full",
 }
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -77,9 +80,9 @@ function SheetContent({
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
           side === "right" &&
-            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-full border-l sm:w-auto",
+            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-full max-w-[100vw] border-l",
           side === "left" &&
-            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-full border-r sm:w-auto",
+            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-full max-w-[100vw] border-r",
           side === "top" &&
             "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b",
           side === "bottom" &&
