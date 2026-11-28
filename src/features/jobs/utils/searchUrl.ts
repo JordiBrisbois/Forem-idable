@@ -191,7 +191,13 @@ export function parseSearchLocation(params: SearchParamsLike): {
 
   const offerId = parseOfferId(params.get("offre"));
 
-  if (keywords.length === 0 && locations.length === 0) {
+  // A link can legitimately carry only filters (e.g. /?secteur=construction from
+  // the statistics page): it must run a search too, not land on the empty state.
+  const hasFilters = ["ct", "regime", "secteur", "langue", "lat", "lon", "rayon"].some(
+    (key) => Boolean(params.get(key))
+  );
+
+  if (keywords.length === 0 && locations.length === 0 && !hasFilters) {
     return { query: null, view, offerId };
   }
 

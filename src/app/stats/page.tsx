@@ -12,6 +12,7 @@ import { StatsLanguagesChart } from "@/features/stats/components/StatsLanguagesC
 import { StatsEmployersTable } from "@/features/stats/components/StatsEmployersTable";
 import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard";
 import { StatsMethodology } from "@/features/stats/components/StatsMethodology";
+import { StatsFiltersBar } from "@/features/stats/components/StatsFiltersBar";
 import { runtimeConfig } from "@/config/runtime";
 import {
   getOfferStatsCached,
@@ -22,6 +23,11 @@ import {
   formatStatPercent,
   toChartData,
 } from "@/lib/stats/format";
+import {
+  EMPTY_STATS_FILTERS,
+  hasStatsFilters,
+  parseStatsFilters,
+} from "@/lib/stats/filters";
 
 export const dynamic = "force-dynamic";
 
@@ -39,18 +45,44 @@ function sumLast(history: Array<{ newOffers: number; publishedOffers: number }>,
   };
 }
 
-export default async function StatsPage() {
-  let { snapshot, history } = await getOfferStatsCached().catch(() => ({
+export default async function StatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const raw = await searchParams;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === "string") params.set(key, value);
+    else if (Array.isArray(value) && value[0]) params.set(key, value[0]);
+  }
+
+  const filters = parseStatsFilters(params);
+  const filtered = hasStatsFilters(filters);
+
+  let { snapshot, history } = await getOfferStatsCached(filters).catch(() => ({
     snapshot: null,
     history: [],
   }));
 
-  if (!snapshot) {
+  if (!snapshot && !filtered) {
     // First visit before any sync: build today's snapshot once rather than
     // showing an empty page.
-    snapshot = await refreshOfferStats().catch(() => null);
-    history = snapshot ? (await getOfferStatsCached(0)).history : [];
+    await refreshOfferStats().catch(() => null);
+    ({ snapshot, history } = await getOfferStatsCached(EMPTY_STATS_FILTERS).catch(() => ({
+      snapshot: null,
+      history: [],
+    })));
   }
+
+  // Options always come from the unfiltered view, so the chips do not shrink
+  // once a filter is applied.
+  const baseline = filtered
+    ? await getOfferStatsCached(EMPTY_STATS_FILTERS).catch(() => null)
+    : { snapshot, history };
+  const contractOptions = baseline?.snapshot
+    ? Object.keys(baseline.snapshot.byContract).slice(0, 6)
+    : [];
 
   if (!snapshot) {
     return (
@@ -84,12 +116,14 @@ export default async function StatsPage() {
         </p>
       </header>
 
+      <StatsFiltersBar filters={filters} contracts={contractOptions} />
+
       <StatsKpiGrid
         items={[
           {
-            label: "Offres ouvertes",
+            label: filtered ? "Offres correspondantes" : "Offres ouvertes",
             value: total,
-            hint: "Dernier instantané du miroir",
+            hint: filtered ? "Selon les filtres actifs" : "Dernier instantané du miroir",
             icon: Briefcase,
           },
           {
@@ -172,6 +206,7 @@ export default async function StatsPage() {
               }))}
               label="Offres"
               height={300}
+              linkParam="secteur"
             />
           </CardContent>
         </Card>

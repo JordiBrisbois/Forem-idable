@@ -33,13 +33,16 @@ total d'offres n'est **pas** rétro-computé (les offres retirées sont élagué
 donc il reste `null` pour les jours antérieurs et n'est affiché que pour le jour
 courant.
 
-**Cache.** Les agrégats sont déjà précalculés : deux petites lectures par page.
-Un cache mémoire de 60 s (`getOfferStatsCached`) évite de les répéter, et
-`refreshOfferStats` l'invalide pour qu'un recalcul admin soit visible
-immédiatement. Redis n'est pas utilisé ici : sur une instance unique il
-ajouterait une invalidation à gérer pour un gain nul, les données étant déjà
-toutes prêtes en base. Il reste utilisé là où il apporte quelque chose (rate
-limiting, messagerie).
+**Cache.** Deux niveaux : mémoire (60 s) puis **Redis quand il est configuré**
+(300 s). Les clés Redis portent un compteur de version que `refreshOfferStats`
+incrémente, ce qui invalide toutes les combinaisons de filtres d'un coup sans
+SCAN. Sans Redis, la page fonctionne à l'identique avec le seul cache mémoire :
+Redis est une amplification, pas une dépendance.
+
+**Filtres dynamiques.** Contrats (inclure/exclure) et région, portés par l'URL
+(`?contrat=CDI,STAGE&mode=exclude&region=Wallonie`). Le serveur recalcule les
+agrégats pour la combinaison demandée et la met en cache ; la clé inclut les
+filtres triés, donc l'ordre de sélection ne crée pas d'entrées différentes.
 
 **Graphiques.** Recharts est ajouté via le composant `chart` de shadcn
 (`ChartContainer`, tooltip et légende thémés par variables CSS). Les graphiques

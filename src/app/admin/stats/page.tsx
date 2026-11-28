@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatsRefreshButton } from "@/features/stats/components/StatsRefreshButton";
-import { getCurrentUser } from "@/lib/server/auth";
+import { getCurrentUserReadOnly } from "@/lib/server/auth";
 import { isAdmin } from "@/lib/authz";
 import { getAdminQualityStats, getLatestSnapshot } from "@/lib/server/stats/repository";
 import { formatStatNumber, formatStatPercent } from "@/lib/stats/format";
@@ -66,7 +66,7 @@ function MetricRow({
 }
 
 export default async function AdminStatsPage() {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserReadOnly();
   if (!user || !isAdmin(user.role)) redirect("/admin");
 
   const [quality, snapshot] = await Promise.all([getAdminQualityStats(), getLatestSnapshot()]);

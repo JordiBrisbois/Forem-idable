@@ -6,6 +6,12 @@ const { getOfferStatsCached, refreshOfferStats } = vi.hoisted(() => ({
   refreshOfferStats: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/stats",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 vi.mock("@/lib/server/stats/repository", () => ({
   getOfferStatsCached,
   refreshOfferStats,
@@ -63,7 +69,7 @@ describe("stats page", () => {
   });
 
   it("shows the headline numbers and the main sections", async () => {
-    render(await StatsPage());
+    render(await StatsPage({ searchParams: Promise.resolve({}) }));
 
     expect(
       screen.getByRole("heading", { name: /le marché du travail en chiffres/i })
@@ -72,7 +78,7 @@ describe("stats page", () => {
     expect(screen.getByText("Types de contrat")).toBeVisible();
     expect(screen.getByText("Secteurs qui recrutent")).toBeVisible();
     expect(screen.getByText("Langues demandées, par région")).toBeVisible();
-    expect(screen.getByText("Employeurs qui recrutent le plus")).toBeVisible();
+    expect(screen.getByText("Qui publie le plus d'offres")).toBeVisible();
     expect(screen.getByText("Méthode et limites")).toBeVisible();
   });
 
@@ -80,17 +86,17 @@ describe("stats page", () => {
     getOfferStatsCached.mockResolvedValueOnce({ snapshot: null, history: [] });
     getOfferStatsCached.mockResolvedValue({ snapshot, history });
 
-    render(await StatsPage());
+    render(await StatsPage({ searchParams: Promise.resolve({}) }));
 
     expect(refreshOfferStats).toHaveBeenCalledOnce();
     expect(screen.getByText("Offres ouvertes")).toBeVisible();
   });
 
   it("explains the empty state when no snapshot can be computed", async () => {
-    getOfferStatsCached.mockResolvedValueOnce({ snapshot: null, history: [] });
+    getOfferStatsCached.mockResolvedValue({ snapshot: null, history: [] });
     refreshOfferStats.mockRejectedValueOnce(new Error("db down"));
 
-    render(await StatsPage());
+    render(await StatsPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText(/statistiques en préparation/i)).toBeVisible();
   });

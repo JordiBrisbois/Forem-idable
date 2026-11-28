@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Cell, Pie, PieChart } from "recharts";
 import {
   ChartContainer,
@@ -84,7 +85,12 @@ export function ContractShareList({
             style={{ backgroundColor: chartColor(index) }}
             aria-hidden
           />
-          <span className="min-w-0 flex-1 truncate text-foreground">{entry.name}</span>
+          <Link
+            href={`/?ct=${encodeURIComponent(entry.name)}`}
+            className="min-w-0 flex-1 truncate text-foreground underline-offset-2 hover:underline"
+          >
+            {entry.name}
+          </Link>
           <span className="tabular-nums text-muted-foreground">
             {formatStatNumber(entry.value)}
           </span>

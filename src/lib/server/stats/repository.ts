@@ -1,7 +1,14 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { foremOfferStatsDaily } from "@/lib/server/schema";
 import { getSyncState } from "@/lib/server/offers/repository";
+import { getRedisClient } from "@/lib/server/redis";
+import {
+  EMPTY_STATS_FILTERS,
+  hasStatsFilters,
+  statsFiltersKey,
+  type OfferStatsFilters,
+} from "@/lib/stats/filters";
 import type {
   AdminQualityStats,
   OfferStats,
@@ -67,8 +74,32 @@ function expiringCondition(day: string) {
   )`;
 }
 
+/** SQL fragment restricting every aggregate to the selected filters. */
+function filtersWhere(filters: OfferStatsFilters): SQL {
+  const clauses: SQL[] = [];
+
+  if (filters.contracts.length > 0) {
+    const values = sql.join(
+      filters.contracts.map((contract) => sql`${contract}`),
+      sql`, `
+    );
+    clauses.push(
+      filters.excludeContracts
+        ? sql`contract_type not in (${values})`
+        : sql`contract_type in (${values})`
+    );
+  }
+
+  if (filters.region) {
+    clauses.push(sql`${regionExpression()} = ${filters.region}`);
+  }
+
+  return clauses.length > 0 ? sql`and ${sql.join(clauses, sql` and `)}` : sql``;
+}
+
 async function computeLanguagesByRegion(
-  db: Awaited<ReturnType<typeof database>>
+  db: Awaited<ReturnType<typeof database>>,
+  where: SQL
 ): Promise<RegionalLanguages[]> {
   const result = await db.execute<{
     region: string;
@@ -80,7 +111,7 @@ async function computeLanguagesByRegion(
            count(*)::int as count
     from forem_offers,
          unnest(languages) as lang
-    where lang is not null and length(trim(lang)) > 0
+    where lang is not null and length(trim(lang)) > 0 ${where}
     group by 1, 2
     order by 1, 3 desc
   `);
@@ -106,24 +137,28 @@ async function computeLanguagesByRegion(
     .sort((a, b) => b.total - a.total);
 }
 
-export async function computeTodaySnapshot(now = new Date()): Promise<OfferStatsSnapshot> {
+export async function computeTodaySnapshot(
+  now = new Date(),
+  filters: OfferStatsFilters = EMPTY_STATS_FILTERS
+): Promise<OfferStatsSnapshot> {
   const db = await database();
   // The day is computed once, from the caller, and used for every "today"
   // comparison: mixing it with the database clock made tests depend on the
   // runner timezone and could straddle midnight.
   const day = now.toISOString().slice(0, 10);
+  const where = filtersWhere(filters);
 
   const [totalOffers, newOffers, publishedOffers, expiringSoon, detailsCached] = await Promise.all([
-    scalar(db, sql`select count(*)::int as value from forem_offers`),
+    scalar(db, sql`select count(*)::int as value from forem_offers where true ${where}`),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where first_seen_at::date = ${day}::date`
+      sql`select count(*)::int as value from forem_offers where first_seen_at::date = ${day}::date ${where}`
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where publication_date::date = ${day}::date`
+      sql`select count(*)::int as value from forem_offers where publication_date::date = ${day}::date ${where}`
     ),
-    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition(day)}`),
+    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition(day)} ${where}`),
     scalar(
       db,
       sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`
@@ -133,50 +168,58 @@ export async function computeTodaySnapshot(now = new Date()): Promise<OfferStats
   const [byContract, byRegime, byRegion, bySector, byLanguage, byCommune] = await Promise.all([
     groupCount(
       db,
-      sql`select contract_type as key, count(*)::int as count from forem_offers group by 1 order by 2 desc limit ${TOP_SECTORS}`
+      sql`select contract_type as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc limit ${TOP_SECTORS}`
     ),
     groupCount(
       db,
       sql`select coalesce(nullif(trim(regime), ''), 'Non précisé') as key, count(*)::int as count
-          from forem_offers group by 1 order by 2 desc`
+          from forem_offers where true ${where} group by 1 order by 2 desc`
     ),
     groupCount(
       db,
-      sql`select ${regionExpression()} as key, count(*)::int as count from forem_offers group by 1 order by 2 desc`
+      sql`select ${regionExpression()} as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc`
     ),
     groupCount(
       db,
       sql`select sector as key, count(*)::int as count
           from forem_offers, unnest(sectors) as sector
-          where length(trim(sector)) > 0
+          where length(trim(sector)) > 0 ${where}
           group by 1 order by 2 desc limit ${TOP_SECTORS}`
     ),
     groupCount(
       db,
       sql`select lang as key, count(*)::int as count
           from forem_offers, unnest(languages) as lang
-          where length(trim(lang)) > 0
+          where length(trim(lang)) > 0 ${where}
           group by 1 order by 2 desc limit ${TOP_SECTORS}`
     ),
     groupCount(
       db,
-      sql`select nullif(trim(location_label), '') as key, count(*)::int as count
+      // `location_label` sometimes holds a region ("Wallonie") rather than a
+      // commune; preferring the first locality and excluding region names keeps
+      // the chart honest.
+      sql`select initcap(coalesce(nullif(trim(localities[1]), ''), nullif(trim(location_label), ''))) as key,
+                 count(*)::int as count
           from forem_offers
-          where length(trim(location_label)) > 0
+          where coalesce(localities[1], location_label) not ilike any (
+                  array['%wallonie%', '%flandre%', '%vlaanderen%', '%bruxelles%', '%belgique%', '%region%', '%région%']
+                )
+            and length(trim(coalesce(nullif(trim(localities[1]), ''), nullif(trim(location_label), '')))) > 0
+            ${where}
           group by 1 order by 2 desc limit ${TOP_COMMUNES}`
     ),
   ]);
 
   const employers = await db.execute<{ name: string; count: number }>(sql`
-    select company as name, count(*)::int as count
+    select min(company) as name, count(*)::int as count
     from forem_offers
-    where company is not null and length(trim(company)) > 0
-    group by 1
+    where company is not null and length(trim(company)) > 0 ${where}
+    group by lower(trim(company))
     order by 2 desc, 1 asc
     limit ${TOP_EMPLOYERS}
   `);
 
-  const languagesByRegion = await computeLanguagesByRegion(db);
+  const languagesByRegion = await computeLanguagesByRegion(db, where);
 
   const snapshot: OfferStatsSnapshot = {
     day,
@@ -409,28 +452,132 @@ export async function getAdminQualityStats(): Promise<AdminQualityStats> {
     ageMinutes,
   };
 }
-/**
- * Short-lived in-process cache for the public stats payload.
- *
- * The data is already precomputed in Postgres (two tiny reads), so Redis would
- * add an invalidation problem for no measurable gain on a single instance. A
- * minute of staleness is irrelevant for daily aggregates; `refreshOfferStats`
- * clears it so an admin recompute is visible immediately.
- */
-const PUBLIC_STATS_TTL_MS = 60_000;
-let publicStatsCache: { at: number; value: OfferStats } | null = null;
+/** Publication rhythm limited to the selected filters (last `days` days). */
+async function computeFilteredHistory(
+  db: Awaited<ReturnType<typeof database>>,
+  filters: OfferStatsFilters,
+  now: Date,
+  days = HISTORY_DAYS
+): Promise<DailyPoint[]> {
+  const end = now.toISOString().slice(0, 10);
+  const where = filtersWhere(filters);
 
-export async function getOfferStatsCached(ttlMs = PUBLIC_STATS_TTL_MS): Promise<OfferStats> {
-  if (publicStatsCache && Date.now() - publicStatsCache.at < ttlMs) {
-    return publicStatsCache.value;
+  const result = await db.execute<{ day: string; count: number }>(sql`
+    select publication_date::date as day, count(*)::int as count
+    from forem_offers
+    where publication_date is not null
+      and publication_date::date > ${end}::date - ${days} * interval '1 day'
+      and publication_date::date <= ${end}::date
+      ${where}
+    group by 1
+  `);
+
+  const counts = new Map(
+    result.rows.map((row) => [String(row.day).slice(0, 10), Number(row.count)])
+  );
+  const endDate = new Date(`${end}T12:00:00Z`);
+  const points: DailyPoint[] = [];
+
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const day = new Date(endDate.getTime() - offset * 86_400_000).toISOString().slice(0, 10);
+    points.push({
+      day,
+      newOffers: 0,
+      publishedOffers: counts.get(day) ?? 0,
+      totalOffers: null,
+    });
   }
 
-  const [snapshot, history] = await Promise.all([getLatestSnapshot(), getHistory()]);
-  const value: OfferStats = { snapshot, history };
-  publicStatsCache = { at: Date.now(), value };
+  return points;
+}
+
+/**
+ * Public stats payload: memory first, then Redis when configured, then the
+ * database.
+ *
+ * The aggregates already live in Postgres (or are computed once for a filter
+ * combination), so the cache is a short amplification layer, not the source of
+ * truth. Redis keys carry a version counter that `refreshOfferStats` increments,
+ * which invalidates every filter variant at once without a SCAN. Without Redis
+ * the memory cache alone degrades gracefully.
+ */
+const STATS_MEMORY_TTL_MS = 60_000;
+const STATS_REDIS_TTL_SECONDS = 300;
+const STATS_CACHE_VERSION_KEY = "forem:stats:v1:version";
+const statsMemoryCache = new Map<string, { at: number; value: OfferStats }>();
+
+function statsRedisKey(version: string, filtersKey: string): string {
+  return `forem:stats:v1:${version}:${filtersKey}`;
+}
+
+async function readStatsFromRedis(filtersKey: string): Promise<OfferStats | null> {
+  try {
+    const client = await getRedisClient();
+    if (!client) return null;
+    const version = (await client.get(STATS_CACHE_VERSION_KEY)) ?? "0";
+    const raw = await client.get(statsRedisKey(version, filtersKey));
+    return raw ? (JSON.parse(raw) as OfferStats) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeStatsToRedis(filtersKey: string, value: OfferStats): Promise<void> {
+  try {
+    const client = await getRedisClient();
+    if (!client) return;
+    const version = (await client.get(STATS_CACHE_VERSION_KEY)) ?? "0";
+    await client.set(statsRedisKey(version, filtersKey), JSON.stringify(value), {
+      EX: STATS_REDIS_TTL_SECONDS,
+    });
+  } catch {
+    // Cache is optional: a Redis failure must never fail the page.
+  }
+}
+
+async function computeStats(filters: OfferStatsFilters): Promise<OfferStats> {
+  const now = new Date();
+
+  if (!hasStatsFilters(filters)) {
+    const snapshot = (await getLatestSnapshot()) ?? (await computeTodaySnapshot(now));
+    return { snapshot, history: await getHistory() };
+  }
+
+  const db = await database();
+  const [snapshot, history] = await Promise.all([
+    computeTodaySnapshot(now, filters),
+    computeFilteredHistory(db, filters, now),
+  ]);
+
+  return { snapshot, history };
+}
+
+export async function getOfferStatsCached(
+  filters: OfferStatsFilters = EMPTY_STATS_FILTERS,
+  ttlMs = STATS_MEMORY_TTL_MS
+): Promise<OfferStats> {
+  const key = statsFiltersKey(filters);
+  const memory = statsMemoryCache.get(key);
+  if (memory && Date.now() - memory.at < ttlMs) return memory.value;
+
+  const redis = await readStatsFromRedis(key);
+  if (redis) {
+    statsMemoryCache.set(key, { at: Date.now(), value: redis });
+    return redis;
+  }
+
+  const value = await computeStats(filters);
+  statsMemoryCache.set(key, { at: Date.now(), value });
+  await writeStatsToRedis(key, value);
   return value;
 }
 
-export function invalidateOfferStatsCache(): void {
-  publicStatsCache = null;
+export async function invalidateOfferStatsCache(): Promise<void> {
+  statsMemoryCache.clear();
+  try {
+    const client = await getRedisClient();
+    await client?.incr(STATS_CACHE_VERSION_KEY);
+  } catch {
+    // Best effort: the version bump only shortens staleness for other instances.
+  }
 }

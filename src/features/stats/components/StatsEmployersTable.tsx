@@ -21,11 +21,12 @@ export function StatsEmployersTable({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Building2 className="size-4 text-muted-foreground" aria-hidden />
-          Employeurs qui recrutent le plus
+          Qui publie le plus d&apos;offres
         </CardTitle>
         <CardDescription>
-          Nombre d&apos;offres ouvertes dans le miroir. Les agences d&apos;intérim y sont
-          naturellement surreprésentées.
+          Volume publié, pas attractivité : les agences d&apos;intérim et les
+          portails d&apos;emploi dominent mécaniquement. Les noms sont regroupés sans tenir compte
+          de la casse.
         </CardDescription>
       </CardHeader>
       <CardContent>

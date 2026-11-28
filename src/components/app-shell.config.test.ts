@@ -28,7 +28,6 @@ describe("app shell config", () => {
 
     expect(getSidebarNavItems("admin").map((item) => item.url)).toEqual([
       "/admin",
-      "/admin/stats",
       "/coach",
       "/",
       "/stats",

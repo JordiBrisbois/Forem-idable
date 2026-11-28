@@ -7,6 +7,7 @@ import {
   getAdminQualityStats,
   getHistory,
   getLatestSnapshot,
+  getOfferStatsCached,
   refreshOfferStats,
 } from "./stats/repository";
 import { describeWithDatabase, resetDatabase } from "@/lib/server/testFixtures";
@@ -112,5 +113,65 @@ describeWithDatabase("offer statistics (integration)", () => {
     expect(quality.totalOffers).toBe(2);
     expect(quality.missingCompany).toBeGreaterThanOrEqual(1);
     expect(quality.lastSyncStatus).toBeDefined();
+  });
+});
+
+describeWithDatabase("statistics filters (integration)", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("restricts every aggregate to the selected contracts and region", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", contractType: "Durée indéterminée" }),
+        offer({ id: "2", contractType: "Durée déterminée", region: "Belgique, Province de Liège, RÉGION WALLONNE" }),
+        offer({ id: "3", contractType: "Stage", region: "Belgique, RÉGION DE BRUXELLES-CAPITALE" }),
+      ],
+      syncedAt
+    );
+
+    const onlyCdi = await computeTodaySnapshot(now, {
+      contracts: ["CDI"],
+      excludeContracts: false,
+      region: null,
+    });
+    expect(onlyCdi.totalOffers).toBe(1);
+    expect(Object.keys(onlyCdi.byContract)).toEqual(["CDI"]);
+
+    const withoutCdi = await computeTodaySnapshot(now, {
+      contracts: ["CDI"],
+      excludeContracts: true,
+      region: null,
+    });
+    expect(withoutCdi.totalOffers).toBe(2);
+
+    const wallonia = await computeTodaySnapshot(now, {
+      contracts: [],
+      excludeContracts: false,
+      region: "Wallonie",
+    });
+    expect(wallonia.totalOffers).toBe(2);
+    expect(wallonia.byRegion).toEqual({ Wallonie: 2 });
+  });
+
+  it("caches each filter combination separately", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", contractType: "Durée indéterminée" }),
+        offer({ id: "2", contractType: "Stage" }),
+      ],
+      syncedAt
+    );
+
+    const all = await getOfferStatsCached();
+    const stages = await getOfferStatsCached({
+      contracts: ["STAGE"],
+      excludeContracts: false,
+      region: null,
+    });
+
+    expect(all.snapshot?.totalOffers).toBe(2);
+    expect(stages.snapshot?.totalOffers).toBe(1);
   });
 });

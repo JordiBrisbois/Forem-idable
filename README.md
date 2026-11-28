@@ -62,7 +62,8 @@ Les captures sont générées depuis l'instance déployée avec
 - **Alertes email** : une recherche enregistrée peut envoyer **un seul email par jour**, toutes
   alertes regroupées (opt-in, désinscription en un clic ou en bloc depuis `/account`, RGPD —
   voir [COMPLIANCE.md](COMPLIANCE.md)).
-- **Statistiques** : `/stats` (volume, contrats, régions, secteurs, langues, employeurs) calculées depuis le
+- **Statistiques** : `/stats` (volume, contrats, régions, secteurs, langues, employeurs), **filtrables par
+  contrat et région**, calculées depuis le
   miroir par instantanés quotidiens, et un tableau de bord de qualité dans `/admin/stats`.
 - **API externe** : endpoints JSON/CSV pour reporting (coach/admin).
 

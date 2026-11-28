@@ -58,13 +58,8 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
     { title: "Suppressions", url: "/admin#suppression-comptes" },
     { title: "Conformité", url: "/admin#conformite" },
     { title: "Audit", url: "/admin#audit" },
+    { title: "Stats miroir", url: "/admin/stats" },
   ],
-};
-
-export const ADMIN_STATS_NAV_ITEM: AppSidebarNavItem = {
-  title: "Stats miroir",
-  url: "/admin/stats",
-  icon: BarChart3,
 };
 
 export const FOOTER_NAV_ITEMS: AppSidebarNavItem[] = [
@@ -85,7 +80,7 @@ export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): 
   }
 
   if (isAdmin(role)) {
-    return [ADMIN_NAV_ITEM, ADMIN_STATS_NAV_ITEM, COACH_NAV_ITEM, ...items];
+    return [ADMIN_NAV_ITEM, COACH_NAV_ITEM, ...items];
   }
 
   if (isCoach(role)) {

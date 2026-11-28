@@ -25,3 +25,16 @@ test.describe("public statistics", () => {
     ).toBeVisible();
   });
 });
+
+test("filters the aggregates by contract and keeps it in the URL", async ({ page }) => {
+  await page.goto("/stats");
+
+  await page.getByRole("button", { name: "INTERIM", exact: true }).click();
+
+  await expect(page).toHaveURL(/contrat=INTERIM/);
+  await expect(page.getByText("Offres correspondantes")).toBeVisible();
+
+  await page.getByRole("button", { name: /réinitialiser/i }).click();
+  await expect(page).not.toHaveURL(/contrat=/);
+  await expect(page.getByText("Offres ouvertes").first()).toBeVisible();
+});

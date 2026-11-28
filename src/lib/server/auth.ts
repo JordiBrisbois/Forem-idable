@@ -170,7 +170,20 @@ export async function deleteSession() {
   });
 }
 
-export async function getCurrentUser(): Promise<AuthUser | null> {
+/**
+ * Session lookup for server components.
+ *
+ * `getCurrentUser` slides the session (it rewrites the cookie), which Next only
+ * allows in a route handler or a server action. A page that only needs to know
+ * who is logged in must use this read-only variant, or the render throws
+ * "Cookies can only be modified in a Server Action or Route Handler".
+ */
+export async function getCurrentUserReadOnly(): Promise<AuthUser | null> {
+  return getCurrentUser({ touch: false });
+}
+
+export async function getCurrentUser(options: { touch?: boolean } = {}): Promise<AuthUser | null> {
+  const touch = options.touch ?? true;
   if (!orm) return null;
 
   await ensureDatabase();
@@ -192,7 +205,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))
     .limit(1);
 
-  if (user) {
+  if (user && touch) {
     const now = new Date();
     await orm.update(users).set({ lastSeenAt: now }).where(eq(users.id, user.id));
 

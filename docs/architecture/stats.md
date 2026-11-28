@@ -56,12 +56,16 @@ Champs de l'instantané : `total_offers` (nullable), `new_offers`,
   `sr-only` ; les barres ont des libellés lisibles plutôt que des infobulles
   seules.
 
-## Cache
+## Filtres et cache
 
-`getOfferStatsCached()` garde le couple instantané + historique en mémoire
-pendant 60 s et `refreshOfferStats()` l'invalide après un recalcul. Pas de
-Redis : les données sont déjà précalculées en base, une instance unique, et une
-minute de décalage est sans conséquence sur des agrégats quotidiens.
+`parseStatsFilters` lit `contrat` (liste), `mode=exclude` et `region` depuis
+l'URL ; `computeTodaySnapshot(now, filters)` et `computeFilteredHistory`
+appliquent le même fragment SQL à tous les agrégats.
+
+`getOfferStatsCached(filters)` sert d'abord la mémoire (60 s), puis Redis si
+configuré (300 s, clé versionnée), puis calcule. `refreshOfferStats` vide la
+mémoire et incrémente la version Redis : toutes les combinaisons sont invalidées
+sans SCAN. Sans Redis, le cache mémoire suffit.
 
 ## Limites assumées
 

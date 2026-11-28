@@ -10,7 +10,7 @@ const { getCurrentUser, getAdminQualityStats, getLatestSnapshot, redirect } = vi
   }),
 }));
 
-vi.mock("@/lib/server/auth", () => ({ getCurrentUser }));
+vi.mock("@/lib/server/auth", () => ({ getCurrentUserReadOnly: getCurrentUser }));
 vi.mock("@/lib/authz", () => ({ isAdmin: (role?: string) => role === "admin" }));
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("@/lib/server/stats/repository", () => ({ getAdminQualityStats, getLatestSnapshot }));
