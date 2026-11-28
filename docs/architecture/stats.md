@@ -56,6 +56,13 @@ Champs de l'instantané : `total_offers` (nullable), `new_offers`,
   `sr-only` ; les barres ont des libellés lisibles plutôt que des infobulles
   seules.
 
+## Cache
+
+`getOfferStatsCached()` garde le couple instantané + historique en mémoire
+pendant 60 s et `refreshOfferStats()` l'invalide après un recalcul. Pas de
+Redis : les données sont déjà précalculées en base, une instance unique, et une
+minute de décalage est sans conséquence sur des agrégats quotidiens.
+
 ## Limites assumées
 
 Pas de salaire (absent du jeu de données), pas de demande (candidatures privées),

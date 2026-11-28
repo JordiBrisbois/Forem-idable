@@ -4,6 +4,7 @@ import { foremOfferStatsDaily } from "@/lib/server/schema";
 import { getSyncState } from "@/lib/server/offers/repository";
 import type {
   AdminQualityStats,
+  OfferStats,
   CountEntry,
   DailyPoint,
   EmployerEntry,
@@ -287,7 +288,9 @@ export async function backfillHistory(days = HISTORY_DAYS, endDay = new Date()):
 /** Recomputes today and fills any missing history; safe to call repeatedly. */
 export async function refreshOfferStats(now = new Date()): Promise<OfferStatsSnapshot> {
   await backfillHistory(HISTORY_DAYS, now);
-  return computeTodaySnapshot(now);
+  const snapshot = await computeTodaySnapshot(now);
+  invalidateOfferStatsCache();
+  return snapshot;
 }
 
 export async function getLatestSnapshot(): Promise<OfferStatsSnapshot | null> {
@@ -405,4 +408,29 @@ export async function getAdminQualityStats(): Promise<AdminQualityStats> {
     lastSyncStatus: sync?.status ?? null,
     ageMinutes,
   };
+}
+/**
+ * Short-lived in-process cache for the public stats payload.
+ *
+ * The data is already precomputed in Postgres (two tiny reads), so Redis would
+ * add an invalidation problem for no measurable gain on a single instance. A
+ * minute of staleness is irrelevant for daily aggregates; `refreshOfferStats`
+ * clears it so an admin recompute is visible immediately.
+ */
+const PUBLIC_STATS_TTL_MS = 60_000;
+let publicStatsCache: { at: number; value: OfferStats } | null = null;
+
+export async function getOfferStatsCached(ttlMs = PUBLIC_STATS_TTL_MS): Promise<OfferStats> {
+  if (publicStatsCache && Date.now() - publicStatsCache.at < ttlMs) {
+    return publicStatsCache.value;
+  }
+
+  const [snapshot, history] = await Promise.all([getLatestSnapshot(), getHistory()]);
+  const value: OfferStats = { snapshot, history };
+  publicStatsCache = { at: Date.now(), value };
+  return value;
+}
+
+export function invalidateOfferStatsCache(): void {
+  publicStatsCache = null;
 }

@@ -33,6 +33,14 @@ total d'offres n'est **pas** rétro-computé (les offres retirées sont élagué
 donc il reste `null` pour les jours antérieurs et n'est affiché que pour le jour
 courant.
 
+**Cache.** Les agrégats sont déjà précalculés : deux petites lectures par page.
+Un cache mémoire de 60 s (`getOfferStatsCached`) évite de les répéter, et
+`refreshOfferStats` l'invalide pour qu'un recalcul admin soit visible
+immédiatement. Redis n'est pas utilisé ici : sur une instance unique il
+ajouterait une invalidation à gérer pour un gain nul, les données étant déjà
+toutes prêtes en base. Il reste utilisé là où il apporte quelque chose (rate
+limiting, messagerie).
+
 **Graphiques.** Recharts est ajouté via le composant `chart` de shadcn
 (`ChartContainer`, tooltip et légende thémés par variables CSS). Les graphiques
 sont isolés dans des composants clients, la page reste un composant serveur.

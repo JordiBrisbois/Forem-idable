@@ -1,15 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getLatestSnapshot, getHistory, refreshOfferStats } = vi.hoisted(() => ({
-  getLatestSnapshot: vi.fn(),
-  getHistory: vi.fn(),
+const { getOfferStatsCached, refreshOfferStats } = vi.hoisted(() => ({
+  getOfferStatsCached: vi.fn(),
   refreshOfferStats: vi.fn(),
 }));
 
 vi.mock("@/lib/server/stats/repository", () => ({
-  getLatestSnapshot,
-  getHistory,
+  getOfferStatsCached,
   refreshOfferStats,
 }));
 
@@ -60,8 +58,7 @@ describe("stats page", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    getLatestSnapshot.mockResolvedValue(snapshot);
-    getHistory.mockResolvedValue(history);
+    getOfferStatsCached.mockResolvedValue({ snapshot, history });
     refreshOfferStats.mockResolvedValue(snapshot);
   });
 
@@ -80,7 +77,8 @@ describe("stats page", () => {
   });
 
   it("builds a snapshot when none exists yet", async () => {
-    getLatestSnapshot.mockResolvedValueOnce(null);
+    getOfferStatsCached.mockResolvedValueOnce({ snapshot: null, history: [] });
+    getOfferStatsCached.mockResolvedValue({ snapshot, history });
 
     render(await StatsPage());
 
@@ -89,7 +87,7 @@ describe("stats page", () => {
   });
 
   it("explains the empty state when no snapshot can be computed", async () => {
-    getLatestSnapshot.mockResolvedValueOnce(null);
+    getOfferStatsCached.mockResolvedValueOnce({ snapshot: null, history: [] });
     refreshOfferStats.mockRejectedValueOnce(new Error("db down"));
 
     render(await StatsPage());

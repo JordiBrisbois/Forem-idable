@@ -14,8 +14,7 @@ import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard
 import { StatsMethodology } from "@/features/stats/components/StatsMethodology";
 import { runtimeConfig } from "@/config/runtime";
 import {
-  getHistory,
-  getLatestSnapshot,
+  getOfferStatsCached,
   refreshOfferStats,
 } from "@/lib/server/stats/repository";
 import {
@@ -41,15 +40,17 @@ function sumLast(history: Array<{ newOffers: number; publishedOffers: number }>,
 }
 
 export default async function StatsPage() {
-  let snapshot = await getLatestSnapshot().catch(() => null);
+  let { snapshot, history } = await getOfferStatsCached().catch(() => ({
+    snapshot: null,
+    history: [],
+  }));
 
   if (!snapshot) {
     // First visit before any sync: build today's snapshot once rather than
     // showing an empty page.
     snapshot = await refreshOfferStats().catch(() => null);
+    history = snapshot ? (await getOfferStatsCached(0)).history : [];
   }
-
-  const history = await getHistory(90).catch(() => []);
 
   if (!snapshot) {
     return (
