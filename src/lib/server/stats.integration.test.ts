@@ -72,6 +72,26 @@ describeWithDatabase("offer statistics (integration)", () => {
     expect(snapshot.byLanguage).toMatchObject({ francais: 3 });
   });
 
+  it("keeps region labels out of the communes ranking", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", localities: ["Namur"] }),
+        offer({ id: "2", localities: [] }),
+      ],
+      syncedAt
+    );
+
+    const db = (await import("@/lib/server/db")).db;
+    await db.query(
+      `UPDATE forem_offers SET location_label = 'Wallonie', localities = '{}' WHERE offer_id = '2'`
+    );
+
+    const snapshot = await computeTodaySnapshot(now);
+
+    expect(snapshot.byCommune).toMatchObject({ Namur: 1 });
+    expect(Object.keys(snapshot.byCommune)).not.toContain("Wallonie");
+  });
+
   it("stores the snapshot and reads it back", async () => {
     await upsertOffers([offer({ id: "1" })], syncedAt);
 
