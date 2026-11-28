@@ -90,7 +90,7 @@ describeWithDatabase("offer statistics (integration)", () => {
   it("backfills past days without inventing historical totals", async () => {
     await upsertOffers([offer({ id: "1", publication: "2026-11-20T09:00:00+00:00" })], syncedAt);
 
-    await backfillHistory(10);
+    await backfillHistory(10, now);
 
     const history = await getHistory(90);
     const day = history.find((point) => point.day === "2026-11-20");

@@ -56,13 +56,13 @@ function regionExpression() {
 }
 
 /** Offers whose published end date falls within the next seven days. */
-function expiringCondition() {
+function expiringCondition(day: string) {
   return sql`(
     ((payload ->> 'datefindiffusion') ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$'
-      and to_date(payload ->> 'datefindiffusion', 'DD/MM/YYYY') between current_date and current_date + 7)
+      and to_date(payload ->> 'datefindiffusion', 'DD/MM/YYYY') between ${day}::date and ${day}::date + 7)
     or
     ((payload ->> 'datefindiffusion') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-      and (payload ->> 'datefindiffusion')::date between current_date and current_date + 7)
+      and (payload ->> 'datefindiffusion')::date between ${day}::date and ${day}::date + 7)
   )`;
 }
 
@@ -107,18 +107,22 @@ async function computeLanguagesByRegion(
 
 export async function computeTodaySnapshot(now = new Date()): Promise<OfferStatsSnapshot> {
   const db = await database();
+  // The day is computed once, from the caller, and used for every "today"
+  // comparison: mixing it with the database clock made tests depend on the
+  // runner timezone and could straddle midnight.
+  const day = now.toISOString().slice(0, 10);
 
   const [totalOffers, newOffers, publishedOffers, expiringSoon, detailsCached] = await Promise.all([
     scalar(db, sql`select count(*)::int as value from forem_offers`),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where first_seen_at::date = current_date`
+      sql`select count(*)::int as value from forem_offers where first_seen_at::date = ${day}::date`
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where publication_date::date = current_date`
+      sql`select count(*)::int as value from forem_offers where publication_date::date = ${day}::date`
     ),
-    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition()}`),
+    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition(day)}`),
     scalar(
       db,
       sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`
@@ -172,7 +176,6 @@ export async function computeTodaySnapshot(now = new Date()): Promise<OfferStats
   `);
 
   const languagesByRegion = await computeLanguagesByRegion(db);
-  const day = now.toISOString().slice(0, 10);
 
   const snapshot: OfferStatsSnapshot = {
     day,
@@ -245,16 +248,17 @@ export async function computeTodaySnapshot(now = new Date()): Promise<OfferStats
  * backfilled days: offers removed from the export are pruned, so the historical
  * stock cannot be reconstructed honestly.
  */
-export async function backfillHistory(days = HISTORY_DAYS): Promise<void> {
+export async function backfillHistory(days = HISTORY_DAYS, endDay = new Date()): Promise<void> {
   const db = await database();
+  const end = endDay.toISOString().slice(0, 10);
 
   // Two scans (grouped once) instead of a correlated subquery per day: the
   // backfill runs on the first visit to /stats and must stay cheap.
   await db.execute(sql`
     with days as (
       select generate_series(
-        current_date - ${days} * interval '1 day',
-        current_date - interval '1 day',
+        ${end}::date - ${days} * interval '1 day',
+        ${end}::date - interval '1 day',
         interval '1 day'
       )::date as day
     ),
@@ -282,7 +286,7 @@ export async function backfillHistory(days = HISTORY_DAYS): Promise<void> {
 
 /** Recomputes today and fills any missing history; safe to call repeatedly. */
 export async function refreshOfferStats(now = new Date()): Promise<OfferStatsSnapshot> {
-  await backfillHistory();
+  await backfillHistory(HISTORY_DAYS, now);
   return computeTodaySnapshot(now);
 }
 
@@ -374,7 +378,12 @@ export async function getAdminQualityStats(): Promise<AdminQualityStats> {
       db,
       sql`select count(*)::int as value from forem_offers where source_synced_at < now() - interval '36 hours'`
     ),
-    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition()}`),
+    scalar(
+      db,
+      sql`select count(*)::int as value from forem_offers where ${expiringCondition(
+        new Date().toISOString().slice(0, 10)
+      )}`
+    ),
   ]);
 
   const sync = await getSyncState();
