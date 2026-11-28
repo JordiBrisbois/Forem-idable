@@ -139,20 +139,37 @@ export function useHomePageState() {
     setPendingApplicationJobs([]);
   };
 
+  /**
+   * Adds or removes `?offre` on the current URL.
+   *
+   * Independent from `lastSearchQuery` on purpose: a deep link can open the
+   * panel before the search has run, and closing it must still work in that
+   * case (otherwise the panel reopens from the URL).
+   */
+  const setOfferParam = (offerId: string | null) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (offerId) {
+      params.set("offre", offerId);
+    } else {
+      params.delete("offre");
+    }
+    const query = params.toString();
+    const nextPath = query ? `${pathname}?${query}` : pathname;
+    lastSyncedUrl.current = nextPath;
+    router.replace(nextPath, { scroll: false });
+  };
+
   /** Opens the panel above the list and puts the offer in the URL. */
   const openJobDetails = (job: Job) => {
     if (typeof document !== "undefined") {
       lastOfferTrigger.current = document.activeElement as HTMLElement | null;
     }
-    if (!jobSearch.lastSearchQuery) return;
-    updateUrlFromQuery(jobSearch.lastSearchQuery, currentView, job.id);
+    setOfferParam(job.id);
   };
 
   /** Closes the panel, drops ?offre and gives focus back to the row. */
   const closeJobDetails = () => {
-    if (jobSearch.lastSearchQuery) {
-      updateUrlFromQuery(jobSearch.lastSearchQuery, currentView, null);
-    }
+    setOfferParam(null);
     if (typeof requestAnimationFrame !== "undefined") {
       requestAnimationFrame(() => lastOfferTrigger.current?.focus());
     }

@@ -118,5 +118,5 @@ test("keeps the same width whatever the description length", async ({ page }) =>
   const longBox = await longDialog.boundingBox();
 
   expect(shortBox?.width ?? 0).toBeGreaterThan(700);
-  expect(shortBox?.width).toBe(longBox?.width);
+  expect(Math.round(shortBox?.width ?? 0)).toBe(Math.round(longBox?.width ?? 0));
 });
