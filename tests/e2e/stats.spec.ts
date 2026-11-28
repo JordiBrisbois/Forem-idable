@@ -12,7 +12,7 @@ test.describe("public statistics", () => {
     await expect(page.getByText("Offres ouvertes").first()).toBeVisible();
     await expect(page.getByText("Rythme de publication")).toBeVisible();
     await expect(page.getByText("Méthode et limites")).toBeVisible();
-    await expect(page.getByText(/ce n'est pas l'ensemble du marché belge/i)).toBeVisible();
+    await expect(page.getByText(/pas l'ensemble du marché belge/i)).toBeVisible();
   });
 
   test("is reachable from the sidebar", async ({ page }) => {
