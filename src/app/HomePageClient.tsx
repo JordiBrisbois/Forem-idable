@@ -326,8 +326,11 @@ function SearchFormSection({
             Recherche d&apos;offres
           </p>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Reprenez la recherche ou affinez-la.
+            Affinez votre recherche.
           </h1>
+          <p className="text-sm text-muted-foreground">
+            Changez les filtres ou le tri, ou lancez une nouvelle recherche.
+          </p>
         </div>
         {engine}
       </section>

@@ -11,7 +11,7 @@ test("shows the search workspace and a collapsed recent history for authenticate
 
   await expect(page).toHaveURL(/kw=maintenance/);
   await expect(page.getByRole("heading", { name: "Résultats de recherche" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Reprenez la recherche ou affinez-la." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Affinez votre recherche." })).toBeVisible();
   await expect(page.locator("tbody").getByText("Technicien de maintenance")).toBeVisible();
   await expect(page.locator("tbody").getByText("Electromécanicien")).toBeVisible();
   await page.getByRole("button", { name: "Historique (6)" }).click();
