@@ -11,6 +11,7 @@ describe("app shell config", () => {
   it("adds role-specific navigation entries for coach and admin roles", () => {
     expect(getSidebarNavItems("user").map((item) => item.url)).toEqual([
       "/",
+      "/stats",
       "/applications",
       "/account",
       "/about",
@@ -19,6 +20,7 @@ describe("app shell config", () => {
     expect(getSidebarNavItems("coach").map((item) => item.url)).toEqual([
       "/coach",
       "/",
+      "/stats",
       "/applications",
       "/account",
       "/about",
@@ -26,8 +28,10 @@ describe("app shell config", () => {
 
     expect(getSidebarNavItems("admin").map((item) => item.url)).toEqual([
       "/admin",
+      "/admin/stats",
       "/coach",
       "/",
+      "/stats",
       "/applications",
       "/account",
       "/about",

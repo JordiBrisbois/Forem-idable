@@ -1,0 +1,223 @@
+import type { Metadata } from "next";
+import { Briefcase, CalendarClock, FilePlus2, TrendingUp } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatsKpiGrid } from "@/features/stats/components/StatsKpiGrid";
+import { StatsTrendChart } from "@/features/stats/components/StatsTrendChart";
+import {
+  ContractShareList,
+  StatsContractChart,
+} from "@/features/stats/components/StatsContractChart";
+import { StatsBarChart } from "@/features/stats/components/StatsBarChart";
+import { StatsLanguagesChart } from "@/features/stats/components/StatsLanguagesChart";
+import { StatsEmployersTable } from "@/features/stats/components/StatsEmployersTable";
+import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard";
+import { StatsMethodology } from "@/features/stats/components/StatsMethodology";
+import { runtimeConfig } from "@/config/runtime";
+import {
+  getHistory,
+  getLatestSnapshot,
+  refreshOfferStats,
+} from "@/lib/server/stats/repository";
+import {
+  capitalizeLabel,
+  formatStatPercent,
+  toChartData,
+} from "@/lib/stats/format";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `Statistiques des offres — ${runtimeConfig.app.name}`,
+  description:
+    "Volume, contrats, régions, secteurs et langues demandées dans les offres du Forem, agrégés par cette instance.",
+};
+
+function sumLast(history: Array<{ newOffers: number; publishedOffers: number }>, days: number) {
+  const slice = history.slice(-days);
+  return {
+    newOffers: slice.reduce((sum, point) => sum + point.newOffers, 0),
+    published: slice.reduce((sum, point) => sum + point.publishedOffers, 0),
+  };
+}
+
+export default async function StatsPage() {
+  let snapshot = await getLatestSnapshot().catch(() => null);
+
+  if (!snapshot) {
+    // First visit before any sync: build today's snapshot once rather than
+    // showing an empty page.
+    snapshot = await refreshOfferStats().catch(() => null);
+  }
+
+  const history = await getHistory(90).catch(() => []);
+
+  if (!snapshot) {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-16 text-center">
+        <h1 className="text-2xl font-semibold">Statistiques en préparation</h1>
+        <p className="text-sm text-muted-foreground">
+          Les premiers agrégats seront disponibles après la prochaine synchronisation des offres.
+        </p>
+      </div>
+    );
+  }
+
+  const week = sumLast(history, 7);
+  const total = snapshot.totalOffers;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
+      <header className="flex flex-col gap-2">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          Observatoire des offres
+        </p>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          Le marché du travail en chiffres
+        </h1>
+        <p className="max-w-3xl text-sm text-muted-foreground sm:text-base">
+          {total !== null
+            ? `${total.toLocaleString("fr-BE")} offres du Forem actuellement dans notre miroir, `
+            : "Les offres du Forem actuellement dans notre miroir, "}
+          analysées par contrat, région, secteur et langue demandée. Données agrégées, sans
+          information personnelle.
+        </p>
+      </header>
+
+      <StatsKpiGrid
+        items={[
+          {
+            label: "Offres ouvertes",
+            value: total,
+            hint: "Dernier instantané du miroir",
+            icon: Briefcase,
+          },
+          {
+            label: "Nouvelles (7 jours)",
+            value: week.newOffers,
+            hint: "Vues pour la première fois",
+            icon: TrendingUp,
+          },
+          {
+            label: "Publiées (7 jours)",
+            value: week.published,
+            hint: "Date de publication Forem",
+            icon: FilePlus2,
+          },
+          {
+            label: "Fermeture proche",
+            value: snapshot.expiringSoon,
+            hint: "Sous 7 jours",
+            icon: CalendarClock,
+          },
+        ]}
+      />
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle>Rythme de publication</CardTitle>
+          <CardDescription>
+            Offres publiées chaque jour et offres entrées dans le miroir pour la première fois.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StatsTrendChart history={history} />
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle>Types de contrat</CardTitle>
+            <CardDescription>
+              Répartition des offres ouvertes, en nombre et en part.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <StatsContractChart byContract={snapshot.byContract} total={total} />
+            </div>
+            <div className="flex-1">
+              <ContractShareList byContract={snapshot.byContract} total={total} />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle>Régions</CardTitle>
+            <CardDescription>Où se situent les offres du miroir.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatsBarChart
+              data={toChartData(snapshot.byRegion, 6)}
+              label="Offres"
+              color="var(--chart-3)"
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle>Secteurs qui recrutent</CardTitle>
+            <CardDescription>Dix secteurs avec le plus d&apos;offres ouvertes.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatsBarChart
+              data={toChartData(snapshot.bySector, 10).map((entry) => ({
+                ...entry,
+                name: capitalizeLabel(entry.name),
+              }))}
+              label="Offres"
+              height={300}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-sm">
+          <CardHeader>
+            <CardTitle>Communes les plus actives</CardTitle>
+            <CardDescription>
+              {formatStatPercent(
+                toChartData(snapshot.byCommune, 15).reduce((sum, entry) => sum + entry.value, 0),
+                total
+              )}{" "}
+              des offres sont concentrées dans ces quinze communes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatsBarChart
+              data={toChartData(snapshot.byCommune, 10).map((entry) => ({
+                ...entry,
+                name: capitalizeLabel(entry.name),
+              }))}
+              label="Offres"
+              color="var(--chart-4)"
+              height={300}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <CardTitle>Langues demandées, par région</CardTitle>
+          <CardDescription>
+            Les trois langues les plus demandées dans chaque région, en nombre d&apos;offres.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StatsLanguagesChart regions={snapshot.languagesByRegion} />
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <StatsEmployersTable employers={snapshot.topEmployers} total={total} />
+        <StatsExpiringCard count={snapshot.expiringSoon} />
+      </div>
+
+      <StatsMethodology computedAt={snapshot.computedAt} />
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Briefcase,
   CircleHelp,
   MapPin,
@@ -25,6 +26,7 @@ export interface AppSidebarNavItem {
 
 const BASE_NAV_ITEMS: AppSidebarNavItem[] = [
   { title: "Recherche", url: "/", icon: Briefcase },
+  { title: "Statistiques", url: "/stats", icon: BarChart3 },
   { title: "Candidatures", url: "/applications", icon: Send },
   { title: "Scout", url: "/scout", icon: MapPin },
   { title: "Mon compte", url: "/account", icon: UserRound },
@@ -59,6 +61,12 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
   ],
 };
 
+export const ADMIN_STATS_NAV_ITEM: AppSidebarNavItem = {
+  title: "Stats miroir",
+  url: "/admin/stats",
+  icon: BarChart3,
+};
+
 export const FOOTER_NAV_ITEMS: AppSidebarNavItem[] = [
   { title: "Confidentialité", url: "/privacy", icon: ShieldCheck },
 ];
@@ -67,7 +75,9 @@ export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): 
   let items = [...BASE_NAV_ITEMS];
 
   if (!runtimeConfig.features.jobSearch) {
-    items = items.filter((item) => item.url !== "/" && item.url !== "/scout");
+    items = items.filter(
+      (item) => item.url !== "/" && item.url !== "/scout" && item.url !== "/stats"
+    );
   }
 
   if (!isAuthenticated) {
@@ -75,7 +85,7 @@ export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): 
   }
 
   if (isAdmin(role)) {
-    return [ADMIN_NAV_ITEM, COACH_NAV_ITEM, ...items];
+    return [ADMIN_NAV_ITEM, ADMIN_STATS_NAV_ITEM, COACH_NAV_ITEM, ...items];
   }
 
   if (isCoach(role)) {

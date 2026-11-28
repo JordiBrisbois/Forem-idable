@@ -1,4 +1,5 @@
 import { logServerEvent } from "@/lib/server/observability";
+import { refreshOfferStats } from "@/lib/server/stats/repository";
 import {
   deleteOffersSyncedBefore,
   markSyncFailed,
@@ -47,6 +48,18 @@ export async function runOffersSync(options: SyncOptions = {}): Promise<SyncResu
     const removed = await deleteOffersSyncedBefore(startedAt);
 
     await markSyncSucceeded(new Date(), recordsSynced);
+
+    // The stats page reads precomputed snapshots; a stats failure must never
+    // fail the sync itself.
+    await refreshOfferStats().catch((error: unknown) => {
+      logServerEvent({
+        category: "stats",
+        action: "refresh_failed",
+        level: "warn",
+        meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+    });
+
     logServerEvent({
       category: "offers",
       action: "sync_succeeded",

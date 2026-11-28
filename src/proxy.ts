@@ -6,6 +6,7 @@ const PUBLIC_EXACT = [
   "/",
   "/about",
   "/privacy",
+  "/stats",
   "/applications",
   "/setup",
   "/reset-password",

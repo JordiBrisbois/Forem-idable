@@ -64,6 +64,13 @@
       "when": 1795809503868,
       "tag": "0008_offer_details_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795887739872,
+      "tag": "0009_offer_stats_daily",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,116 @@
+import { beforeEach, expect, it } from "vitest";
+import { normalizeOffer, type NormalizedOffer } from "./offers/normalize";
+import { upsertOffers } from "./offers/repository";
+import {
+  backfillHistory,
+  computeTodaySnapshot,
+  getAdminQualityStats,
+  getHistory,
+  getLatestSnapshot,
+  refreshOfferStats,
+} from "./stats/repository";
+import { describeWithDatabase, resetDatabase } from "@/lib/server/testFixtures";
+
+function offer(overrides: {
+  id: string;
+  contractType?: string;
+  company?: string;
+  localities?: string[];
+  postalCodes?: string[];
+  region?: string;
+  publication?: string;
+  dateFin?: string;
+  regime?: string;
+  sectors?: string[];
+  languages?: string[];
+}): NormalizedOffer {
+  return normalizeOffer({
+    numerooffreforem: overrides.id,
+    titreoffre: `Offre ${overrides.id}`,
+    nomemployeur: overrides.company ?? "ACME",
+    lieuxtravaillocalite: overrides.localities ?? ["Namur"],
+    lieuxtravailcodepostal: overrides.postalCodes ?? ["5000"],
+    lieuxtravailregion: overrides.region ?? "Belgique, Province de Namur, RÉGION WALLONNE",
+    typecontrat: overrides.contractType ?? "Durée indéterminée",
+    datedebutdiffusion: overrides.publication ?? "2026-11-27T09:00:00+00:00",
+    datefindiffusion: overrides.dateFin ?? "2099-12-31",
+    regimetravail: overrides.regime ?? "Temps plein",
+    secteurs: overrides.sectors ?? ["informatique"],
+    langues: overrides.languages ?? ["francais"],
+    url: `https://www.leforem.be/recherche-offres/offre-detail/${overrides.id}`,
+  });
+}
+
+const syncedAt = new Date("2026-11-27T10:00:00Z");
+const now = new Date("2026-11-27T12:00:00Z");
+
+describeWithDatabase("offer statistics (integration)", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it("computes a snapshot from the mirror", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", contractType: "Durée indéterminée", company: "ACME" }),
+        offer({ id: "2", contractType: "Durée déterminée", company: "ACME", region: "Belgique, Province de Liège, RÉGION WALLONNE" }),
+        offer({ id: "3", contractType: "Stage", company: "Beta", region: "Belgique, RÉGION DE BRUXELLES-CAPITALE" }),
+      ],
+      syncedAt
+    );
+
+    const snapshot = await computeTodaySnapshot(now);
+
+    expect(snapshot.totalOffers).toBe(3);
+    expect(snapshot.byContract).toMatchObject({ CDI: 1, CDD: 1, STAGE: 1 });
+    expect(snapshot.byRegion).toMatchObject({ Wallonie: 2, "Bruxelles-Capitale": 1 });
+    expect(snapshot.topEmployers).toEqual(
+      expect.arrayContaining([{ name: "ACME", count: 2 }])
+    );
+    expect(snapshot.bySector).toMatchObject({ informatique: 3 });
+    expect(snapshot.byLanguage).toMatchObject({ francais: 3 });
+  });
+
+  it("stores the snapshot and reads it back", async () => {
+    await upsertOffers([offer({ id: "1" })], syncedAt);
+
+    await refreshOfferStats(now);
+
+    const snapshot = await getLatestSnapshot();
+    expect(snapshot?.day).toBe("2026-11-27");
+    expect(snapshot?.totalOffers).toBe(1);
+
+    // Recomputing the same day replaces the row instead of duplicating it.
+    await refreshOfferStats(now);
+    const history = await getHistory(90);
+    const today = history.filter((point) => point.day === "2026-11-27");
+    expect(today).toHaveLength(1);
+  });
+
+  it("backfills past days without inventing historical totals", async () => {
+    await upsertOffers([offer({ id: "1", publication: "2026-11-20T09:00:00+00:00" })], syncedAt);
+
+    await backfillHistory(10);
+
+    const history = await getHistory(90);
+    const day = history.find((point) => point.day === "2026-11-20");
+    expect(day?.publishedOffers).toBe(1);
+    expect(day?.totalOffers).toBeNull();
+  });
+
+  it("reports data-quality counters for the admin page", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", company: "ACME" }),
+        offer({ id: "2", company: "" }),
+      ],
+      syncedAt
+    );
+
+    const quality = await getAdminQualityStats();
+
+    expect(quality.totalOffers).toBe(2);
+    expect(quality.missingCompany).toBeGreaterThanOrEqual(1);
+    expect(quality.lastSyncStatus).toBeDefined();
+  });
+});

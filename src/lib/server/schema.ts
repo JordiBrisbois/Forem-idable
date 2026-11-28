@@ -3,6 +3,7 @@ import {
   boolean,
   bigint,
   bigserial,
+  date,
   doublePrecision,
   index,
   integer,
@@ -854,4 +855,30 @@ export const foremOfferDetails = pgTable("forem_offer_details", {
     .references(() => foremOffers.offerId, { onDelete: "cascade" }),
   detail: jsonb("detail").notNull(),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One daily snapshot of the offers mirror, written at the end of a sync.
+ *
+ * The stats page reads these rows instead of scanning 24 000 offers on each
+ * visit: a year of history is a few hundred kilobytes. `total_offers` is null
+ * for backfilled days, because the mirror only knows the offers it still holds
+ * (removed offers are pruned).
+ */
+export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  totalOffers: integer("total_offers"),
+  newOffers: integer("new_offers").notNull().default(0),
+  publishedOffers: integer("published_offers").notNull().default(0),
+  expiringSoon: integer("expiring_soon").notNull().default(0),
+  byContract: jsonb("by_contract").notNull().default(sql`'{}'::jsonb`),
+  byRegime: jsonb("by_regime").notNull().default(sql`'{}'::jsonb`),
+  byRegion: jsonb("by_region").notNull().default(sql`'{}'::jsonb`),
+  bySector: jsonb("by_sector").notNull().default(sql`'{}'::jsonb`),
+  byLanguage: jsonb("by_language").notNull().default(sql`'{}'::jsonb`),
+  byCommune: jsonb("by_commune").notNull().default(sql`'{}'::jsonb`),
+  topEmployers: jsonb("top_employers").notNull().default(sql`'[]'::jsonb`),
+  languagesByRegion: jsonb("languages_by_region").notNull().default(sql`'[]'::jsonb`),
+  detailsCached: integer("details_cached").notNull().default(0),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
 });
