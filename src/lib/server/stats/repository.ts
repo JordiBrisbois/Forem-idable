@@ -74,6 +74,14 @@ function expiringCondition(day: string) {
   )`;
 }
 
+const REGION_LABEL_PATTERN = /wallonie|flandre|vlaanderen|bruxelles|belgique|r[ée]gion/i;
+
+function filterRegionLabels(record: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(record).filter(([key]) => !REGION_LABEL_PATTERN.test(key))
+  );
+}
+
 /** SQL fragment restricting every aggregate to the selected filters. */
 function filtersWhere(filters: OfferStatsFilters): SQL {
   const clauses: SQL[] = [];
@@ -165,7 +173,7 @@ export async function computeTodaySnapshot(
     ),
   ]);
 
-  const [byContract, byRegime, byRegion, bySector, byLanguage, byCommune] = await Promise.all([
+  const [byContract, byRegime, byRegion, bySector, byLanguage, rawByCommune] = await Promise.all([
     groupCount(
       db,
       sql`select contract_type as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc limit ${TOP_SECTORS}`
@@ -209,6 +217,10 @@ export async function computeTodaySnapshot(
           group by 1 order by 2 desc limit ${TOP_COMMUNES}`
     ),
   ]);
+
+  // Belt and braces: the SQL already excludes region labels, but a locality
+  // literally named after a region must never appear in the communes ranking.
+  const byCommune = filterRegionLabels(rawByCommune);
 
   const employers = await db.execute<{ name: string; count: number }>(sql`
     select min(company) as name, count(*)::int as count
