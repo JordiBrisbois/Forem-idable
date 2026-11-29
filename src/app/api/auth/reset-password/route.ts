@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { resetPasswordWithToken } from "@/lib/server/auth";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, resetPasswordRequestSchema } from "@/lib/server/requestSchemas";
@@ -43,10 +44,20 @@ export async function POST(request: NextRequest) {
       }
 
       const { password } = parsed.data;
-      const success = await resetPasswordWithToken(token, password);
-      if (!success) {
+
+      try {
+        await getAuth().api.resetPassword({
+          body: { token, newPassword: password },
+        });
+      } catch {
         return NextResponse.json({ error: "Lien invalide ou expiré." }, { status: 400 });
       }
+
+      await recordAuthEvent({
+        action: "auth_password_changed",
+        request,
+        meta: { via: "reset_token" },
+      });
 
       return NextResponse.json({ success: true });
     } catch {

@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -30,7 +34,22 @@ export async function POST(request: NextRequest) {
       }
 
       const admin = await createFirstAdmin(parsed.data);
-      return NextResponse.json({ user: admin });
+
+      // The first admin is also logged in, otherwise /setup would leave them on
+      // the login page right after configuring the instance.
+      const result = (await getAuth().api.signInEmail({
+        body: { email: admin.email, password: parsed.data.password },
+        headers: await headers(),
+        returnHeaders: true,
+      })) as { headers?: Headers };
+
+      await recordAuthEvent({
+        action: "auth_setup_completed",
+        actorUserId: admin.id,
+        request,
+      });
+
+      return withAuthCookies(NextResponse.json({ user: admin }), result.headers);
     } catch (error) {
       if (error instanceof Error && error.message === "AlreadySetup") {
         return NextResponse.json(

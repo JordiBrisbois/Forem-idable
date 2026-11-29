@@ -1,6 +1,9 @@
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { withAuthCookies } from "@/lib/server/auth/http";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import { getUserPasswordHash, setUserPassword, verifyPassword } from "@/lib/server/auth";
 import { passwordUpdateSchema } from "@/lib/server/requestSchemas";
 
 export const PATCH = withSessionHandler(
@@ -9,13 +12,28 @@ export const PATCH = withSessionHandler(
     body: passwordUpdateSchema,
     fallbackMessage: "Mise à jour du mot de passe impossible.",
   },
-  async ({ user, body }) => {
-    const storedHash = await getUserPasswordHash(user.id);
-    if (!storedHash || !verifyPassword(body.currentPassword, storedHash)) {
+  async ({ user, body, request }) => {
+    try {
+      const result = (await getAuth().api.changePassword({
+        body: {
+          currentPassword: body.currentPassword,
+          newPassword: body.password,
+          revokeOtherSessions: true,
+        },
+        headers: await headers(),
+        returnHeaders: true,
+      })) as { headers?: Headers };
+
+      await recordAuthEvent({
+        action: "auth_password_changed",
+        actorUserId: user.id,
+        request,
+        meta: { via: "account" },
+      });
+
+      return withAuthCookies(NextResponse.json({ ok: true }), result.headers);
+    } catch {
       return NextResponse.json({ error: "Mot de passe actuel incorrect." }, { status: 400 });
     }
-
-    await setUserPassword(user.id, body.password);
-    return NextResponse.json({ ok: true });
   }
 );

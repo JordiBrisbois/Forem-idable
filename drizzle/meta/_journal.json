@@ -78,6 +78,20 @@
       "when": 1795893845695,
       "tag": "0010_stats_version",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795965625587,
+      "tag": "0011_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795965843120,
+      "tag": "0012_auth_user_columns",
+      "breakpoints": true
     }
   ]
 }

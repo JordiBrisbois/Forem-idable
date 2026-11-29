@@ -57,6 +57,12 @@ export default defineConfig({
     env: {
       // Deterministic session cookie name so specs can pre-set it.
       APP_SESSION_COOKIE_NAME: E2E_SESSION_COOKIE_NAME,
+      BETTER_AUTH_URL: E2E_BASE_URL,
+      BETTER_AUTH_SECRET: "e2e-only-better-auth-secret-0123456789abcdef",
+      // The existing suite authenticates an admin seeded without 2FA; the
+      // dedicated 2FA specs flip this flag off.
+      AUTH_DISABLE_2FA_ENFORCEMENT: "1",
+      NEXT_PUBLIC_AUTH_DISABLE_2FA_ENFORCEMENT: "1",
       // Point the dev server at the throwaway database when running for real.
       ...(useRealDb && realDatabaseUrl ? { DATABASE_URL: realDatabaseUrl } : {}),
     },

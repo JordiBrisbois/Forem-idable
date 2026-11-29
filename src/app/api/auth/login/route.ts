@@ -1,9 +1,22 @@
+import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateUser, createSession } from "@/lib/server/auth";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { loginRequestSchema, readValidatedJson } from "@/lib/server/requestSchemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import type { AuthUser, UserRole } from "@/types/auth";
+
+interface BetterAuthUser {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role?: UserRole;
+  twoFactorEnabled?: boolean;
+}
 
 export async function POST(request: NextRequest) {
   return withRequestContext(request, async () => {
@@ -25,10 +38,7 @@ export async function POST(request: NextRequest) {
           category: "security",
           action: "auth_rate_limited",
           level: "warn",
-          meta: {
-            scope: "auth-login",
-            retryAfterMs: rateLimit.retryAfterMs,
-          },
+          meta: { scope: "auth-login", retryAfterMs: rateLimit.retryAfterMs },
         });
         return NextResponse.json(
           { error: "Trop de tentatives. Réessayez dans quelques minutes." },
@@ -40,24 +50,67 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: parsed.error }, { status: 400 });
       }
 
-      const { password } = parsed.data;
+      const { email: loginEmail, password } = parsed.data;
 
-      const user = await authenticateUser(email, password);
-      if (!user) {
-        logServerEvent({
-          category: "security",
+      try {
+        const result = (await getAuth().api.signInEmail({
+          body: { email: loginEmail, password },
+          headers: await headers(),
+          returnHeaders: true,
+        })) as {
+          response?: {
+            user?: BetterAuthUser;
+            twoFactorRedirect?: boolean;
+            twoFactorMethods?: string[];
+          };
+          headers?: Headers;
+        };
+
+        const rawUser = result.response?.user;
+        if (!rawUser) {
+          await recordAuthEvent({
+            action: "auth_login_failed",
+            request,
+            meta: { reason: "invalid_credentials" },
+          });
+          return NextResponse.json({ error: "Identifiants invalides." }, { status: 401 });
+        }
+
+        const user: AuthUser = {
+          id: Number(rawUser.id),
+          email: rawUser.email,
+          firstName: rawUser.firstName ?? "",
+          lastName: rawUser.lastName ?? "",
+          role: rawUser.role ?? "user",
+          twoFactorEnabled: Boolean(rawUser.twoFactorEnabled),
+        };
+
+        const requiresTwoFactorSetup =
+          (user.role === "admin" || user.role === "coach") && !user.twoFactorEnabled;
+
+        await recordAuthEvent({
+          action: "auth_login_succeeded",
+          actorUserId: user.id,
+          request,
+          meta: { twoFactorChallenge: Boolean(result.response?.twoFactorRedirect) },
+        });
+
+        const response = NextResponse.json({
+          user,
+          twoFactorRedirect: Boolean(result.response?.twoFactorRedirect),
+          twoFactorMethods: result.response?.twoFactorMethods ?? [],
+          requiresTwoFactorSetup,
+        });
+
+        return withAuthCookies(response, result.headers);
+      } catch (error) {
+        await recordAuthEvent({
           action: "auth_login_failed",
-          level: "warn",
-          meta: {
-            hasIdentifier: Boolean(email),
-            ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
-          },
+          request,
+          meta: { reason: error instanceof Error ? error.name : "unknown" },
         });
         return NextResponse.json({ error: "Identifiants invalides." }, { status: 401 });
       }
-
-      await createSession(user.id);
-      return NextResponse.json({ user });
     } catch {
       return NextResponse.json({ error: "Connexion impossible." }, { status: 500 });
     }

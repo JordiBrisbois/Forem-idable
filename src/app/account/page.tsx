@@ -32,6 +32,8 @@ import { DataExportSection } from "./components/DataExportSection";
 import { PasswordSection } from "./components/PasswordSection";
 import { ProfileSection } from "./components/ProfileSection";
 import { SearchPreferencesSection } from "./components/SearchPreferencesSection";
+import { TwoFactorSection } from "./components/TwoFactorSection";
+import { SessionsSection } from "./components/SessionsSection";
 
 const sectionClassName = "overflow-hidden shadow-sm";
 
@@ -198,6 +200,8 @@ export default function AccountPage() {
 
         {runtimeConfig.features.jobSearch ? <JobAlertsSection enabled={Boolean(user)} /> : null}
 
+        <TwoFactorSection />
+
         {canManageApiKeys ? (
           <ApiKeysSection
             form={apiKeyForm}
@@ -213,6 +217,8 @@ export default function AccountPage() {
             onRevoke={apiKeys.revokeApiKey}
           />
         ) : null}
+
+        <SessionsSection />
 
         <div className="grid gap-6 xl:grid-cols-2">
           <DataExportSection

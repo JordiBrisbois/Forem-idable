@@ -30,6 +30,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { logoutUser } from "@/lib/api/auth";
 import { runtimeConfig } from "@/config/runtime";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
+import { TwoFactorChallenge } from "@/components/auth/TwoFactorChallenge";
 import { toast } from "sonner";
 
 type AuthMode = "login" | "register";
@@ -74,6 +75,7 @@ export function AuthSidebarPanel() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isForgotPasswordDialogOpen, setIsForgotPasswordDialogOpen] = useState(false);
+  const [twoFactorMethods, setTwoFactorMethods] = useState<string[] | null>(null);
 
   const openDialog = (nextMode: AuthMode) => {
     setMode(nextMode);
@@ -277,7 +279,13 @@ export function AuthSidebarPanel() {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{mode === "login" ? "Connexion" : "Créer un compte"}</DialogTitle>
+            <DialogTitle>
+              {twoFactorMethods
+                ? "Vérification en deux étapes"
+                : mode === "login"
+                  ? "Connexion"
+                  : "Créer un compte"}
+            </DialogTitle>
             <DialogDescription>
               {mode === "login"
                 ? "Retrouvez vos candidatures, votre historique et votre espace personnel."
@@ -285,6 +293,21 @@ export function AuthSidebarPanel() {
             </DialogDescription>
           </DialogHeader>
 
+          {twoFactorMethods ? (
+            <TwoFactorChallenge
+              methods={twoFactorMethods}
+              email={email}
+              onCancel={() => {
+                setTwoFactorMethods(null);
+                setIsOpen(false);
+              }}
+              onVerified={async () => {
+                await refresh();
+                setIsOpen(false);
+                window.location.reload();
+              }}
+            />
+          ) : (
           <div className="space-y-3">
             {mode === "register" ? (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -346,7 +369,9 @@ export function AuthSidebarPanel() {
               />
             ) : null}
           </div>
+          )}
 
+          {twoFactorMethods ? null : (
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
               Annuler
@@ -368,6 +393,7 @@ export function AuthSidebarPanel() {
               {mode === "login" ? "Se connecter" : "Créer le compte"}
             </Button>
           </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
       <ForgotPasswordDialog

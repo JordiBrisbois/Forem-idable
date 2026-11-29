@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { getCurrentUser } from "@/lib/server/auth";
 import { requireAdminAccess, requireCoachAccess } from "@/lib/server/coach";
 import { type CoachCapableUser } from "@/lib/server/coachGroups";
+import { can, isTwoFactorSatisfied, type Permission } from "@/lib/auth/permissions";
 import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -40,6 +41,8 @@ export function withSessionHandler<
   options: {
     access: A;
     body?: TBody;
+    /** Optional fine-grained permission, checked after the role guard. */
+    permission?: Permission;
     csrf?: boolean;
     bodyErrorMessage?: string;
     /** Overrides the 403 message for a `Forbidden` error. */
@@ -71,6 +74,24 @@ export function withSessionHandler<
           return options.access === "user"
             ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
             : NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
+        if (
+          options.access !== "user" &&
+          !isTwoFactorSatisfied(user) &&
+          process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
+        ) {
+          return NextResponse.json(
+            {
+              error: "2FA_REQUIRED",
+              message: "Activez la double authentification pour accéder à cet espace.",
+            },
+            { status: 403 }
+          );
+        }
+
+        if (options.permission && !can(user.role, options.permission)) {
+          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
         let body = undefined as BodyOf<TBody>;

@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
 
 function SummaryCard({
   title,
@@ -169,6 +170,15 @@ export default function AdminPage() {
 
   if (isInitialPageLoading) {
     return <AdminPageSkeleton />;
+  }
+
+  if (
+    page.user &&
+    !page.user.twoFactorEnabled &&
+    page.user.role !== "user" &&
+    process.env.NEXT_PUBLIC_AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
+  ) {
+    return <TwoFactorRequiredCard />;
   }
 
   if (!page.user || !page.isAuthorized) {

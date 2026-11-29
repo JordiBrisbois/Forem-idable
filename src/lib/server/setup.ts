@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { runtimeConfig } from "@/config/runtime";
-import { createSession, getUserCount, hashPassword } from "@/lib/server/auth";
+import { getUserCount, hashPassword } from "@/lib/server/auth";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { ensureDatabase, orm } from "@/lib/server/db";
-import { users } from "@/lib/server/schema";
+import { authAccounts, users } from "@/lib/server/schema";
 import { SearchGoal } from "@/types/preferences";
 
 export async function isSetupRequired(): Promise<boolean> {
@@ -33,7 +33,7 @@ export async function createFirstAdmin(input: CreateFirstAdminInput) {
   if (!orm) throw new Error("Database unavailable");
 
   const email = input.email.trim().toLowerCase();
-  const passwordHash = hashPassword(input.password);
+  const passwordHash = await hashPassword(input.password);
 
   const admin = await orm.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${4_016_001})`);
@@ -47,6 +47,7 @@ export async function createFirstAdmin(input: CreateFirstAdminInput) {
       .insert(users)
       .values({
         email,
+        name: `${input.firstName.trim()} ${input.lastName.trim()}`.trim() || email,
         passwordHash,
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
@@ -61,6 +62,14 @@ export async function createFirstAdmin(input: CreateFirstAdminInput) {
         role: users.role,
       });
 
+    await tx.insert(authAccounts).values({
+      id: crypto.randomUUID(),
+      accountId: String(created.id),
+      providerId: "credential",
+      userId: created.id,
+      password: passwordHash,
+    });
+
     return created;
   });
 
@@ -70,8 +79,6 @@ export async function createFirstAdmin(input: CreateFirstAdminInput) {
     targetUserId: admin.id,
     payload: { bootstrap: true, toRole: "admin" },
   });
-
-  await createSession(admin.id);
 
   return admin;
 }

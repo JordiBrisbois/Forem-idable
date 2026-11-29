@@ -32,7 +32,18 @@ export type AuditAction =
   | "account_deletion_completed"
   | "legal_hold_created"
   | "legal_hold_released"
-  | "disclosure_logged";
+  | "disclosure_logged"
+  | "auth_login_succeeded"
+  | "auth_login_failed"
+  | "auth_logout"
+  | "auth_two_factor_enabled"
+  | "auth_two_factor_disabled"
+  | "auth_two_factor_failed"
+  | "auth_password_reset_requested"
+  | "auth_password_changed"
+  | "auth_session_revoked"
+  | "auth_sessions_revoked"
+  | "auth_setup_completed";
 
 export type AdminAuditLogSummary = {
   id: number;
@@ -80,7 +91,7 @@ export async function anonymizeAuditLogsForUser(userId: number) {
 }
 
 export async function recordAuditEvent(input: {
-  actorUserId: number;
+  actorUserId: number | null;
   action: AuditAction;
   targetUserId?: number | null;
   groupId?: number | null;

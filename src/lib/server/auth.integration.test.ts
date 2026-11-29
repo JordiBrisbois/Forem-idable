@@ -1,0 +1,110 @@
+import { beforeEach, expect, it } from "vitest";
+import { getAuth, resetAuthForTests } from "./auth/betterAuth";
+import { hashLegacyPassword } from "./auth/password";
+import { createUser, getUserPasswordHash, setUserPassword, verifyPassword } from "./auth";
+import { db } from "./db";
+import { describeWithDatabase, resetDatabase } from "./testFixtures";
+
+describeWithDatabase("Better Auth integration", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+    resetAuthForTests();
+  });
+
+  it("creates a credential account and signs in", async () => {
+    const created = await createUser({
+      email: "auth-integration@forem.test",
+      password: "Correct-Horse-42",
+      firstName: "Auth",
+      lastName: "Integration",
+    });
+
+    const stored = await getUserPasswordHash(created.id);
+    expect(stored).toBeTruthy();
+
+    const result = await getAuth().api.signInEmail({
+      body: { email: "auth-integration@forem.test", password: "Correct-Horse-42" },
+      returnHeaders: true,
+    });
+
+    expect(result.response?.user?.email).toBe("auth-integration@forem.test");
+  });
+
+  it("keeps a legacy scrypt hash verifiable and allows a reset", async () => {
+    const created = await createUser({
+      email: "legacy@forem.test",
+      password: "Temporary-Password-1",
+      firstName: "Legacy",
+      lastName: "User",
+    });
+
+    await db.query(`UPDATE auth_accounts SET password = $1 WHERE user_id = $2`, [
+      await hashLegacyPassword("Old-Password-8"),
+      created.id,
+    ]);
+
+    await expect(
+      verifyPassword("Old-Password-8", (await getUserPasswordHash(created.id)) ?? "")
+    ).resolves.toBe(true);
+
+    await setUserPassword(created.id, "New-Password-9");
+    await expect(
+      verifyPassword("New-Password-9", (await getUserPasswordHash(created.id)) ?? "")
+    ).resolves.toBe(true);
+  });
+
+  it("enables TOTP through the plugin and stores the secret", async () => {
+    const created = await createUser({
+      email: "staff@forem.test",
+      password: "Staff-Password-42",
+      firstName: "Staff",
+      lastName: "Member",
+      role: "admin",
+    });
+
+    const signIn = await getAuth().api.signInEmail({
+      body: { email: "staff@forem.test", password: "Staff-Password-42" },
+      returnHeaders: true,
+    });
+    const cookie = signIn.headers?.getSetCookie?.()[0]?.split(";")[0] ?? "";
+    expect(cookie).toContain("=");
+
+    const enabled = await getAuth().api.enableTwoFactor({
+      headers: new Headers({ cookie }),
+      body: { password: "Staff-Password-42" },
+    });
+
+    expect("totpURI" in enabled).toBe(true);
+    if ("totpURI" in enabled) {
+      expect(enabled.totpURI).toContain("otpauth://");
+      expect(enabled.backupCodes.length).toBeGreaterThan(0);
+    }
+
+    const twoFactorRows = await db.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM auth_two_factor WHERE user_id = $1`,
+      [created.id]
+    );
+    expect(Number(twoFactorRows.rows[0]?.count ?? 0)).toBe(1);
+  });
+
+  it("never stores the password on the user row without a credential account", async () => {
+    const created = await createUser({
+      email: "credentials@forem.test",
+      password: "Credentials-42",
+      firstName: "Cred",
+      lastName: "Entials",
+    });
+
+    const accounts = await db.query<{ provider_id: string }>(
+      `SELECT provider_id FROM auth_accounts WHERE user_id = $1`,
+      [created.id]
+    );
+    expect(accounts.rows.map((row) => row.provider_id)).toEqual(["credential"]);
+
+    const userRows = await db.query<{ name: string }>(
+      `SELECT name FROM users WHERE id = $1`,
+      [created.id]
+    );
+    expect(userRows.rows[0]?.name).toBe("Cred Entials");
+  });
+});

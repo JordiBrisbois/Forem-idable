@@ -1,11 +1,9 @@
 import { runtimeConfig } from "@/config/runtime";
-import { hashPassword } from "@/lib/server/auth";
+import { createUser } from "@/lib/server/auth";
 import { recordAuditEvent } from "@/lib/server/auditLog";
-import { ensureDatabase, orm } from "@/lib/server/db";
 import { generateTemporaryPassword } from "@/lib/server/passwords";
-import { users } from "@/lib/server/schema";
-import { AuthUser } from "@/types/auth";
-import { SearchGoal } from "@/types/preferences";
+import type { AuthUser } from "@/types/auth";
+import type { SearchGoal } from "@/types/preferences";
 
 export interface CreatedAccount {
   user: {
@@ -31,31 +29,28 @@ async function createAccount(
   role: AuthUser["role"],
   input: CreateAccountInput
 ): Promise<CreatedAccount> {
-  await ensureDatabase();
-  if (!orm) throw new Error("Database unavailable");
-
   const providedPassword = input.password?.trim();
   const temporaryPassword = providedPassword || generateTemporaryPassword();
 
-  const [created] = await orm
-    .insert(users)
-    .values({
-      email: input.email.trim().toLowerCase(),
-      passwordHash: hashPassword(temporaryPassword),
-      firstName: input.firstName.trim(),
-      lastName: input.lastName.trim(),
-      role,
-      searchGoal: input.searchGoal ?? runtimeConfig.defaults.searchGoal,
-    })
-    .returning({
-      id: users.id,
-      email: users.email,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      role: users.role,
-    });
+  const user = await createUser({
+    email: input.email,
+    password: temporaryPassword,
+    firstName: input.firstName,
+    lastName: input.lastName,
+    role,
+    searchGoal: input.searchGoal ?? runtimeConfig.defaults.searchGoal,
+  });
 
-  return { user: created, temporaryPassword };
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+    },
+    temporaryPassword,
+  };
 }
 
 export async function createCoachAccount(
@@ -72,7 +67,7 @@ export async function createCoachAccount(
   return result;
 }
 
-export async function createBeneficiaryAccount(
+export async function createUserAccount(
   actor: AuthUser & { role: "admin" },
   input: CreateAccountInput
 ): Promise<CreatedAccount> {
@@ -85,3 +80,5 @@ export async function createBeneficiaryAccount(
   });
   return result;
 }
+/** Historical name used by the admin beneficiaries route. */
+export const createBeneficiaryAccount = createUserAccount;

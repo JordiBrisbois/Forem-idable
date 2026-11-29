@@ -6,4 +6,6 @@ export interface AuthUser {
   firstName: string;
   lastName: string;
   role: UserRole;
+  /** Better Auth flag; mandatory for coach/admin, optional for users. */
+  twoFactorEnabled?: boolean;
 }

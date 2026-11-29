@@ -68,6 +68,9 @@ function MetricRow({
 export default async function AdminStatsPage() {
   const user = await getCurrentUserReadOnly();
   if (!user || !isAdmin(user.role)) redirect("/admin");
+  if (!user.twoFactorEnabled && process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1") {
+    redirect("/account#securite");
+  }
 
   const [quality, snapshot] = await Promise.all([getAdminQualityStats(), getLatestSnapshot()]);
   const covered = quality.totalOffers > 0 ? quality.detailsCached / quality.totalOffers : 0;

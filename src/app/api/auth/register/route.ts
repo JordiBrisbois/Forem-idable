@@ -1,6 +1,10 @@
+import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
-import { createSession, createUser } from "@/lib/server/auth";
+import { createUser } from "@/lib/server/auth";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, registerRequestSchema } from "@/lib/server/requestSchemas";
@@ -46,16 +50,45 @@ export async function POST(request: NextRequest) {
       }
 
       const { password, firstName, lastName } = parsed.data;
-      const user = await createUser(email, password, firstName, lastName);
-      await createSession(user.id);
 
-      return NextResponse.json({ user });
+      const user = await createUser({
+        email,
+        password,
+        firstName,
+        lastName,
+        role: "user",
+      });
+
+      await recordAuthEvent({
+        action: "auth_login_succeeded",
+        actorUserId: user.id,
+        request,
+        meta: { registered: true },
+      });
+
+      try {
+        const result = (await getAuth().api.signInEmail({
+          body: { email: user.email, password },
+          headers: await headers(),
+          returnHeaders: true,
+        })) as { headers?: Headers };
+
+        return withAuthCookies(NextResponse.json({ user }), result.headers);
+      } catch {
+        // The account exists; the client can log in manually if the session
+        // creation failed.
+        return NextResponse.json({ user });
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to register";
       const isDuplicate = message.includes("duplicate") || message.includes("unique");
 
       return NextResponse.json(
-        { error: isDuplicate ? "Un compte existe déjà avec cette adresse email." : "Inscription impossible. Veuillez réessayer." },
+        {
+          error: isDuplicate
+            ? "Un compte existe déjà avec cette adresse email."
+            : "Inscription impossible. Veuillez réessayer.",
+        },
         { status: isDuplicate ? 409 : 500 }
       );
     }

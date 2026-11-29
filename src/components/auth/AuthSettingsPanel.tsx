@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { logoutUser } from "@/lib/api/auth";
+import { TwoFactorChallenge } from "@/components/auth/TwoFactorChallenge";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -18,6 +19,7 @@ export function AuthSettingsPanel() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [twoFactorMethods, setTwoFactorMethods] = useState<string[] | null>(null);
 
   const handleAuth = async (mode: "login" | "register") => {
     if (mode === "register" && password !== confirmPassword) {
@@ -108,6 +110,17 @@ export function AuthSettingsPanel() {
             Se déconnecter
           </Button>
         </div>
+      ) : twoFactorMethods ? (
+        <TwoFactorChallenge
+          methods={twoFactorMethods}
+          email={email}
+          onCancel={() => setTwoFactorMethods(null)}
+          onVerified={async () => {
+            await refresh();
+            setTwoFactorMethods(null);
+            window.location.reload();
+          }}
+        />
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">

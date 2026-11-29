@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createPasswordResetToken } from "@/lib/server/auth";
+import { appBaseUrl } from "@/lib/server/mailer";
+import { getAuth } from "@/lib/server/auth/betterAuth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { forgotPasswordRequestSchema, readValidatedJson } from "@/lib/server/requestSchemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-import { isPasswordResetEnabled, sendPasswordResetEmail } from "@/lib/server/mail";
+import { isPasswordResetEnabled } from "@/lib/server/mail";
 
 const GENERIC_SUCCESS_MESSAGE =
   "Si un compte existe pour cette adresse, un email de réinitialisation a été envoyé.";
@@ -45,12 +47,25 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: parsed.error }, { status: 400 });
       }
 
-      const resetData = await createPasswordResetToken(email);
-      if (resetData) {
-        await sendPasswordResetEmail({
-          to: resetData.user.email,
-          firstName: resetData.user.firstName,
-          token: resetData.token,
+      await recordAuthEvent({
+        action: "auth_password_reset_requested",
+        request,
+        meta: { hasIdentifier: Boolean(email) },
+      });
+
+      try {
+        await getAuth().api.requestPasswordReset({
+          body: { email, redirectTo: `${appBaseUrl()}/reset-password` },
+          headers: request.headers,
+        });
+      } catch (error) {
+        // Unknown address or mail failure: log it, keep the response generic so
+        // the endpoint cannot be used to enumerate accounts.
+        logServerEvent({
+          category: "security",
+          action: "auth_password_reset_failed",
+          level: "warn",
+          meta: { error: error instanceof Error ? error.name : "unknown" },
         });
       }
 
