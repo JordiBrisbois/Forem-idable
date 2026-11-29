@@ -113,6 +113,7 @@ export function SearchEngine({
             size="sm"
             value={contractTypes}
             onValueChange={(value) => setContractTypes(value as ContractType[])}
+            spacing={2}
             className="flex-wrap"
           >
             {contractTypeOptions.map((option) => (
