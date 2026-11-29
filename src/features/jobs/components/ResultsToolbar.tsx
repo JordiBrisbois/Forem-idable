@@ -51,11 +51,11 @@ export function ResultsToolbar({
         </div>
 
         {!isSearching && jobsCount > 0 ? (
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:justify-end">
             <Button
               variant="outline"
               size="sm"
-              className="rounded-full sm:w-auto"
+              className="w-full rounded-full sm:w-auto"
               onClick={onExportAll}
             >
               <Download data-icon="inline-start" />
@@ -64,7 +64,7 @@ export function ResultsToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="rounded-full sm:w-auto"
+              className="w-full rounded-full sm:w-auto"
               onClick={handleCopy}
               disabled={!canCopySearchLink}
             >
@@ -75,7 +75,7 @@ export function ResultsToolbar({
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full sm:w-auto"
+                className="w-full rounded-full sm:w-auto"
                 onClick={onExportSelected}
               >
                 <CheckSquare data-icon="inline-start" />
