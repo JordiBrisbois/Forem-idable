@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
       try {
         const result = (await getAuth().api.signInEmail({
-          body: { email: loginEmail, password },
+          body: { email: loginEmail.trim().toLowerCase(), password },
           headers: await headers(),
           returnHeaders: true,
         })) as {

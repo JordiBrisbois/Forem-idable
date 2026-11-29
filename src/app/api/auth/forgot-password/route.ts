@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
       try {
         await getAuth().api.requestPasswordReset({
-          body: { email, redirectTo: `${appBaseUrl()}/reset-password` },
+          body: { email: email.trim().toLowerCase(), redirectTo: `${appBaseUrl()}/reset-password` },
           headers: request.headers,
         });
       } catch (error) {
