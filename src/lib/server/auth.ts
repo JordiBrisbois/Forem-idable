@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { hashPassword as hashBetterAuthPassword } from "better-auth/crypto";
 import { ensureDatabase, orm } from "@/lib/server/db";
+import { logServerEvent } from "@/lib/server/observability";
 import { authAccounts, authSessions, users } from "@/lib/server/schema";
 import type { AuthUser, UserRole } from "@/types/auth";
 import type { SearchGoal } from "@/types/preferences";
@@ -55,9 +56,15 @@ export async function getCurrentUser(options: { touch?: boolean } = {}): Promise
     }
 
     return mapped;
-  } catch {
+  } catch (error) {
     // No database, no secret, malformed cookie: a page must render logged out
-    // rather than crash the whole route.
+    // rather than crash the whole route, but a silent logout is undebuggable.
+    logServerEvent({
+      category: "security",
+      action: "session_lookup_failed",
+      level: "warn",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
     return null;
   }
 }
