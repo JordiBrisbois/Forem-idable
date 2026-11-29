@@ -8,6 +8,10 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 vi.mock("@/components/auth/ForgotPasswordDialog", () => ({
   ForgotPasswordDialog: () => null,
 }));

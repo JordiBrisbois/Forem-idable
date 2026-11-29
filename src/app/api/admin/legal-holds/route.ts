@@ -11,6 +11,7 @@ export const GET = withSessionHandler(
 export const POST = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:users",
     body: legalHoldCreateSchema,
     fallbackMessage: "Création du legal hold impossible.",
   },

@@ -23,6 +23,8 @@ cp env.example .env
 |---|---|---|
 | `DATABASE_URL` | Oui | Chaîne de connexion PostgreSQL |
 | `AUDIT_HASH_SECRET` | Oui | Clé HMAC pour l'anonymisation RGPD des ids dans les logs (`openssl rand -hex 32`) |
+| `BETTER_AUTH_SECRET` | Oui | Secret Better Auth, 48 octets (`openssl rand -base64 48`) ; le changer déconnecte tout le monde |
+| `BETTER_AUTH_URL` | Oui | Origine publique utilisée par Better Auth (ex. `https://forem.brisbois.dev`) |
 | `APP_BASE_URL` | Oui | Origine publique (CSRF, liens email) |
 | `APP_NAME` | Non | Nom visible du produit (white-label) |
 | `FEATURE_JOB_SEARCH` | Non | `false` pour désactiver le module de recherche d'offres |

@@ -66,6 +66,23 @@ export async function POST(request: NextRequest) {
           headers?: Headers;
         };
 
+        if (result.response?.twoFactorRedirect) {
+          await recordAuthEvent({
+            action: "auth_login_succeeded",
+            request,
+            meta: { twoFactorChallenge: true },
+          });
+
+          return withAuthCookies(
+            NextResponse.json({
+              user: null,
+              twoFactorRedirect: true,
+              twoFactorMethods: result.response.twoFactorMethods ?? ["totp"],
+            }),
+            result.headers
+          );
+        }
+
         const rawUser = result.response?.user;
         if (!rawUser) {
           await recordAuthEvent({

@@ -14,6 +14,7 @@ export const GET = withSessionHandler(
 export const POST = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:settings",
     body: featuredSearchPayloadSchema,
     bodyErrorMessage: "Demande invalide.",
     fallbackMessage: "Création de la recherche mise en avant impossible.",

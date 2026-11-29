@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 export function AuthSettingsPanel() {
+  const router = useRouter();
   const { user, isLoading, refresh, setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -42,14 +44,23 @@ export function AuthSettingsPanel() {
       });
       const data = (await response.json()) as {
         error?: string;
+        twoFactorRedirect?: boolean;
+        twoFactorMethods?: string[];
+        requiresTwoFactorSetup?: boolean;
         user?: {
           id: number;
           email: string;
           firstName: string;
           lastName: string;
           role: "user" | "coach" | "admin";
+          twoFactorEnabled?: boolean;
         };
       };
+
+      if (data.twoFactorRedirect) {
+        setTwoFactorMethods(data.twoFactorMethods ?? ["totp"]);
+        return;
+      }
 
       if (!response.ok || !data.user) {
         toast.error(data.error || "Action impossible.");
@@ -64,6 +75,13 @@ export function AuthSettingsPanel() {
       );
 
       await refresh();
+
+      if (data.requiresTwoFactorSetup) {
+        toast.warning("Activez la double authentification, obligatoire pour votre rôle.");
+        router.push("/account#securite");
+        return;
+      }
+
       window.location.reload();
     } catch {
       toast.error("Action impossible.");

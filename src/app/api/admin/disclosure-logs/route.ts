@@ -11,6 +11,7 @@ export const GET = withSessionHandler(
 export const POST = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:audit",
     body: disclosureLogCreateSchema,
     fallbackMessage: "Journalisation impossible.",
   },

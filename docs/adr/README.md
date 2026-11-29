@@ -18,6 +18,7 @@ choix « faits maison » : ils sont **volontaires**, et cet index explique pourq
 | [0010](0010-coherence-vues-offre-mobile.md) | Cohérence mobile des vues d'offre (panneau, carte, page) | Accepté |
 | [0011](0011-statistiques-offres.md) | Statistiques des offres : instantanés quotidiens et pages publique/admin | Accepté |
 | [0012](0012-offres-similaires.md) | Offres similaires : secteurs, région et contrat, sans personnalisation | Accepté |
+| [0013](0013-better-auth.md) | Better Auth, 2FA obligatoire pour coach/admin et journalisation | Accepté |
 
 ## Format
 

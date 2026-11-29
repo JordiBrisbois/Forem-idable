@@ -13,6 +13,7 @@ import {
   users,
 } from "@/lib/server/schema";
 import { verifyPasswordCompat } from "./password";
+import { recordAuthEvent } from "./audit";
 
 const TWO_FACTOR_ISSUER = runtimeConfig.app.name;
 
@@ -118,6 +119,25 @@ function createAuth() {
       max: 120,
     },
     hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/two-factor/enable" && ctx.path !== "/two-factor/disable") {
+          return;
+        }
+
+        const session = await getSessionFromCtx(ctx);
+        const userId = session?.user?.id ? Number(session.user.id) : null;
+        if (!userId) return;
+
+        await recordAuthEvent({
+          action:
+            ctx.path === "/two-factor/enable"
+              ? "auth_two_factor_enabled"
+              : "auth_two_factor_disabled",
+          actorUserId: userId,
+          targetUserId: userId,
+          meta: { method: "totp" },
+        });
+      }),
       before: createAuthMiddleware(async (ctx) => {
         // Staff must keep their second factor: the endpoint is public, so the
         // rule cannot live in the account UI alone.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronsUpDown, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -65,6 +66,7 @@ function getRoleLabel(role: "user" | "coach" | "admin") {
 }
 
 export function AuthSidebarPanel() {
+  const router = useRouter();
   const { user, isLoading, refresh, setUser } = useAuth();
   const [mode, setMode] = useState<AuthMode>("login");
   const [isOpen, setIsOpen] = useState(false);
@@ -108,14 +110,23 @@ export function AuthSidebarPanel() {
       });
       const data = (await response.json()) as {
         error?: string;
+        twoFactorRedirect?: boolean;
+        twoFactorMethods?: string[];
+        requiresTwoFactorSetup?: boolean;
         user?: {
           id: number;
           email: string;
           firstName: string;
           lastName: string;
           role: "user" | "coach" | "admin";
+          twoFactorEnabled?: boolean;
         };
       };
+
+      if (data.twoFactorRedirect) {
+        setTwoFactorMethods(data.twoFactorMethods ?? ["totp"]);
+        return;
+      }
 
       if (!response.ok || !data.user) {
         toast.error(data.error || "Action impossible.");
@@ -126,11 +137,19 @@ export function AuthSidebarPanel() {
       await refresh();
       toast.success(mode === "login" ? "Connexion réussie." : "Compte créé.");
       setIsOpen(false);
+      setTwoFactorMethods(null);
       setEmail("");
       setFirstName("");
       setLastName("");
       setPassword("");
       setConfirmPassword("");
+
+      if (data.requiresTwoFactorSetup) {
+        toast.warning("Activez la double authentification, obligatoire pour votre rôle.");
+        router.push("/account#securite");
+        return;
+      }
+
       window.location.reload();
     } catch {
       toast.error("Action impossible.");

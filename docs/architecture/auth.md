@@ -1,0 +1,108 @@
+# Authentification et autorisation
+
+Better Auth gère l'identité et les sessions ; l'application garde les rôles, les
+permissions et l'audit.
+
+## Tables
+
+| Table | Contenu |
+|---|---|
+| `users` | identité métier : rôle, prénom/nom, objectif, `two_factor_enabled`, `name` Better Auth |
+| `auth_accounts` | credential (`provider_id = 'credential'`) et hash du mot de passe |
+| `auth_sessions` | une ligne par appareil : token, IP, user-agent, expiration |
+| `auth_verifications` | jetons courts (reset, OTP email) |
+| `auth_two_factor` | secret TOTP, codes de secours, compteur d'échecs, verrouillage |
+
+`users.password_hash` n'est plus lu par le code applicatif : il ne sert qu'à la
+migration et sera supprimé. Les tables `sessions` (ancienne) et `password_reset_tokens`
+sont également obsolètes.
+
+## Flux
+
+```
+POST /api/auth/login (wrapper audité)
+  → Better Auth signInEmail
+  → 2FA active ?  twoFactorRedirect + cookie de challenge (pas de session)
+  → sinon session ; si staff sans 2FA : requiresTwoFactorSetup
+  → audit auth_login_succeeded / auth_login_failed
+
+POST /api/auth/two-factor/verify-totp | verify-otp | verify-backup-code
+  → Better Auth vérifie, crée la session, cookie de session
+
+POST /two-factor/enable (session + mot de passe)
+  → secret TOTP + codes de secours, vérification par code
+POST /two-factor/disable
+  → hook serveur : refusé pour coach/admin
+```
+
+Les wrappers `login`, `register`, `forgot-password`, `reset-password`, `setup`,
+`logout`, `me` conservent la limitation de débit Redis, le contrôle d'origine et
+les traces d'audit. Les routes Better Auth restent disponibles pour le challenge
+2FA et la gestion des sessions.
+
+## Rôles et permissions
+
+Matrice dans `src/lib/auth/permissions.ts` :
+
+| Permission | user | coach | admin |
+|---|---|---|---|
+| `offers:read`, `applications:manage`, `messages:send` | oui | oui | oui |
+| `coach:read-groups`, `coach:manage-beneficiaries` | non | oui | oui |
+| `admin:users`, `admin:audit`, `admin:api-keys`, `admin:settings`, `admin:stats` | non | non | oui |
+
+`withSessionHandler({ access, permission })` vérifie le rôle puis la permission.
+Les routes admin déclarent explicitement leur permission (audit, clés API,
+utilisateurs, statistiques, synchronisation, fonctionnalités).
+
+## 2FA
+
+- **Obligatoire** pour `coach` et `admin` : page dédiée dans les espaces
+  privilégiés, garde API (`withSessionHandler`) et refus serveur de désactivation.
+- **Optionnelle** pour `user`, depuis `/account#securite`.
+- Méthodes : TOTP (défaut), code email via Resend, codes de secours.
+- Récupération : codes de secours, ou admin via
+  `POST /api/admin/users/:id/two-factor` (supprime le secret, révoque les
+  sessions, remet `two_factor_enabled = false`), avec audit.
+
+## Journalisation
+
+Actions dans `audit_logs` : `auth_login_succeeded`, `auth_login_failed`,
+`auth_logout`, `auth_two_factor_enabled`, `auth_two_factor_disabled`,
+`auth_password_reset_requested`, `auth_password_changed`,
+`auth_setup_completed`. Chaque entrée contient l'acteur, la cible, l'IP et le
+user-agent, jamais un secret. Les échecs sont aussi émis dans les logs
+structurés (`category: "security"`).
+
+## Exploitation
+
+**Variables d'environnement**
+
+```
+BETTER_AUTH_SECRET=<48 octets aléatoires, base64>
+BETTER_AUTH_URL=https://forem.brisbois.dev
+```
+
+Sans secret en production, l'application refuse de démarrer l'authentification
+(erreur explicite). En développement, un secret de secours est utilisé.
+
+**Premier administrateur** : `/api/setup` reste la seule porte, refusée dès qu'un
+utilisateur existe. Il crée l'admin, son compte credential et ouvre la session.
+
+**Rotation du secret** : générer un nouveau secret, mettre à jour l'environnement,
+redéployer. Toutes les sessions et challenges 2FA en cours sont invalidés.
+
+**Perte de 2FA staff** : un autre admin appelle la route de réinitialisation ;
+sinon, en dernier recours, supprimer la ligne `auth_two_factor` et remettre
+`two_factor_enabled = false` en base, puis redémarrer la session de l'utilisateur.
+
+**Après la migration** : les anciennes sessions sont supprimées, tout le monde se
+reconnecte. Les hash historiques restent valides. Supprimer ensuite
+`users.password_hash`, la table `sessions` et `password_reset_tokens`.
+
+## Tests
+
+- `src/lib/auth/permissions.test.ts` : matrice.
+- `src/lib/server/auth/password.test.ts` : compatibilité des deux formats scrypt.
+- `src/lib/server/auth.integration.test.ts` : création de compte, connexion,
+  hash legacy, activation TOTP.
+- E2E : connexion, challenge 2FA simulé, espaces privilégiés.

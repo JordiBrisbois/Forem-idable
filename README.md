@@ -29,9 +29,9 @@ Les captures sont générées depuis l'instance déployée avec
 - **App Router Next.js 16 + React 19** : rendu serveur, configuration injectée au
   rendu (`window.__APP_RUNTIME_CONFIG__`), donc un changement de branding ne
   demande **aucun rebuild**.
-- **Authentification maison assumée** : sessions en base, `scrypt`, CSRF par
-  contrôle d'origine, protection du dernier administrateur — avec l'ADR qui
-  explique le choix et ses contreparties ([ADR-0001](docs/adr/0001-auth-maison.md)).
+- **Authentification Better Auth** : sessions par appareil, 2FA TOTP/email
+  obligatoire pour coach et admin, optionnelle pour les utilisateurs, permissions
+  typées et audit des connexions ([ADR-0013](docs/adr/0013-better-auth.md)).
 - **Handlers de route minces** : authentification, RBAC, validation Zod et
   mapping d'erreurs centralisés dans un wrapper typé
   ([`apiHandler.ts`](src/lib/server/apiHandler.ts)).

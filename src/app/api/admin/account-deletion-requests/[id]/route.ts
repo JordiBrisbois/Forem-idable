@@ -7,6 +7,7 @@ import { parseRouteId } from "@/lib/server/routeParams";
 export const PATCH = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:users",
     body: accountDeletionReviewSchema,
     fallbackMessage: "Traitement impossible.",
   },

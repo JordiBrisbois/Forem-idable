@@ -10,6 +10,7 @@ import { parseRouteId } from "@/lib/server/routeParams";
 export const PATCH = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:settings",
     body: featuredSearchPayloadSchema,
     bodyErrorMessage: "Demande invalide.",
     fallbackMessage: "Mise à jour de la recherche mise en avant impossible.",
@@ -44,6 +45,7 @@ export const PATCH = withSessionHandler(
 export const DELETE = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:settings",
     fallbackMessage: "Suppression de la recherche mise en avant impossible.",
   },
   async ({ user, params }) => {

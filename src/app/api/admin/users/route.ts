@@ -6,6 +6,7 @@ import { beneficiaryCreateRequestSchema } from "@/lib/server/requestSchemas";
 export const POST = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:users",
     body: beneficiaryCreateRequestSchema,
     fallbackMessage: "Création du bénéficiaire impossible.",
   },

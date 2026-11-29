@@ -7,6 +7,7 @@ import { adminCoachCreateBodySchema } from "@/lib/server/requestSchemas";
 export const POST = withSessionHandler(
   {
     access: "admin",
+    permission: "admin:users",
     body: adminCoachCreateBodySchema,
     fallbackMessage: "Création du coach impossible.",
   },
