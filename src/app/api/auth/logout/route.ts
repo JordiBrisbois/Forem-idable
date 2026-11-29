@@ -1,5 +1,8 @@
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { deleteSession } from "@/lib/server/auth";
+import { runtimeConfig } from "@/config/runtime";
+import { deleteSession, getCurrentUser } from "@/lib/server/auth";
+import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 
@@ -19,7 +22,22 @@ export async function POST(request: NextRequest) {
     const forbidden = rejectCrossOriginRequest(request);
     if (forbidden) return forbidden;
 
+    const user = await getCurrentUser({ touch: false });
     await deleteSession();
+
+    // Better Auth deletes the session row; the browser cookie is cleared here so
+    // the next request cannot carry a stale (now invalid) token.
+    const cookieStore = await cookies();
+    cookieStore.delete(runtimeConfig.app.sessionCookieName);
+
+    if (user) {
+      await recordAuthEvent({
+        action: "auth_logout",
+        actorUserId: user.id,
+        request,
+      });
+    }
+
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Déconnexion impossible." }, { status: 500 });
