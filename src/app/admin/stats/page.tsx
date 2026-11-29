@@ -110,12 +110,13 @@ export default async function AdminStatsPage() {
         </Card>
         <Card className="shadow-sm">
           <CardHeader>
-            <CardDescription>Détail complet en cache</CardDescription>
+            <CardDescription>Fiches complètes en cache</CardDescription>
             <CardTitle className="text-2xl tabular-nums">
               {formatStatPercent(quality.detailsCached, quality.totalOffers)}
             </CardTitle>
             <p className="text-xs text-muted-foreground">
-              {formatStatNumber(quality.detailsCached)} offres sur {formatStatNumber(quality.totalOffers)}
+              {formatStatNumber(quality.detailsCached)} offres sur{" "}
+              {formatStatNumber(quality.totalOffers)} · chargées à la demande
             </p>
           </CardHeader>
         </Card>
@@ -186,12 +187,13 @@ export default async function AdminStatsPage() {
           <CardHeader>
             <CardTitle className="text-base">Couverture et instantané</CardTitle>
             <CardDescription>
-              Couverture du détail complet et état du dernier agrégat.
+              Les fiches complètes sont chargées quand une offre est ouverte : ce taux n&apos;est
+              pas un objectif de remplissage.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Couverture des descriptions</span>
+              <span className="text-muted-foreground">Fiches en cache (à la demande)</span>
               <Badge variant={covered >= 0.8 ? "secondary" : "outline"}>
                 {formatStatPercent(quality.detailsCached, quality.totalOffers)}
               </Badge>

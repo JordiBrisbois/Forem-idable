@@ -139,6 +139,8 @@ function DashboardPageContent() {
               void page.runFeaturedSearch(item);
             }}
             hasSearched
+            queryLabel={page.lastSearchQuery ? [...page.lastSearchQuery.keywords, ...page.lastSearchQuery.locations.map((location) => location.name)].join(" · ") : ""}
+            resultCount={page.total}
           />
 
           <HomeSearchResultsSection
@@ -207,6 +209,8 @@ function DashboardPageContent() {
               void page.runFeaturedSearch(item);
             }}
             hasSearched={false}
+            queryLabel=""
+            resultCount={0}
           />
 
           {authPanel}
@@ -296,6 +300,8 @@ function SearchFormSection({
   onSearch,
   onRunFeaturedSearch,
   hasSearched,
+  queryLabel,
+  resultCount,
 }: {
   searchFormKey: string;
   searchFormInitialState: Partial<SearchState>;
@@ -305,6 +311,8 @@ function SearchFormSection({
   onSearch: (state: SearchState) => void;
   onRunFeaturedSearch: (item: FeaturedSearch) => void;
   hasSearched: boolean;
+  queryLabel: string;
+  resultCount: number;
 }) {
   const engine = (
     <SearchEngine
@@ -318,21 +326,46 @@ function SearchFormSection({
     />
   );
 
+  // On mobile, a searched page starts with the results, not the full form: the
+  // summary bar keeps the query visible and the form opens on demand. The key
+  // is the search itself, so a new search collapses it again without an effect.
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
+  const isExpanded = expandedFor === searchFormKey;
+
   if (hasSearched) {
     return (
-      <section className="flex flex-col gap-4 rounded-[28px] border border-border/60 bg-card/70 p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-muted-foreground">
-            Recherche d&apos;offres
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Affinez votre recherche.
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Changez les filtres ou le tri, ou lancez une nouvelle recherche.
-          </p>
+      <section className="flex flex-col gap-3 rounded-[28px] border border-border/60 bg-card/70 p-3 shadow-sm sm:gap-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3 sm:hidden">
+          <div className="flex min-w-0 flex-col">
+            <p className="truncate text-sm font-medium text-foreground">
+              {queryLabel || "Votre recherche"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {resultCount.toLocaleString("fr-BE")} offre{resultCount > 1 ? "s" : ""}
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setExpandedFor(isExpanded ? null : searchFormKey)}
+          >
+            {isExpanded ? "Masquer" : "Modifier"}
+          </Button>
         </div>
-        {engine}
+
+        <div className={isExpanded ? "flex flex-col gap-4" : "hidden flex-col gap-4 sm:flex"}>
+          <div className="hidden flex-col gap-1 sm:flex">
+            <p className="text-sm font-medium text-muted-foreground">Recherche d&apos;offres</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              Affinez votre recherche.
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Changez les filtres ou le tri, ou lancez une nouvelle recherche.
+            </p>
+          </div>
+          {engine}
+        </div>
       </section>
     );
   }

@@ -52,6 +52,7 @@ export function htmlToText(html: string): string {
     .replace(/<\s*br\s*\/?\s*>/gi, "\n")
     .replace(/<\s*\/\s*p\s*>/gi, "\n\n")
     .replace(/<\s*li[^>]*>/gi, "\n• ")
+    .replace(/<\s*\/\s*li\s*>/gi, "\n")
     .replace(/<\s*\/\s*(ul|ol)\s*>/gi, "\n");
 
   const withoutTags = withBreaks.replace(/<[^>]+>/g, "");
@@ -64,6 +65,10 @@ export function htmlToText(html: string): string {
   return decoded
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
+    // A list item often contains a paragraph: the bullet ended up alone on its
+    // line. Re-attach it to the first non-empty line of the item.
+    .replace(/•[ \t]*\n+[ \t]*/g, "• ")
+    .replace(/\n+• /g, "\n• ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
