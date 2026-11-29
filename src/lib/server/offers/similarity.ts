@@ -29,6 +29,25 @@ const STOPWORDS = new Set([
   "fh",
   "homme",
   "femme",
+  // Generic job words: on their own they say nothing about the family. Without
+  // this, "Spécialiste Curage" matched "Consolidation specialist".
+  "specialiste",
+  "specialist",
+  "technicien",
+  "technicienne",
+  "agent",
+  "employe",
+  "ouvrier",
+  "ouvriere",
+  "personnel",
+  "service",
+  "services",
+  "responsable",
+  "assistant",
+  "assistante",
+  "gestionnaire",
+  "charge",
+  "chargee",
 ]);
 
 export interface SimilarityOffer {

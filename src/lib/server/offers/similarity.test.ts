@@ -79,3 +79,21 @@ describe("similarity score", () => {
     ).toBeNull();
   });
 });
+describe("similarity with generic words", () => {
+  it("does not match on a generic title word alone", () => {
+    expect(
+      similarityScore(
+        offer({
+          title: "Spécialiste Curage / Hydrocurage (H/F/X)",
+          metier: "Curage",
+          sectors: ["construction"],
+        }),
+        offer({
+          title: "Consolidation specialist - Liège (H/F/X)",
+          metier: "Finance",
+          sectors: ["construction"],
+        })
+      )
+    ).toBeNull();
+  });
+});
