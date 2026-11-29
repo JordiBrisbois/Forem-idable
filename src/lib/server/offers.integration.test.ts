@@ -350,50 +350,72 @@ describeWithDatabase("similar offers (integration)", () => {
     await resetDatabase();
   });
 
-  it("ranks shared sectors first, then the same region, and never itself", async () => {
+  it("suggests the same job family and drops unrelated offers", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", sectors: ["informatique"], region: "Belgique, RÉGION WALLONNE" }),
+        offer({
+          id: "1",
+          title: "Peintre carrossier (H/F/X)",
+          metier: "Carrosserie",
+          sectors: ["construction"],
+          region: "Belgique, Province de Namur, RÉGION WALLONNE",
+        }),
         offer({
           id: "2",
-          sectors: ["informatique", "construction"],
-          region: "Belgique, RÉGION WALLONNE",
+          title: "Peintre industriel (H/F/X)",
+          metier: "Peinture industrielle",
+          sectors: ["construction"],
+          region: "Belgique, Province de Namur, RÉGION WALLONNE",
           publication: "2026-10-02T09:00:00+00:00",
         }),
         offer({
           id: "3",
-          sectors: ["informatique"],
-          region: "Belgique, RÉGION DE BRUXELLES-CAPITALE",
+          title: "Comptable (H/F/X)",
+          metier: "Comptabilité",
+          sectors: ["gestion"],
+          region: "Belgique, Province de Namur, RÉGION WALLONNE",
           publication: "2026-10-03T09:00:00+00:00",
         }),
-        offer({ id: "4", sectors: ["construction"], region: "Belgique, RÉGION WALLONNE" }),
+        offer({
+          id: "4",
+          title: "Peintre en bâtiment (H/F/X)",
+          metier: "Peinture",
+          sectors: ["construction"],
+          region: "Belgique, Province de Liège, RÉGION WALLONNE",
+          publication: "2026-10-04T09:00:00+00:00",
+        }),
       ],
-      new Date("2026-10-04T10:00:00Z")
+      new Date("2026-10-05T10:00:00Z")
     );
 
     const similar = await getSimilarOffers("1", 3);
     const ids = similar.map((job) => job.id);
 
     expect(ids).not.toContain("1");
-    expect(ids).not.toContain("4");
-    expect(ids[0]).toBe("2");
-    expect(ids).toEqual(expect.arrayContaining(["2", "3"]));
+    expect(ids).not.toContain("3");
+    expect(ids).toEqual(expect.arrayContaining(["2", "4"]));
   });
 
-  it("falls back to region and contract when the offer has no sector", async () => {
+  it("returns nothing rather than unrelated offers", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", sectors: [], region: "Belgique, RÉGION WALLONNE" }),
-        offer({ id: "2", sectors: [], region: "Belgique, RÉGION WALLONNE", contractType: "Durée indéterminée" }),
-        offer({ id: "3", sectors: [], region: "Belgique, RÉGION DE BRUXELLES-CAPITALE", contractType: "Stage" }),
+        offer({
+          id: "1",
+          title: "Cuisinier (H/F/X)",
+          metier: "Personnel de cuisine",
+          region: "Belgique, Province de Namur, RÉGION WALLONNE",
+        }),
+        offer({
+          id: "2",
+          title: "Développeur web (H/F/X)",
+          metier: "Développement informatique",
+          region: "Belgique, Province de Namur, RÉGION WALLONNE",
+        }),
       ],
-      new Date("2026-10-04T10:00:00Z")
+      new Date("2026-10-05T10:00:00Z")
     );
 
-    const similar = await getSimilarOffers("1", 2);
-
-    expect(similar.map((job) => job.id)).not.toContain("1");
-    expect(similar[0]?.id).toBe("2");
+    await expect(getSimilarOffers("1", 3)).resolves.toEqual([]);
   });
 
   it("returns nothing for an unknown offer", async () => {

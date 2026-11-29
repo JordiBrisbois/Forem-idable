@@ -9,22 +9,31 @@ est la suite naturelle d'une lecture, et le miroir contient déjà tout le néce
 
 ## Décision
 
-**Trois offres, calculées dans le miroir, sans personnalisation.** La similarité
-combine trois signaux :
+**Trois offres, calculées dans le miroir, sans personnalisation.** Le signal
+principal est **le titre et le métier**, pas le secteur : un secteur comme
+« activités liées à l''emploi » couvre des milliers d''offres sans rapport, et le
+premier version de l''algorithme renvoyait les mêmes trois offres à tout le monde.
 
-1. les **secteurs partagés** (intersection d'ensembles, signal fort) ;
-2. la **même région** (signal moyen) ;
-3. le **même type de contrat** (signal faible).
+Le score est une heuristique explicite, testée unitairement :
 
-Les offres partageant au moins un secteur sont classées par nombre de secteurs en
-commun puis par date de publication. Si l'offre n'a pas de secteur, on retombe sur
-la région puis le contrat. La page publique et le panneau utilisent la même
-requête ; le panneau recharge l'offre choisie, la page ouvre sa route dédiée.
+1. **titre** : tokens normalisés (accents, `H/F/X` et mots vides retirés, racine de
+   six caractères pour rapprocher « cuisinier » et « cuisine ») ;
+2. **métier** : mêmes tokens, plus un bonus si le libellé est identique ;
+3. **secteurs partagés** : renfort à partir de deux secteurs communs, jamais un
+   signal suffisant seul ;
+4. **province, contrat, préfixe postal** : départage à pertinence égale.
 
-Le calcul est servi par `GET /api/offers/[id]/similar` (limité en débit, cache
-HTTP de 5 minutes) et par un appel serveur sur la page publique. Le bloc est une
-amélioration : une erreur renvoie une liste vide et l'offre s'affiche quand même.
+En dessous d''un seuil de pertinence, la fonction **ne renvoie rien** : mieux vaut
+pas de bloc que trois offres hors sujet. Le SQL ne fait que présélectionner un
+pool de 120 offres récentes (même métier, secteurs communs ou même province) ;
+le classement se fait en TypeScript, avec les poids visibles dans
+`src/lib/server/offers/similarity.ts`.
 
+La page publique et le panneau utilisent la même requête ; le panneau recharge
+l'offre choisie, la page ouvre sa route dédiée. Le calcul est servi par
+`GET /api/offers/[id]/similar` (débit limité, cache HTTP de 5 minutes) et par un
+appel serveur sur la page publique. Le bloc est une amélioration : une erreur
+renvoie une liste vide et l'offre s'affiche quand même.
 ## Alternatives écartées
 
 - **Recommandation personnalisée** (historique de clics, candidatures) : données
@@ -40,7 +49,8 @@ amélioration : une erreur renvoie une liste vide et l'offre s'affiche quand mê
 **Positives** : navigation continue, zéro donnée personnelle, aucun appel upstream,
 comportement identique sur la page et dans le panneau.
 
-**Limites assumées** : la similarité est grossière (secteur + région + contrat) et
-peut proposer des offres d'agences d'intérim très proches ; ce n'est pas un moteur
-de recommandation, et cela reste dit dans la documentation plutôt que promis à
-l'utilisateur. Les offres retirées du miroir ne sont pas proposées.
+**Limites assumées** : la similarité reste lexicale, sans compréhension du sens ;
+un métier Forem très générique peut rapprocher des intitulés différents, et une
+offre sans titre exploitable ne reçoit aucune suggestion. Ce n'est pas un moteur
+de recommandation personnalisé, et les offres retirées du miroir ne sont pas
+proposées.

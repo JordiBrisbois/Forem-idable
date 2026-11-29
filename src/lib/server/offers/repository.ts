@@ -6,6 +6,7 @@ import { foremOfferDetails, foremOffers, foremOffersSyncState } from "@/lib/serv
 import type { Job } from "@/types/job";
 import { buildOfferFilters, distanceKmSql, type OfferSearchCriteria } from "./filters";
 import { toJob, type NormalizedOffer } from "./normalize";
+import { similarityScore } from "./similarity";
 
 const SYNC_STATE_ID = "forem-offers";
 const UPSERT_CHUNK_SIZE = 500;
@@ -512,19 +513,24 @@ export async function listSitemapOfferIds(limit = 5000): Promise<Array<{ id: str
 }
 
 /**
- * Offers close to a given one: same sectors first, then same region and contract.
+ * Offers close to a given one, ranked by an explicit relevance model.
  *
- * Computed against the mirror, like every search, so the panel can show a
- * "similar offers" block without any upstream call.
+ * Titles and métiers are the main signal; sectors, province, contract and postal
+ * prefix only refine it. When nothing is genuinely related, the function returns
+ * an empty list rather than the latest offers of the region, which used to produce
+ * suggestions with nothing in common.
  */
 export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[]> {
   const db = await database();
 
   const [target] = await db
     .select({
+      title: foremOffers.title,
+      metier: foremOffers.metier,
       sectors: foremOffers.sectors,
       region: foremOffers.region,
       contractType: foremOffers.contractType,
+      postalCodes: foremOffers.postalCodes,
     })
     .from(foremOffers)
     .where(eq(foremOffers.offerId, offerId))
@@ -532,19 +538,7 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
 
   if (!target) return [];
 
-  const columns = {
-    offerId: foremOffers.offerId,
-    title: foremOffers.title,
-    company: foremOffers.company,
-    contractType: foremOffers.contractType,
-    contractTypeRaw: foremOffers.contractTypeRaw,
-    locationLabel: foremOffers.locationLabel,
-    publicationDate: foremOffers.publicationDate,
-    url: foremOffers.url,
-    metier: foremOffers.metier,
-    region: foremOffers.region,
-  };
-
+  const province = target.region?.split(",")[1]?.trim() ?? null;
   const hasSectors = target.sectors.length > 0;
   // The pg driver serializes a JS array parameter as a scalar for `&&`; pass an
   // explicit Postgres array literal instead.
@@ -552,39 +546,73 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
     .map((sector) => `"${sector.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`)
     .join(",")}}`;
 
+  const targetedConditions = [
+    target.metier ? eq(foremOffers.metier, target.metier) : null,
+    hasSectors ? sql`${foremOffers.sectors} && ${sectorsLiteral}::text[]` : null,
+  ].filter((condition): condition is NonNullable<typeof condition> => condition !== null);
+  const provinceCondition = province
+    ? sql`trim(split_part(${foremOffers.region}, ',', 2)) = ${province}`
+    : null;
+
+  const candidateConditions = [
+    ...targetedConditions,
+    ...(provinceCondition ? [provinceCondition] : []),
+  ];
+
+  if (candidateConditions.length === 0) return [];
+
+  // A broad pool, then the real ranking in TypeScript: the SQL only decides who
+  // is worth scoring.
   const rows = await db
-    .select(columns)
+    .select({
+      offerId: foremOffers.offerId,
+      title: foremOffers.title,
+      company: foremOffers.company,
+      contractType: foremOffers.contractType,
+      contractTypeRaw: foremOffers.contractTypeRaw,
+      locationLabel: foremOffers.locationLabel,
+      publicationDate: foremOffers.publicationDate,
+      url: foremOffers.url,
+      metier: foremOffers.metier,
+      sectors: foremOffers.sectors,
+      region: foremOffers.region,
+      postalCodes: foremOffers.postalCodes,
+    })
     .from(foremOffers)
-    .where(
-      and(
-        ne(foremOffers.offerId, offerId),
-        hasSectors
-          ? sql`${foremOffers.sectors} && ${sectorsLiteral}::text[]`
-          : or(
-              target.region ? eq(foremOffers.region, target.region) : sql`false`,
-              eq(foremOffers.contractType, target.contractType)
-            )
-      )
-    )
+    .where(and(ne(foremOffers.offerId, offerId), or(...candidateConditions)))
+    // Targeted candidates first: a large province can otherwise fill the pool
+    // with recent but unrelated offers before a single title match is seen.
     .orderBy(
-      hasSectors
-        ? sql`cardinality(array(
-            select unnest(${foremOffers.sectors})
-            intersect
-            select unnest(${sectorsLiteral}::text[])
-          )) desc`
-        : sql`${foremOffers.publicationDate} desc nulls last`,
+      targetedConditions.length > 0
+        ? sql`(case when ${or(...targetedConditions)} then 0 else 1 end)`
+        : sql`0`,
       sql`${foremOffers.publicationDate} desc nulls last`
     )
-    .limit(limit * 3);
+    .limit(120);
 
-  // Region and contract are weak signals: use them to break ties, not to filter.
-  const ranked = [...rows].sort((a, b) => {
-    const score = (row: (typeof rows)[number]) =>
-      (target.region && row.region === target.region ? 2 : 0) +
-      (row.contractType === target.contractType ? 1 : 0);
-    return score(b) - score(a);
-  });
+  const source = {
+    title: target.title,
+    metier: target.metier,
+    sectors: target.sectors,
+    region: target.region,
+    contractType: target.contractType,
+    postalCodes: target.postalCodes,
+  };
 
-  return ranked.slice(0, limit).map((row) => toJob({ ...row, distanceKm: null }));
+  return rows
+    .map((row) => ({
+      row,
+      score: similarityScore(source, {
+        title: row.title,
+        metier: row.metier,
+        sectors: row.sectors,
+        region: row.region,
+        contractType: row.contractType,
+        postalCodes: row.postalCodes,
+      }),
+    }))
+    .filter((entry): entry is { row: (typeof rows)[number]; score: number } => entry.score !== null)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ row }) => toJob({ ...row, distanceKm: null }));
 }
