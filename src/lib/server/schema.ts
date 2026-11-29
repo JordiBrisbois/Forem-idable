@@ -27,7 +27,7 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   /** Legacy password hash; Better Auth stores credentials in auth_accounts. */
-  passwordHash: text("password_hash").notNull(),
+  passwordHash: text("password_hash"),
   twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   firstName: text("first_name").notNull().default(""),
