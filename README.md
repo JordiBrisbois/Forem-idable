@@ -43,7 +43,7 @@ Les captures sont générées depuis l'instance déployée avec
 - **Qualité vérifiée en CI** : `tsc` strict, ESLint, tests, build, audit des
   dépendances de production bloquant, et E2E Playwright contre un vrai Postgres.
 - **Documentation d'ingénierie** : architecture, stratégie de test, modèle de
-  sécurité et décisions d'architecture dans [`docs/`](docs/README.md).
+  sécurité, conventions UX et décisions d'architecture dans [`docs/`](docs/README.md).
 
 
 ## Fonctionnalités
