@@ -114,3 +114,13 @@ describe("single-word titles", () => {
     ).not.toBeNull();
   });
 });
+describe("job levels are not domains", () => {
+  it("does not match a front-of-house commis with a kitchen commis", () => {
+    expect(
+      similarityScore(
+        offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] }),
+        offer({ title: "Commis de salle", metier: "Personnel de salle", sectors: [] })
+      )
+    ).toBeNull();
+  });
+});
