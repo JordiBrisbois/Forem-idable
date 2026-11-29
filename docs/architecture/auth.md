@@ -115,3 +115,18 @@ reconnecte. Les hash historiques restent valides. Supprimer ensuite
 - `src/lib/server/auth.integration.test.ts` : création de compte, connexion,
   hash legacy, activation TOTP.
 - E2E : connexion, challenge 2FA simulé, espaces privilégiés.
+## Expérience de connexion
+
+Un seul composant, `AuthFlow`, sert le dialogue de la barre latérale et le panneau
+des réglages du compte, pour éviter deux formulaires divergents.
+
+- Si le navigateur expose WebAuthn, la **clé d’accès est l’action principale**,
+  le mot de passe passe en second avec un séparateur explicite.
+- Le bouton passkey est accompagné d’une aide (« Touch ID, Windows Hello… ») et
+  d’un renvoi vers le mot de passe, pour ne pas bloquer un compte sans clé.
+- La 2FA remplace le formulaire après le mot de passe, avec code TOTP, email ou
+  code de secours.
+- Les erreurs sont affichées en ligne, avec un message générique (pas
+  d’énumération de comptes), et le mot de passe peut être affiché/masqué.
+- Après succès, l’état React et les composants serveur sont rafraîchis sans
+  rechargement complet ; un staff sans 2FA est envoyé vers les réglages.
