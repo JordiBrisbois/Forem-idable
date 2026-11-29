@@ -23,6 +23,7 @@
     "docs:screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.29",
     "@hookform/resolvers": "^6.0.2",
     "@tanstack/react-table": "^9.3.1",
     "@types/papaparse": "^5.5.2",

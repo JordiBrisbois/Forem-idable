@@ -2,11 +2,13 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
 import { runtimeConfig } from "@/config/runtime";
 import { orm } from "@/lib/server/db";
 import { appBaseUrl, isResendConfigured, sendResendEmail } from "@/lib/server/mailer";
 import {
   authAccounts,
+  authPasskeys,
   authSessions,
   authTwoFactor,
   authVerifications,
@@ -75,6 +77,7 @@ function createAuth() {
         account: authAccounts,
         verification: authVerifications,
         twoFactor: authTwoFactor,
+        passkey: authPasskeys,
       },
     }),
     advanced: {
@@ -154,6 +157,11 @@ function createAuth() {
       }),
     },
     plugins: [
+      passkey({
+        rpID: new URL(baseUrl()).hostname,
+        rpName: runtimeConfig.app.name,
+        origin: baseUrl(),
+      }),
       twoFactor({
         issuer: TWO_FACTOR_ISSUER,
         otpOptions: {

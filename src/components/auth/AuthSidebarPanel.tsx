@@ -32,6 +32,8 @@ import { logoutUser } from "@/lib/api/auth";
 import { runtimeConfig } from "@/config/runtime";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
 import { TwoFactorChallenge } from "@/components/auth/TwoFactorChallenge";
+import { authClient } from "@/lib/auth-client";
+import { Fingerprint } from "lucide-react";
 import { toast } from "sonner";
 
 type AuthMode = "login" | "register";
@@ -153,6 +155,23 @@ export function AuthSidebarPanel() {
       window.location.reload();
     } catch {
       toast.error("Action impossible.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setIsSubmitting(true);
+    try {
+      const { error } = await authClient.signIn.passkey();
+      if (error) {
+        toast.error("Clé d'accès refusée ou annulée.");
+        return;
+      }
+      await refresh();
+      window.location.reload();
+    } catch {
+      toast.error("Connexion par clé d'accès impossible.");
     } finally {
       setIsSubmitting(false);
     }
@@ -395,6 +414,17 @@ export function AuthSidebarPanel() {
             <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
               Annuler
             </Button>
+            {mode === "login" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void handlePasskeyLogin()}
+                disabled={isSubmitting}
+              >
+                <Fingerprint data-icon="inline-start" />
+                Clé d&apos;accès
+              </Button>
+            ) : null}
             <Button
               type="button"
               onClick={() => void handleAuth()}

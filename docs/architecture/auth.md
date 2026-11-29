@@ -12,6 +12,7 @@ permissions et l'audit.
 | `auth_sessions` | une ligne par appareil : token, IP, user-agent, expiration |
 | `auth_verifications` | jetons courts (reset, OTP email) |
 | `auth_two_factor` | secret TOTP, codes de secours, compteur d'échecs, verrouillage |
+| `auth_passkeys` | clés WebAuthn : clé publique, credential, appareil, sauvegarde |
 
 `users.password_hash` n'est plus lu par le code applicatif : il ne sert qu'à la
 migration et sera supprimé. Les tables `sessions` (ancienne) et `password_reset_tokens`
@@ -63,6 +64,14 @@ utilisateurs, statistiques, synchronisation, fonctionnalités).
 - Récupération : codes de secours, ou admin via
   `POST /api/admin/users/:id/two-factor` (supprime le secret, révoque les
   sessions, remet `two_factor_enabled = false`), avec audit.
+
+## Passkeys
+
+Le plugin `@better-auth/passkey` ajoute l'enregistrement et la connexion par
+WebAuthn. `rpID` est le hostname de `BETTER_AUTH_URL`, l'origine la même URL :
+changer de domaine invalide les clés existantes. Une passkey est proposée aux
+utilisateurs comme aux rôles élevés, mais elle ne dispense pas coach/admin de la
+2FA obligatoire : les gardes vérifient toujours `two_factor_enabled`.
 
 ## Journalisation
 

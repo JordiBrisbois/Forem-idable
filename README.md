@@ -30,8 +30,9 @@ Les captures sont générées depuis l'instance déployée avec
   rendu (`window.__APP_RUNTIME_CONFIG__`), donc un changement de branding ne
   demande **aucun rebuild**.
 - **Authentification Better Auth** : sessions par appareil, 2FA TOTP/email
-  obligatoire pour coach et admin, optionnelle pour les utilisateurs, permissions
-  typées et audit des connexions ([ADR-0013](docs/adr/0013-better-auth.md)).
+  obligatoire pour coach et admin, optionnelle pour les utilisateurs, passkeys
+  WebAuthn, permissions typées et audit des connexions
+  ([ADR-0013](docs/adr/0013-better-auth.md)).
 - **Handlers de route minces** : authentification, RBAC, validation Zod et
   mapping d'erreurs centralisés dans un wrapper typé
   ([`apiHandler.ts`](src/lib/server/apiHandler.ts)).

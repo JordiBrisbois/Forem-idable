@@ -34,6 +34,7 @@ import { ProfileSection } from "./components/ProfileSection";
 import { SearchPreferencesSection } from "./components/SearchPreferencesSection";
 import { TwoFactorSection } from "./components/TwoFactorSection";
 import { SessionsSection } from "./components/SessionsSection";
+import { PasskeysSection } from "./components/PasskeysSection";
 
 const sectionClassName = "overflow-hidden shadow-sm";
 
@@ -201,6 +202,8 @@ export default function AccountPage() {
         {runtimeConfig.features.jobSearch ? <JobAlertsSection enabled={Boolean(user)} /> : null}
 
         <TwoFactorSection />
+
+        <PasskeysSection />
 
         {canManageApiKeys ? (
           <ApiKeysSection

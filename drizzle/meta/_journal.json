@@ -99,6 +99,13 @@
       "when": 1795967527941,
       "tag": "0013_nullable_legacy_password",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795974172420,
+      "tag": "0014_auth_passkeys",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { logoutUser } from "@/lib/api/auth";
 import { TwoFactorChallenge } from "@/components/auth/TwoFactorChallenge";
+import { authClient } from "@/lib/auth-client";
+import { Fingerprint } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
@@ -85,6 +87,23 @@ export function AuthSettingsPanel() {
       window.location.reload();
     } catch {
       toast.error("Action impossible.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setIsSubmitting(true);
+    try {
+      const { error } = await authClient.signIn.passkey();
+      if (error) {
+        toast.error("Clé d'accès refusée ou annulée.");
+        return;
+      }
+      await refresh();
+      window.location.reload();
+    } catch {
+      toast.error("Connexion par clé d'accès impossible.");
     } finally {
       setIsSubmitting(false);
     }
@@ -199,6 +218,15 @@ export function AuthSettingsPanel() {
               disabled={isSubmitting || !email.trim() || password.length < 8}
             >
               Se connecter
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void handlePasskeyLogin()}
+              disabled={isSubmitting}
+            >
+              <Fingerprint data-icon="inline-start" />
+              Clé d&apos;accès
             </Button>
             <Button
               type="button"

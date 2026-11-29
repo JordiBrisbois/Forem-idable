@@ -22,6 +22,9 @@ plus cher que d'adopter une bibliothèque auditée.
   décide pas qui peut administrer.
 - **2FA obligatoire pour coach et admin**, optionnelle pour les utilisateurs :
   TOTP, code par email (repli), codes de secours, appareils de confiance.
+- **Passkeys** (WebAuthn) disponibles pour tous : connexion sans mot de passe
+  depuis l'écran de connexion, gestion dans les réglages du compte. Une passkey
+  ne remplace pas la 2FA obligatoire des rôles élevés.
 - Les événements d'authentification sont écrits dans `audit_logs` et dans les
   logs structurés, sans jamais contenir de secret.
 

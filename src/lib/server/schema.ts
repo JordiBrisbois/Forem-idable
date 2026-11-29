@@ -973,3 +973,26 @@ export const authTwoFactor = pgTable(
   },
   (table) => ({ userIdx: index("auth_two_factor_user_id_idx").on(table.userId) })
 );
+/** WebAuthn credentials registered through the Better Auth passkey plugin. */
+export const authPasskeys = pgTable(
+  "auth_passkeys",
+  {
+    id: text("id").primaryKey(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull().unique(),
+    counter: integer("counter").notNull().default(0),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull().default(false),
+    transports: text("transports"),
+    aaguid: text("aaguid"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userIdx: index("auth_passkeys_user_id_idx").on(table.userId),
+    credentialIdx: uniqueIndex("auth_passkeys_credential_id_idx").on(table.credentialID),
+  })
+);
