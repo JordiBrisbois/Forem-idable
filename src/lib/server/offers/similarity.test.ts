@@ -97,3 +97,20 @@ describe("similarity with generic words", () => {
     ).toBeNull();
   });
 });
+describe("single-word titles", () => {
+  it("needs a corroborating métier instead of a shared product word", () => {
+    expect(
+      similarityScore(
+        offer({ title: "Cuisinier", metier: "Personnel de cuisine", sectors: [] }),
+        offer({ title: "Monteur(se) de cuisines", metier: "Montage d'agencements", sectors: [] })
+      )
+    ).toBeNull();
+
+    expect(
+      similarityScore(
+        offer({ title: "Cuisinier", metier: "Personnel de cuisine", sectors: [] }),
+        offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] })
+      )
+    ).not.toBeNull();
+  });
+});

@@ -139,6 +139,17 @@ export function similarityScore(
     postalPrefixes(candidate.postalCodes).has(prefix)
   );
 
+  const sharedTitleTokens = new Set(
+    targetTitle.filter((token) => candidateTitle.includes(token))
+  ).size;
+
+  // A one-word title carries little context ("Cuisinier"): require the métier or
+  // a second signal, otherwise "Monteur de cuisines" looks like a cook.
+  const singleTokenTarget = targetTitle.length === 1;
+  const strongEvidence =
+    metierSim >= 0.5 || exactMetier || sectorOverlap >= 2 || sharedTitleTokens >= 2;
+  if (singleTokenTarget && !strongEvidence) return null;
+
   const relevance = Math.max(
     titleSim,
     metierSim,

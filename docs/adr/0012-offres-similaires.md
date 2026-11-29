@@ -24,7 +24,9 @@ Le score est une heuristique explicite, testée unitairement :
 4. **province, contrat, préfixe postal** : départage à pertinence égale.
 
 En dessous d''un seuil de pertinence, la fonction **ne renvoie rien** : mieux vaut
-pas de bloc que trois offres hors sujet. Le SQL ne fait que présélectionner un
+pas de bloc que trois offres hors sujet. Un titre d''un seul mot (« Cuisinier »)
+exige un renfort — métier proche, deux tokens partagés ou deux secteurs communs —
+sinon « Monteur de cuisines » passerait pour un cuisinier. Le SQL ne fait que présélectionner un
 pool de 120 offres récentes (même métier, secteurs communs ou même province) ;
 le classement se fait en TypeScript, avec les poids visibles dans
 `src/lib/server/offers/similarity.ts`.
