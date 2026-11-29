@@ -28,7 +28,17 @@ export async function POST(request: NextRequest) {
     // Better Auth deletes the session row; the browser cookie is cleared here so
     // the next request cannot carry a stale (now invalid) token.
     const cookieStore = await cookies();
-    cookieStore.delete(runtimeConfig.app.sessionCookieName);
+    const baseCookieName = runtimeConfig.app.sessionCookieName;
+    cookieStore.delete(baseCookieName);
+    // Production cookies carry the `__Secure-` prefix and need the Secure
+    // attribute to be cleared by the browser.
+    cookieStore.set(`__Secure-${baseCookieName}`, "", {
+      expires: new Date(0),
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+    });
 
     if (user) {
       await recordAuthEvent({

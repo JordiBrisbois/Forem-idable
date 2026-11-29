@@ -72,8 +72,12 @@ export function proxy(request: NextRequest) {
     return next();
   }
 
-  // Check for session cookie presence (actual validation happens in API routes)
-  const sessionCookie = request.cookies.get(runtimeConfig.app.sessionCookieName);
+  // Check for session cookie presence (actual validation happens in API routes).
+  // In production Better Auth prefixes secure cookies with `__Secure-`, so the
+  // configured name alone is not enough.
+  const cookieName = runtimeConfig.app.sessionCookieName;
+  const sessionCookie =
+    request.cookies.get(cookieName) ?? request.cookies.get(`__Secure-${cookieName}`);
   if (!sessionCookie?.value) {
     // For API routes, return 403
     if (pathname.startsWith("/api/")) {
