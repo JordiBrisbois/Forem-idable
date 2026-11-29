@@ -37,7 +37,7 @@ function SheetPanelHeader({ className, ...props }: React.ComponentProps<"div">) 
     <SheetHeader
       data-slot="sheet-panel-header"
       className={cn(
-        "sticky top-0 z-10 shrink-0 gap-1.5 border-b bg-background/95 px-4 py-3 pr-10 backdrop-blur sm:px-5 sm:py-4 sm:pr-12",
+        "sticky top-0 z-10 shrink-0 gap-1.5 border-b bg-background/95 px-4 py-3 pr-12 backdrop-blur sm:px-5 sm:py-4 sm:pr-14",
         className
       )}
       {...props}

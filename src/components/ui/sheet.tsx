@@ -94,9 +94,15 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
+          // z-20 keeps the close button above the sticky panel header: without
+          // it the header painted over the button, which left a full-screen
+          // mobile panel with no visible way out.
+          <SheetPrimitive.Close
+            className="absolute top-3 right-3 z-20 inline-flex size-9 items-center justify-center rounded-full bg-background/80 text-muted-foreground opacity-90 shadow-sm ring-offset-background backdrop-blur transition-opacity hover:text-foreground hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none"
+            aria-label="Fermer le panneau"
+          >
             <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Fermer le panneau</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

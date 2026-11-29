@@ -45,6 +45,14 @@ panneau : le lien reste cohérent avec la liste affichée.
 Un appel au Forem n'a lieu que sur cache manquant ou périmé (rafraîchissement en
 tâche de fond). Aucun préchargement n'est déclenché par l'affichage d'une liste.
 
+## Fermeture
+
+Le panneau occupe tout l'écran en mobile : la croix de fermeture est donc une
+sortie obligatoire. Elle est rendue au-dessus de l'en-tête sticky (`z-20`), avec
+une cible tactile de 36 px et le libellé « Fermer le panneau » ; sans ce
+z-index, l'en-tête la recouvrait et le panneau plein écran devenait un cul-de-sac.
+Échap reste disponible au clavier.
+
 ## Date de clôture et offres similaires
 
 La date de fin de diffusion devient un badge près du titre (`Dernier jour`,

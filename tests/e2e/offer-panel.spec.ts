@@ -120,3 +120,24 @@ test("keeps the same width whatever the description length", async ({ page }) =>
   expect(shortBox?.width ?? 0).toBeGreaterThan(700);
   expect(Math.round(shortBox?.width ?? 0)).toBe(Math.round(longBox?.width ?? 0));
 });
+
+test.describe("offer panel on mobile", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("closes from the visible close button", async ({ page }) => {
+    await mockSearch(page);
+    await page.goto(`/?kw=E2E&bm=OR&goal=job&offre=${offerId}`);
+
+    const panel = page.getByRole("dialog", { name: job.title });
+    await expect(panel).toBeVisible();
+
+    // The panel fills the viewport on mobile: the close button is the only way
+    // back to the list, so it must be visible and above the sticky header.
+    const close = page.getByRole("button", { name: "Fermer le panneau" });
+    await expect(close).toBeVisible();
+    await close.click();
+
+    await expect(panel).toBeHidden();
+    await expect(page).not.toHaveURL(/offre=/);
+  });
+});
