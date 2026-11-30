@@ -109,6 +109,9 @@ export function useJobSearch() {
         query,
         view: options?.view ?? {
           ...DEFAULT_SEARCH_VIEW,
+          // A keyword search is ranked by relevance unless the visitor picked a
+          // sort explicitly; browsing without keywords stays newest-first.
+          sort: query.keywords.length > 0 ? "relevance" : DEFAULT_SEARCH_VIEW.sort,
           filters: view.filters,
           near: view.near,
         },

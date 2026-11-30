@@ -47,15 +47,14 @@ d'exiger les deux mots dans le même texte.
 
 ## 4. Matching SQL
 
-Dans `filters.ts` :
+`forem_offers.search_vector` est une colonne générée
+(`to_tsvector('french', search_text)`) avec un index **GIN**. Chaque terme du
+lexique devient un `websearch_to_tsquery('french', terme)` ; le tokenizer gère
+les mots courts, les accents et les formes fléchies, sans `ILIKE` par terme.
 
-- termes de 4 caractères et plus, sans espace : `ILIKE '%terme%'` paramétré ;
-- termes courts ou ponctués (`qa`, `bi`, `c#`, `.net`) : regex PostgreSQL
-  `~* '\mterme\M'` pour éviter « bi » dans « bibliothèque » ;
-- les expressions avec espace restent en `ILIKE`.
-
-Tous les termes passent par `escapeLikePattern` ou `escapeRegex` et sont liés en
-paramètres : aucune entrée utilisateur n'entre dans le texte SQL.
+La recherche reste entièrement paramétrée : aucun terme utilisateur n'entre dans
+le texte SQL. `drizzle/0017_offer_search_vector.sql` crée la colonne et l'index,
+et `drizzle-kit generate` doit rester vide après toute modification du schéma.
 
 ## 5. Classement
 
@@ -71,9 +70,10 @@ géographiques/contrat les retiennent ; le classement ne les cache pas.
 
 ## Performances et limites
 
-Le miroir fait ~25 000 offres ; les `ILIKE` scannent cette table et restent
-acceptables à cette taille. Si le volume augmente, la prochaine étape est une
-colonne `search_vector` générée + index GIN, puis un `@@` sur la requête élargie.
+Le miroir fait ~25 000 offres ; la colonne générée et son index GIN gardent les
+requêtes élargies aux alentours de 100–300 ms sur l'instance actuelle (mesuré en
+production). Si le volume augmente fortement, la prochaine étape est un cache de
+résultats ou un index trigram pour les fautes de frappe.
 La taxonomie est volontairement statique : pas d'appel externe, pas d'embedding,
 résultat déterministe et testable. Le point de vigilance est l'élargissement
 trop large : chaque terme ajouté doit être un intitulé ou un outil, pas un mot
