@@ -52,7 +52,7 @@ Risque : regroupement trop agressif ; seuil à valider sur un échantillon.
 - `noindex` sous un seuil d'offres, canonical, sitemap ;
 - pas de pages vides ni de duplication de titres.
 
-## Phase 4 — Boucle de pertinence
+## Phase 4 — Boucle de pertinence (fait)
 
 - table `offer_search_feedback` (requête, offre, verdict, date) ;
 - pouces « pertinent / pas pertinent » sur les résultats connectés ;

@@ -144,3 +144,17 @@ Namur, contrat CDI.
 
 Aucune correction silencieuse : le parseur ne remplace jamais un token inconnu,
 il le laisse tel quel et s'appuie sur les suggestions de zéro résultat.
+## Feedback de pertinence
+
+Les utilisateurs connectés disposent d''un pouce « pertinente / non pertinente »
+sur chaque ligne de résultat.
+
+- `POST /api/offers/feedback` (session requise, 60/min par utilisateur) ;
+- table `offer_search_feedback` avec **un seul avis par utilisateur et par
+  offre** (`ON CONFLICT DO UPDATE`) : changer d''avis remplace l''ancien ;
+- l''avis est un signal produit, jamais une entrée d''autorisation ;
+- il est supprimé avec le compte (cascade) et documenté dans la politique de
+  confidentialité.
+
+Aucun classement n''est modifié automatiquement : les avis servent à analyser
+la taxonomie et à décider des prochains ajustements.

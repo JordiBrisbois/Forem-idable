@@ -20,6 +20,7 @@ import {
   upsertOffers,
 } from "./offers/repository";
 import { describeWithDatabase, resetDatabase } from "@/lib/server/testFixtures";
+import { recordOfferFeedback } from "./offers/feedback";
 
 function offer(overrides: {
   id: string;
@@ -205,6 +206,26 @@ describeWithDatabase("offers mirror (integration)", () => {
 
     const duplicates = await getDuplicateOffers(grouped?.duplicateKey ?? "");
     expect(duplicates.map((job) => job.id).sort()).toEqual(["1", "2"]);
+  });
+
+  it("upserts one relevance verdict per user and offer", async () => {
+    const db = (await import("@/lib/server/db")).db;
+    const user = await db.query<{ id: number }>(
+      `INSERT INTO users (email, first_name, last_name, role) VALUES ('feedback@forem.test','Feed','Back','user') RETURNING id`
+    );
+    const userId = Number(user.rows[0]?.id);
+
+    await upsertOffers([offer({ id: "1", title: "Développeur React" })], syncedAt);
+
+    await recordOfferFeedback({ userId, offerId: "1", verdict: "relevant" });
+    await recordOfferFeedback({ userId, offerId: "1", verdict: "irrelevant" });
+
+    const rows = await db.query<{ verdict: string; count: string }>(
+      `SELECT verdict, count(*)::text AS count FROM offer_search_feedback WHERE user_id = $1 AND offer_id = '1' GROUP BY verdict`,
+      [userId]
+    );
+
+    expect(rows.rows).toEqual([{ verdict: "irrelevant", count: "1" }]);
   });
 
   it("combines keyword mode AND and OR", async () => {
