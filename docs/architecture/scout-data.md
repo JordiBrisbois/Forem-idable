@@ -19,6 +19,8 @@ ville ──► géocodage (Nominatim → Photon) ──► cache 30 j
 | Profil entreprise | [OSM API 0.6](https://wiki.openstreetmap.org/wiki/API_v0.6) | gratuit | lecture uniquement, usage raisonnable |
 | Contacts | site web de l’entreprise | gratuit | scraping limité, SSRF-safe |
 
+Le worker dépend de l’interface `providers/poi.ts` ; un adaptateur bulk (Foursquare/Overture) peut la remplacer sans toucher au worker.
+
 Miroirs Overpass par défaut : `overpass-api.de`, `lz4`, `kumi.systems`,
 `private.coffee`. Surcharge possible :
 

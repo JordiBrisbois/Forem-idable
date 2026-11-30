@@ -3,7 +3,6 @@ import { logServerEvent } from "@/lib/server/observability";
 import {
   buildOverpassQuery,
   parseOverpassElements,
-  queryOverpass,
 } from "@/lib/server/scoutOverpass";
 import { scrapeEmails } from "@/lib/server/scoutScraper";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/lib/server/companyCache";
 import { addCompanyEmails, linkMissionCompany, upsertScoutCompany } from "@/lib/server/scoutCompanies";
 import { recordCoveredZone } from "@/lib/server/scoutZones";
+import { searchPois } from "@/lib/server/scout/providers/poi";
 
 let workerStarted = false;
 
@@ -82,7 +82,7 @@ async function processNextJob(): Promise<void> {
         Number(job.lon)
       );
 
-      const elements = await queryOverpass(overpassQuery);
+      const elements = await searchPois(overpassQuery);
       const parsed = parseOverpassElements(elements);
 
         for (const item of parsed) {
