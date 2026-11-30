@@ -145,7 +145,8 @@ export function useScoutPageState(initialJobId?: number) {
     async (input: ScoutJobCreateInput) => {
       setIsSubmitting(true);
       try {
-        const { jobId } = await createScoutJob(input);
+        const { jobId, reused } = await createScoutJob(input);
+        if (reused) toast.success("Zone déjà couverte — résultats réutilisés.");
 
         setMissionParam(jobId);
         setActiveJob(null);

@@ -45,11 +45,17 @@
 - déduplication par domaine best-effort (index non unique pour ne pas bloquer un import).
 Reste : un écran de navigation des entreprises partagées et la couverture géographique.
 
-### Phase 3 — couverture géographique (à faire)
+### Phase 3 — couverture géographique (cœur fait)
 
-- cellules H3/geohash + `scout_coverage_cells` ;
-- ne requêter que les cellules manquantes ;
-- estimation réelle et cache hit.
+- `scout_zones` mémorise les zones complétées (centre, rayon, catégories, scraping) ;
+- une création de mission vérifie une zone récente couvrante (rayon ≥ demandé,
+  catégories incluses, scraping compatible) et **clone les résultats** sans
+  Overpass ;
+- la réponse porte `reused: true` et l’UI affiche « Zone déjà couverte » ;
+- migration/backfill plus test d’intégration du clone et du refus si scraping
+  demandé sur une zone non scrapée.
+Reste : découpage en cellules fines pour réutiliser les zones partiellement
+chevauchantes.
 
 ### Phase 4 — carte (à faire)
 

@@ -416,3 +416,23 @@ export const scoutMissionCompanies = pgTable(
     companyIdx: index("scout_mission_companies_company_idx").on(table.companyId),
   })
 );
+/** A completed zone whose results can be reused for a nearby mission. */
+export const scoutZones = pgTable(
+  "scout_zones",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    lat: text("lat").notNull(),
+    lon: text("lon").notNull(),
+    radius: integer("radius").notNull(),
+    categories: jsonb("categories").notNull().default(sql`'[]'::jsonb`),
+    scrapeEmails: boolean("scrape_emails").notNull().default(false),
+    jobId: bigint("job_id", { mode: "number" }).references(() => scoutJobs.id, {
+      onDelete: "cascade",
+    }),
+    coveredAt: timestamp("covered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    areaIdx: index("scout_zones_area_idx").on(table.lat, table.lon),
+    coveredIdx: index("scout_zones_covered_idx").on(table.coveredAt),
+  })
+);

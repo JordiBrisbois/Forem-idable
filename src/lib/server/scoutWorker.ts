@@ -11,6 +11,7 @@ import {
   getCachedCompany,
 } from "@/lib/server/companyCache";
 import { addCompanyEmails, linkMissionCompany, upsertScoutCompany } from "@/lib/server/scoutCompanies";
+import { recordCoveredZone } from "@/lib/server/scoutZones";
 
 let workerStarted = false;
 
@@ -260,6 +261,15 @@ async function processNextJob(): Promise<void> {
         `UPDATE scout_jobs SET status = 'completed', result_count = $1, completed_at = NOW() WHERE id = $2`,
         [insertedCount, jobId]
       );
+
+      await recordCoveredZone({
+        jobId,
+        lat: job.lat,
+        lon: job.lon,
+        radius: job.radius,
+        categories,
+        scrapeEmails: job.scrape_emails,
+      }).catch(() => undefined);
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inconnue";

@@ -1,8 +1,10 @@
 import { get, post, del } from "@/lib/api/client";
 import { ScoutJobCreateInput, ScoutJob, ScoutResult } from "./scoutSchemas";
 
-export async function createScoutJob(input: ScoutJobCreateInput): Promise<{ jobId: number }> {
-  const { data } = await post<{ jobId: number }>("/api/scout/jobs", input);
+export async function createScoutJob(
+  input: ScoutJobCreateInput
+): Promise<{ jobId: number; reused?: boolean }> {
+  const { data } = await post<{ jobId: number; reused?: boolean }>("/api/scout/jobs", input);
   return data;
 }
 

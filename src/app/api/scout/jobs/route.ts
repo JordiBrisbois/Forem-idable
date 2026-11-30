@@ -5,6 +5,7 @@ import { db, ensureDatabase } from "@/lib/server/db";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { geocodeTown } from "@/lib/server/scoutNominatim";
 import { SCOUT_CATEGORIES } from "@/lib/server/scoutOverpass";
+import { cloneZoneResults, findReusableZone } from "@/lib/server/scoutZones";
 
 const createJobSchema = z.object({
   query: z.string().min(1).max(200),
@@ -79,6 +80,39 @@ export const POST = withSessionHandler(
     }
 
     const cats = categories && categories.length > 0 ? categories : Object.keys(SCOUT_CATEGORIES);
+
+    const reusableJobId = await findReusableZone({
+      lat: String(geo.lat),
+      lon: String(geo.lon),
+      radius,
+      categories: cats,
+      scrapeEmails: scrapeEmails ?? false,
+    });
+
+    if (reusableJobId) {
+      const reused = await db.query<{ id: number }>(
+        `INSERT INTO scout_jobs (
+           user_id, status, query, lat, lon, radius, categories, scrape_emails,
+           total_steps, completed_steps, result_count, completed_at
+         ) VALUES ($1, 'completed', $2, $3, $4, $5, $6::jsonb, $7, 1, 1, 0, NOW())
+         RETURNING id`,
+        [
+          user.id,
+          geo.display_name,
+          geo.lat,
+          geo.lon,
+          radius,
+          JSON.stringify(cats),
+          scrapeEmails ?? false,
+        ]
+      );
+
+      const jobId = Number(reused.rows[0].id);
+      const copied = await cloneZoneResults(reusableJobId, jobId);
+      await db.query(`UPDATE scout_jobs SET result_count = $1 WHERE id = $2`, [copied, jobId]);
+
+      return NextResponse.json({ jobId, reused: true }, { status: 201 });
+    }
 
     const result = await db.query<{ id: number }>(
       `INSERT INTO scout_jobs (user_id, status, query, lat, lon, radius, categories, scrape_emails, total_steps)
