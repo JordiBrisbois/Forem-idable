@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { parseRouteId } from "@/lib/server/routeParams";
+import { toScoutJob, type ScoutJobRow } from "@/lib/server/scoutJobView";
 
 function safeJson(value: unknown) {
   if (value === null || value === undefined) return value;
@@ -24,23 +25,7 @@ export const GET = withSessionHandler(
     }
 
     await ensureDatabase();
-    const jobResult = await db.query<{
-      id: number;
-      status: string;
-      query: string;
-      lat: string;
-      lon: string;
-      radius: number;
-      categories: string;
-      scrape_emails: boolean;
-      total_steps: number;
-      completed_steps: number;
-      result_count: number;
-      error_message: string | null;
-      created_at: string;
-      completed_at: string | null;
-      user_id: number;
-    }>(
+    const jobResult = await db.query<ScoutJobRow & { user_id: number }>(
       `SELECT id, status, query, lat, lon, radius, categories, scrape_emails, total_steps, completed_steps, result_count, error_message, created_at, completed_at, user_id
        FROM scout_jobs
        WHERE id = $1`,
@@ -80,7 +65,7 @@ export const GET = withSessionHandler(
     );
 
     return NextResponse.json({
-      job: { ...job, categories: safeJson(job.categories) },
+      job: toScoutJob(job),
       results: resultsResult.rows.map((r) => ({
         id: r.id,
         name: r.name,

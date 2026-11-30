@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/server/rateLimit";
 import { geocodeTown } from "@/lib/server/scoutNominatim";
 import { SCOUT_CATEGORIES } from "@/lib/server/scoutOverpass";
 import { cloneZoneResults, findReusableZone } from "@/lib/server/scoutZones";
+import { toScoutJob, type ScoutJobRow } from "@/lib/server/scoutJobView";
 
 const createJobSchema = z.object({
   query: z.string().min(1).max(200),
@@ -139,19 +140,8 @@ export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Chargement impossible." },
   async ({ user }) => {
     await ensureDatabase();
-    const result = await db.query<{
-      id: number;
-      status: string;
-      query: string;
-      radius: number;
-      total_steps: number;
-      completed_steps: number;
-      result_count: number;
-      scrape_emails: boolean;
-      created_at: string;
-      completed_at: string | null;
-    }>(
-      `SELECT id, status, query, radius, total_steps, completed_steps, result_count, scrape_emails, created_at, completed_at
+    const result = await db.query<ScoutJobRow>(
+      `SELECT id, status, query, lat, lon, radius, categories, error_message, total_steps, completed_steps, result_count, scrape_emails, created_at, completed_at
        FROM scout_jobs
        WHERE user_id = $1
        ORDER BY created_at DESC
@@ -159,6 +149,6 @@ export const GET = withSessionHandler(
       [user.id]
     );
 
-    return NextResponse.json({ jobs: result.rows });
+    return NextResponse.json({ jobs: result.rows.map(toScoutJob) });
   }
 );
