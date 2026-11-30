@@ -13,7 +13,7 @@ document et assumés.
 |---|---|
 | Routes API | 93 |
 | Fichiers de test | 101 (93 exécutés, 8 intégrations Postgres/Redis en CI) |
-| Tests | 435 unitaires/composants + intégrations CI |
+| Tests | 438 unitaires/composants + intégrations CI |
 | Couverture locale (sans intégrations) | ~30 % statements |
 | `any` TypeScript | marginal (surtout des `ANY(...)` SQL) |
 | Vulnérabilités prod | 4 modérées, transitives via `drizzle-kit` (dev server esbuild), non atteignables au runtime |
