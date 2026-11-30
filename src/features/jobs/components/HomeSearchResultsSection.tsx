@@ -172,7 +172,7 @@ export function HomeSearchResultsSection({
             <ZeroResults
               query={query}
               suggestions={suggestions}
-              onSuggestion={onAddRelatedKeyword}
+              onSuggestion={(keyword) => onRelaxSearch({ keywords: [keyword] })}
               onRelax={onRelaxSearch}
             />
           ) : (
