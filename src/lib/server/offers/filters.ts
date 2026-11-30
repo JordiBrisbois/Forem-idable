@@ -3,6 +3,7 @@ import type { ContractType } from "@/lib/contractType";
 import type { LocationCategory } from "@/services/location/locationCache";
 import { foremOffers } from "@/lib/server/schema";
 import { normalizeSearchText, searchTokens } from "./text";
+import { expandSearchToken } from "./taxonomy";
 
 /** Minimal location shape the search needs; matches the client `LocationEntry`. */
 export interface LocationFilter {
@@ -83,23 +84,52 @@ export function datasetRegionLabel(label: string): string {
   return normalized;
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Short tokens and tools ("bi", "qa", "c#", ".net") are matched on word
+ * boundaries: a plain `%bi%` would also hit "bibliothèque". Longer terms use
+ * ILIKE, which keeps the query index-friendly enough for the mirror size.
+ */
+function termCondition(term: string): SQL {
+  const normalized = normalizeSearchText(term);
+  if (!normalized) {
+    return sql`false`;
+  }
+
+  if (/^[a-z0-9]+$/.test(normalized) && normalized.length <= 3) {
+    return sql`${foremOffers.searchText} ~* ${`\\m${escapeRegex(normalized)}\\M`}`;
+  }
+
+  return ilike(foremOffers.searchText, `%${escapeLikePattern(normalized)}%`);
+}
+
+/** One token widened to its job family/role lexicon. */
+function tokenCondition(token: string): SQL | undefined {
+  const terms = expandSearchToken(token).terms;
+  if (terms.length === 0) return undefined;
+  return or(...terms.map(termCondition)) as SQL;
+}
+
 function keywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefined {
   // A typed phrase ("développeur react") is split into tokens that must all
-  // match, the way the ODS `search()` it replaces behaved.
-  const phrases = keywords
-    .map((keyword) => searchTokens(keyword))
-    .filter((tokens) => tokens.length > 0);
+  // match, the way the ODS `search()` it replaces behaved. Each token is widened
+  // to its lexicon, so "informatique" also finds "Technicien réseau".
+  const phraseConditions = keywords
+    .map((keyword) => {
+      const tokens = searchTokens(keyword);
+      if (tokens.length === 0) return undefined;
+      const conditions = tokens
+        .map(tokenCondition)
+        .filter((condition): condition is SQL => condition !== undefined);
+      if (conditions.length === 0) return undefined;
+      return and(...conditions) as SQL;
+    })
+    .filter((condition): condition is SQL => condition !== undefined);
 
-  if (phrases.length === 0) return undefined;
-
-  const phraseConditions = phrases.map(
-    (tokens) =>
-      and(
-        ...tokens.map((token) =>
-          ilike(foremOffers.searchText, `%${escapeLikePattern(token)}%`)
-        )
-      ) as SQL
-  );
+  if (phraseConditions.length === 0) return undefined;
 
   return (mode === "AND" ? and(...phraseConditions) : or(...phraseConditions)) as SQL;
 }

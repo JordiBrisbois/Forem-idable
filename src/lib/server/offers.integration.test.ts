@@ -119,6 +119,33 @@ describeWithDatabase("offers mirror (integration)", () => {
     expect(byRegion.jobs.map((job) => job.id)).toEqual(["2"]);
   });
 
+  it("widens a family keyword while keeping AND semantics", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", title: "Développeur React", metier: "Informatique", localities: ["Namur"] }),
+        offer({ id: "2", title: "Technicien réseau", metier: "Réseaux" }),
+        offer({ id: "3", title: "Data analyst", metier: "Data" }),
+        offer({ id: "4", title: "Infirmier", metier: "Santé" }),
+        offer({ id: "5", title: "Commercial", metier: "Vente" }),
+      ],
+      syncedAt
+    );
+
+    const informatique = await searchOffers({ keywords: ["informatique"], limit: 10, offset: 0 });
+    expect(informatique.jobs.map((job) => job.id).sort()).toEqual(["1", "2", "3"]);
+
+    const data = await searchOffers({ keywords: ["data"], limit: 10, offset: 0 });
+    expect(data.jobs.map((job) => job.id)).toEqual(["3"]);
+
+    const and = await searchOffers({
+      keywords: ["informatique", "namur"],
+      booleanMode: "AND",
+      limit: 10,
+      offset: 0,
+    });
+    expect(and.jobs.map((job) => job.id)).toEqual(["1"]);
+  });
+
   it("combines keyword mode AND and OR", async () => {
     await upsertOffers(
       [

@@ -5,6 +5,8 @@ import { ensureDatabase, orm } from "@/lib/server/db";
 import { foremOfferDetails, foremOffers, foremOffersSyncState } from "@/lib/server/schema";
 import type { Job } from "@/types/job";
 import { buildOfferFilters, distanceKmSql, type OfferSearchCriteria } from "./filters";
+import { expandSearchToken } from "./taxonomy";
+import { searchTokens } from "./text";
 import { toJob, type NormalizedOffer } from "./normalize";
 import { similarityScore } from "./similarity";
 
@@ -78,10 +80,31 @@ function orderClauses(criteria: OfferSearchCriteria): SQL[] {
   const keywords = (criteria.keywords ?? []).map((keyword) => keyword.trim()).filter(Boolean);
 
   if (criteria.sort === "relevance" && keywords.length > 0) {
-    const query = criteria.booleanMode === "AND" ? keywords.join(" ") : keywords.join(" OR ");
-    clauses.push(
-      sql`ts_rank(to_tsvector('french', ${foremOffers.searchText}), websearch_to_tsquery('french', ${query})) DESC`
-    );
+    // Rank on the widened lexicon: "informatique" should rank "Data analyst"
+    // above an offer that merely contains the word once in its employer name.
+    const terms = new Set<string>();
+    for (const keyword of keywords) {
+      for (const token of searchTokens(keyword)) {
+        for (const term of expandSearchToken(token).terms) {
+          terms.add(term);
+          if (terms.size >= 80) break;
+        }
+        if (terms.size >= 80) break;
+      }
+      if (terms.size >= 80) break;
+    }
+
+    if (terms.size > 0) {
+      const query = [...terms].join(" OR ");
+      clauses.push(
+        sql`ts_rank(
+          setweight(to_tsvector('french', ${foremOffers.title}), 'A') ||
+          setweight(to_tsvector('french', coalesce(${foremOffers.metier}, '')), 'B') ||
+          setweight(to_tsvector('french', ${foremOffers.searchText}), 'C'),
+          websearch_to_tsquery('french', ${query})
+        ) DESC`
+      );
+    }
   }
 
   if (criteria.near) {
