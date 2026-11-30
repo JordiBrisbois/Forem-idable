@@ -21,7 +21,7 @@ export default function ScoutResultsMap({ results, center, radiusMeters }: Scout
     .filter((point): point is { result: ScoutResult; lat: number; lon: number } => Boolean(point));
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border/60">
+    <div className="relative isolate z-0 overflow-hidden rounded-2xl border border-border/60">
       <MapContainer
         center={center}
         zoom={12}
