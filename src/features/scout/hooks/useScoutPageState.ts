@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   createScoutJob,
@@ -11,14 +11,41 @@ import {
 } from "../scoutApi";
 import { ScoutJob, ScoutJobCreateInput, ScoutProgressEvent, ScoutResult } from "../scoutSchemas";
 
-export function useScoutPageState() {
+function setMissionParam(jobId: number | null) {
+  if (typeof window === "undefined") return;
+
+  const url = new URL(window.location.href);
+  if (jobId === null) url.searchParams.delete("mission");
+  else url.searchParams.set("mission", String(jobId));
+  window.history.replaceState({}, "", url);
+}
+
+/**
+ * Scout page state.
+ *
+ * A mission lives in the URL (`?mission=`) so a reload resumes the progress and
+ * the results of a still-running job instead of starting from an empty page.
+ */
+export function useScoutPageState(initialJobId?: number) {
   const [jobs, setJobs] = useState<ScoutJob[]>([]);
   const [activeJob, setActiveJob] = useState<ScoutJob | null>(null);
   const [results, setResults] = useState<ScoutResult[]>([]);
-  const [isLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [progress, setProgress] = useState<{ step: number; total: number; found: number; message?: string } | null>(null);
+  const [progress, setProgress] = useState<{
+    step: number;
+    total: number;
+    found: number;
+    message?: string;
+  } | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  const streamRef = useRef<EventSource | null>(null);
+  const initialJobLoaded = useRef(false);
+
+  const closeStream = useCallback(() => {
+    streamRef.current?.close();
+    streamRef.current = null;
+  }, []);
 
   const loadJobs = useCallback(async () => {
     try {
@@ -29,27 +56,16 @@ export function useScoutPageState() {
     }
   }, []);
 
-  const loadJobDetail = useCallback(async (jobId: number) => {
-    try {
-      const data = await getScoutJob(jobId);
-      setActiveJob(data.job);
-      setResults(data.results);
-    } catch {
-      toast.error("Chargement du job impossible.");
-    }
-  }, []);
+  const connectToJob = useCallback(
+    (jobId: number, notifyOnComplete = false) => {
+      closeStream();
 
-  const startJob = useCallback(async (input: ScoutJobCreateInput) => {
-    setIsSubmitting(true);
-    try {
-      const { jobId } = await createScoutJob(input);
-
-      // Start SSE stream immediately so the job actually runs
       const es = openScoutStream(jobId);
-      setProgress({ step: 0, total: 1, found: 0 });
+      streamRef.current = es;
 
       es.onmessage = (event) => {
         const data: ScoutProgressEvent = JSON.parse(event.data);
+
         if (data.type === "progress") {
           setProgress({
             step: data.step ?? 0,
@@ -57,67 +73,138 @@ export function useScoutPageState() {
             found: data.found ?? 0,
             message: data.message,
           });
+
           if (data.found && data.found > 0) {
-            // Refresh results periodically
-            getScoutJob(jobId).then((d) => setResults(d.results)).catch(() => {});
+            void getScoutJob(jobId)
+              .then((detail) => setResults(detail.results))
+              .catch(() => undefined);
           }
-        } else if (data.type === "completed") {
+          return;
+        }
+
+        if (data.type === "completed") {
           setProgress(null);
-          getScoutJob(jobId).then((d) => {
-            setActiveJob(d.job);
-            setResults(d.results);
-          }).catch(() => {});
-          toast.success(`Recherche terminée — ${data.resultCount} résultats.`);
-          loadJobs();
-          es.close();
-        } else if (data.type === "error") {
+          closeStream();
+          void getScoutJob(jobId)
+            .then((detail) => {
+              setActiveJob(detail.job);
+              setResults(detail.results);
+            })
+            .catch(() => undefined);
+          if (notifyOnComplete) {
+            toast.success(`Mission terminée — ${data.resultCount ?? 0} résultats.`);
+          }
+          void loadJobs();
+          return;
+        }
+
+        if (data.type === "error") {
           setProgress(null);
-          toast.error(data.message || "Échec de la recherche.");
-          loadJobs();
-          es.close();
+          closeStream();
+          toast.error(data.message || "Échec de la mission.");
+          void loadJobs();
         }
       };
 
       es.onerror = () => {
+        closeStream();
         setProgress(null);
-        es.close();
       };
+    },
+    [closeStream, loadJobs]
+  );
 
-      // Refresh history and job detail in background (don't block stream)
-      loadJobs().catch(() => {});
-      loadJobDetail(jobId).catch(() => {});
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Échec du lancement.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [loadJobs, loadJobDetail]);
+  const loadJobDetail = useCallback(
+    async (jobId: number) => {
+      try {
+        const data = await getScoutJob(jobId);
+        setActiveJob(data.job);
+        setResults(data.results);
+        setMissionParam(jobId);
 
-  const removeJob = useCallback(async (jobId: number) => {
-    try {
-      await deleteScoutJob(jobId);
-      setJobs((prev) => prev.filter((j) => j.id !== jobId));
-      if (activeJob?.id === jobId) {
+        if (data.job.status === "queued" || data.job.status === "running") {
+          setProgress({
+            step: data.job.completedSteps,
+            total: data.job.totalSteps || 1,
+            found: data.job.resultCount,
+            message: data.job.status === "queued" ? "En attente dans la file..." : "Reprise…",
+          });
+          connectToJob(jobId);
+        } else {
+          closeStream();
+          setProgress(null);
+        }
+      } catch {
+        toast.error("Chargement de la mission impossible.");
+      }
+    },
+    [closeStream, connectToJob]
+  );
+
+  const startJob = useCallback(
+    async (input: ScoutJobCreateInput) => {
+      setIsSubmitting(true);
+      try {
+        const { jobId } = await createScoutJob(input);
+
+        setMissionParam(jobId);
         setActiveJob(null);
         setResults([]);
+        setProgress({ step: 0, total: 1, found: 0, message: "En attente dans la file..." });
+
+        const detail = await getScoutJob(jobId);
+        setActiveJob(detail.job);
+        connectToJob(jobId, true);
+        void loadJobs();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Échec du lancement.");
+      } finally {
+        setIsSubmitting(false);
       }
-      toast.success("Job supprimé.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Suppression impossible.");
-    }
-  }, [activeJob]);
+    },
+    [connectToJob, loadJobs]
+  );
+
+  const removeJob = useCallback(
+    async (jobId: number) => {
+      try {
+        await deleteScoutJob(jobId);
+        setJobs((previous) => previous.filter((job) => job.id !== jobId));
+
+        if (activeJob?.id === jobId) {
+          closeStream();
+          setActiveJob(null);
+          setResults([]);
+          setProgress(null);
+          setMissionParam(null);
+        }
+
+        toast.success("Mission supprimée.");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Suppression impossible.");
+      }
+    },
+    [activeJob, closeStream]
+  );
 
   useEffect(() => {
-    void (async () => {
-      await loadJobs();
-    })();
+    // Initial history fetch; the async setState is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadJobs();
   }, [loadJobs]);
+
+  useEffect(() => {
+    if (initialJobLoaded.current || !initialJobId) return;
+    initialJobLoaded.current = true;
+    void loadJobDetail(initialJobId);
+  }, [initialJobId, loadJobDetail]);
+
+  useEffect(() => closeStream, [closeStream]);
 
   return {
     jobs,
     activeJob,
     results,
-    isLoading,
     isSubmitting,
     progress,
     isHistoryOpen,

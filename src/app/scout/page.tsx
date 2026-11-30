@@ -1,21 +1,34 @@
 "use client";
 
-import { MapPin, History } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { History, MapPin, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ScoutForm } from "@/features/scout/components/ScoutForm";
 import { ScoutProgressPanel } from "@/features/scout/components/ScoutProgressPanel";
 import { ScoutResultsTable } from "@/features/scout/components/ScoutResultsTable";
-import { ScoutJobHistory } from "@/features/scout/components/ScoutJobHistory";
 import { ScoutJobHistoryDrawer } from "@/features/scout/components/ScoutJobHistoryDrawer";
 import { useScoutPageState } from "@/features/scout/hooks/useScoutPageState";
 import { ScoutResult } from "@/features/scout/scoutSchemas";
 
-export default function ScoutPage() {
+function ScoutPageContent() {
   const { user } = useAuth();
-  const page = useScoutPageState();
-
+  const searchParams = useSearchParams();
+  const missionParam = Number(searchParams.get("mission"));
+  const initialJobId =
+    Number.isInteger(missionParam) && missionParam > 0 ? missionParam : undefined;
+  const page = useScoutPageState(initialJobId);
+  const [isComposerOpen, setIsComposerOpen] = useState(!initialJobId);
 
   if (!user) {
     return (
@@ -41,65 +54,110 @@ export default function ScoutPage() {
     window.open(`/applications?${params.toString()}`, "_blank");
   };
 
+  const showResults =
+    Boolean(page.activeJob) &&
+    (page.results.length > 0 || page.activeJob?.status === "completed");
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <MapPin className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-black tracking-tight">Scout</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Découvrez des entreprises autour d&apos;une ville via OpenStreetMap.
-        </p>
-      </div>
-
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        {/* Left Column: Form + Progress + Results */}
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* Search Form */}
-          <ScoutForm onSubmit={page.startJob} isLoading={page.isSubmitting} />
-
-          {/* Progress Panel (shown during search) */}
-          {page.progress && (
-            <ScoutProgressPanel
-              step={page.progress.step}
-              total={page.progress.total}
-              found={page.progress.found}
-              message={page.progress.message}
-            />
-          )}
-
-          {/* Results Table */}
-          {(page.activeJob?.status === "completed" || page.results.length > 0) && (
-            <ScoutResultsTable results={page.results} onApply={handleApply} />
-          )}
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <MapPin className="size-6 text-primary" />
+            <h1 className="text-2xl font-black tracking-tight">Scout</h1>
+          </div>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            Trouvez les entreprises autour d&apos;une zone. Les contacts déjà explorés sont
+            partagés entre les utilisateurs.
+          </p>
         </div>
 
-        {/* Right Column: Job History Sidebar */}
-        <div className="flex min-w-0 flex-col gap-6">
-          <ScoutJobHistory
-            jobs={page.jobs}
-            activeJobId={page.activeJob?.id}
-            onSelect={(job) => page.loadJobDetail(job.id)}
-            onDelete={(jobId) => page.removeJob(jobId)}
-            onOpenHistory={page.openHistory}
-          />
-
-          {/* Mobile-only "View All History" button */}
-          <Button
-            variant="outline"
-            className="lg:hidden flex items-center gap-2"
-            onClick={page.openHistory}
-          >
-            <History className="h-4 w-4" />
-            Voir tout l&apos;historique
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setIsComposerOpen(true)} className="w-fit gap-2">
+            <Plus className="size-4" />
+            Nouvelle mission
+          </Button>
+          <Button variant="outline" onClick={page.openHistory} className="w-fit gap-2">
+            <History className="size-4" />
+            Missions
+            <Badge variant="secondary">{page.jobs.length}</Badge>
           </Button>
         </div>
+      </header>
+
+      <div className="flex min-w-0 flex-col gap-4">
+        {page.activeJob ? (
+          <Card className="border-border/60">
+            <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 text-sm">
+              <span className="font-semibold">{page.activeJob.query}</span>
+              <span className="text-muted-foreground">
+                {page.activeJob.radius >= 1000
+                  ? `${(page.activeJob.radius / 1000).toFixed(1)} km`
+                  : `${page.activeJob.radius} m`}
+              </span>
+              <Badge variant={page.activeJob.status === "completed" ? "secondary" : "outline"}>
+                {page.activeJob.status === "completed"
+                  ? "Terminée"
+                  : page.activeJob.status === "running"
+                    ? "En cours"
+                    : "En file"}
+              </Badge>
+              <span className="text-muted-foreground">
+                {page.activeJob.resultCount} entreprise
+                {page.activeJob.resultCount > 1 ? "s" : ""}
+              </span>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {page.progress ? (
+          <ScoutProgressPanel
+            step={page.progress.step}
+            total={page.progress.total}
+            found={page.progress.found}
+            message={page.progress.message}
+          />
+        ) : null}
+
+        {showResults ? (
+          <ScoutResultsTable results={page.results} onApply={handleApply} />
+        ) : page.activeJob ? null : (
+          <Card className="border-dashed">
+            <CardContent className="flex min-h-48 flex-col items-center justify-center gap-2 p-8 text-center">
+              <MapPin className="size-6 text-muted-foreground" />
+              <p className="font-medium">Choisissez une zone pour commencer.</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                La découverte utilise OpenStreetMap. Le scraping des emails est une étape
+                séparée, plus lente et limitée.
+              </p>
+              <Button onClick={() => setIsComposerOpen(true)} className="mt-2 gap-2">
+                <Plus className="size-4" />
+                Lancer une mission
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
-      {/* Full History Drawer */}
+      <Dialog open={isComposerOpen} onOpenChange={setIsComposerOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Nouvelle mission</DialogTitle>
+            <DialogDescription>
+              Choisissez une zone. La découverte et le scraping des emails sont deux étapes
+              distinctes.
+            </DialogDescription>
+          </DialogHeader>
+          <ScoutForm
+            onSubmit={(input) => {
+              setIsComposerOpen(false);
+              void page.startJob(input);
+            }}
+            isLoading={page.isSubmitting}
+          />
+        </DialogContent>
+      </Dialog>
+
       <ScoutJobHistoryDrawer
         open={page.isHistoryOpen}
         onOpenChange={page.closeHistory}
@@ -109,5 +167,19 @@ export default function ScoutPage() {
         onDelete={(jobId) => page.removeJob(jobId)}
       />
     </div>
+  );
+}
+
+export default function ScoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-muted-foreground">
+          Chargement…
+        </div>
+      }
+    >
+      <ScoutPageContent />
+    </Suspense>
   );
 }

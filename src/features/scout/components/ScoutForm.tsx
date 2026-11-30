@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { SCOUT_CATEGORIES } from "@/lib/server/scoutOverpass";
 import { ScoutJobCreateInput } from "../scoutSchemas";
+import { estimateScoutSeconds, formatScoutEstimate } from "../utils/estimate";
 
 const ALL_CATEGORIES = Object.entries(SCOUT_CATEGORIES).map(([key, label]) => ({ key, label }));
 
@@ -90,6 +91,15 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
     setShowSuggestions(false);
     setCitySuggestions([]);
   };
+
+  const effectiveCategories = selectAll ? ALL_CATEGORIES.length : selectedCategories.size;
+  const estimatedTime = formatScoutEstimate(
+    estimateScoutSeconds({
+      categories: effectiveCategories,
+      radiusMeters: radius[0],
+      scrapeEmails,
+    })
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,20 +286,25 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
           <Separator className="my-2" />
 
           {/* Submit Button */}
-          <Button
-            type="submit"
-            disabled={isLoading || !query.trim()}
-            className="w-full sm:w-auto self-start"
-          >
-            <Search className="mr-2 h-4 w-4" />
-            {isLoading ? (
-              <>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              type="submit"
+              disabled={isLoading || !query.trim()}
+              className="w-full sm:w-auto"
+            >
+              <Search className="mr-2 h-4 w-4" />
+              {isLoading ? (
                 <span className="animate-pulse">Lancement...</span>
-              </>
-            ) : (
-              "Lancer la recherche"
-            )}
-          </Button>
+              ) : (
+                "Lancer la recherche"
+              )}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {estimatedTime} · {effectiveCategories} secteur
+              {effectiveCategories > 1 ? "s" : ""}
+              {scrapeEmails ? " · emails inclus (plus lent)" : ""}
+            </p>
+          </div>
         </form>
       </CardContent>
     </Card>

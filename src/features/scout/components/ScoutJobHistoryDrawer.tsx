@@ -104,7 +104,7 @@ export function ScoutJobHistoryDrawer({
           <div className="flex items-center justify-between">
             <SheetTitle className="flex min-w-0 items-center gap-2 pr-8 text-lg">
               <History className="h-5 w-5 text-primary" />
-              <span className="min-w-0 truncate">Historique des recherches</span>
+              <span className="min-w-0 truncate">Missions</span>
               <span className="text-sm font-normal text-muted-foreground">({jobs.length})</span>
             </SheetTitle>
           </div>
@@ -135,7 +135,7 @@ export function ScoutJobHistoryDrawer({
         <SheetPanelBody className="py-2">
           {visible.length === 0 ? (
             <div className="mx-4 flex h-40 flex-col items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-              Aucune recherche ne correspond aux filtres.
+              Aucune mission ne correspond aux filtres.
             </div>
           ) : (
             <>
