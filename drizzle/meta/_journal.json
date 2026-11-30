@@ -134,6 +134,13 @@
       "when": 1796044571275,
       "tag": "0018_offer_role_vector",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796045522514,
+      "tag": "0019_role_vector_unaccent",
+      "breakpoints": true
     }
   ]
 }

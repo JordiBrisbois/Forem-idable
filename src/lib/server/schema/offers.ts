@@ -74,7 +74,7 @@ export const foremOffers = pgTable(
      * name or a locality cannot pull an unrelated trade into "informatique".
      */
     roleVector: tsvector("role_vector").generatedAlwaysAs(
-      sql`to_tsvector('french', coalesce("title", '') || ' ' || coalesce("metier", ''))`
+      sql`to_tsvector('french', immutable_unaccent(coalesce("title", '') || ' ' || coalesce("metier", '')))`
     ),
     /** Full upstream record, so offer details and new fields need no refetch. */
     payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
