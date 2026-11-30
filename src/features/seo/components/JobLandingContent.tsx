@@ -60,7 +60,9 @@ export function JobLandingContent({ data }: { data: JobLandingPage }) {
                         {job.company || "Entreprise non précisée"}
                       </p>
                     </div>
-                    <Badge variant="secondary">\n                      {CONTRACT_TYPE_LABELS[normalizeContractType(job.contractType)]}\n                    </Badge>
+                    <Badge variant="secondary">
+                      {CONTRACT_TYPE_LABELS[normalizeContractType(job.contractType)]}
+                    </Badge>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
