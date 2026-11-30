@@ -53,3 +53,14 @@ export interface ScoutProgressEvent {
   message?: string;
   resultCount?: number;
 }
+export interface SharedCompany {
+  id: number;
+  name: string;
+  type: string;
+  address: string | null;
+  town: string | null;
+  website: string | null;
+  lastSeenAt: string;
+  emails: string[];
+  missionCount: number;
+}

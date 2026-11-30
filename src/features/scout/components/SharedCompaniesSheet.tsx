@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Building2, ExternalLink, Mail, MapPin, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { SheetPanel, SheetPanelBody, SheetPanelHeader } from "@/components/ui/sheet-panel";
+import { listSharedCompanies } from "../scoutApi";
+import type { SharedCompany } from "../scoutSchemas";
+
+interface SharedCompaniesSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString("fr-BE", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Browse the user-independent company/contact knowledge built by all Scout missions. */
+export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesSheetProps) {
+  const [query, setQuery] = useState("");
+  const [companies, setCompanies] = useState<SharedCompany[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const timer = setTimeout(() => {
+      setIsLoading(true);
+      listSharedCompanies(query)
+        .then((data) => setCompanies(data.companies))
+        .catch(() => setCompanies([]))
+        .finally(() => setIsLoading(false));
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [open, query]);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetPanel size="xl" className="overflow-hidden">
+        <SheetPanelHeader className="space-y-4 pb-4">
+          <SheetTitle className="flex items-center gap-2 pr-8 text-lg">
+            <Building2 className="size-5 text-primary" />
+            Entreprises partagées
+            <span className="text-sm font-normal text-muted-foreground">({companies.length})</span>
+          </SheetTitle>
+
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Nom ou ville..."
+              className="pl-8"
+            />
+          </div>
+        </SheetPanelHeader>
+
+        <SheetPanelBody className="space-y-2">
+          {isLoading ? (
+            <p className="p-4 text-sm text-muted-foreground">Chargement…</p>
+          ) : companies.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">
+              Aucune entreprise partagée pour cette recherche.
+            </p>
+          ) : (
+            companies.map((company) => (
+              <div key={company.id} className="rounded-xl border border-border/60 p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{company.name}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <Badge variant="secondary" className="text-[10px]">{company.type}</Badge>
+                      {company.town ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="size-3" />
+                          {company.town}
+                        </span>
+                      ) : null}
+                      <span>vue le {formatDate(company.lastSeenAt)}</span>
+                      {company.missionCount > 1 ? (
+                        <span>· {company.missionCount} missions</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  {company.website ? (
+                    <a
+                      href={company.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
+                      <ExternalLink className="size-3" />
+                      Site
+                    </a>
+                  ) : null}
+                </div>
+
+                {company.emails.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {company.emails.slice(0, 4).map((email) => (
+                      <a
+                        key={email}
+                        href={`mailto:${email}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary hover:bg-primary/20"
+                      >
+                        <Mail className="size-3" />
+                        {email}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">Aucun email connu.</p>
+                )}
+              </div>
+            ))
+          )}
+        </SheetPanelBody>
+      </SheetPanel>
+    </Sheet>
+  );
+}

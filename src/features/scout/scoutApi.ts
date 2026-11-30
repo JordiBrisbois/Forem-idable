@@ -1,5 +1,5 @@
 import { get, post, del } from "@/lib/api/client";
-import { ScoutJobCreateInput, ScoutJob, ScoutResult } from "./scoutSchemas";
+import { ScoutJobCreateInput, ScoutJob, ScoutResult, SharedCompany } from "./scoutSchemas";
 
 export async function createScoutJob(
   input: ScoutJobCreateInput
@@ -30,5 +30,12 @@ export async function scrapeCompanyEmails(companyId: number): Promise<{ emails: 
     `/api/scout/companies/${companyId}/scrape`,
     {}
   );
+  return data;
+}
+export async function listSharedCompanies(query = ""): Promise<{ companies: SharedCompany[] }> {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  const suffix = params.size > 0 ? `?${params.toString()}` : "";
+  const { data } = await get<{ companies: SharedCompany[] }>(`/api/scout/companies${suffix}`);
   return data;
 }

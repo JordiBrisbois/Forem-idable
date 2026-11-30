@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { History, MapPin, Plus } from "lucide-react";
+import { Building2, History, MapPin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,6 +21,7 @@ import { ScoutForm } from "@/features/scout/components/ScoutForm";
 import { ScoutProgressPanel } from "@/features/scout/components/ScoutProgressPanel";
 import { ScoutResultsTable } from "@/features/scout/components/ScoutResultsTable";
 import { ScoutJobHistoryDrawer } from "@/features/scout/components/ScoutJobHistoryDrawer";
+import { SharedCompaniesSheet } from "@/features/scout/components/SharedCompaniesSheet";
 import { useScoutPageState } from "@/features/scout/hooks/useScoutPageState";
 import { ScoutResult } from "@/features/scout/scoutSchemas";
 import { scrapeCompanyEmails } from "@/features/scout/scoutApi";
@@ -45,6 +46,7 @@ function ScoutPageContent() {
     Number.isInteger(missionParam) && missionParam > 0 ? missionParam : undefined;
   const page = useScoutPageState(initialJobId);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [isCompaniesOpen, setIsCompaniesOpen] = useState(false);
 
   if (!user) {
     return (
@@ -116,6 +118,10 @@ function ScoutPageContent() {
             <History className="size-4" />
             Missions
             <Badge variant="secondary">{page.jobs.length}</Badge>
+          </Button>
+          <Button variant="outline" onClick={() => setIsCompaniesOpen(true)} className="w-fit gap-2">
+            <Building2 className="size-4" />
+            Entreprises
           </Button>
         </div>
       </header>
@@ -214,6 +220,8 @@ function ScoutPageContent() {
           />
         </DialogContent>
       </Dialog>
+
+      <SharedCompaniesSheet open={isCompaniesOpen} onOpenChange={setIsCompaniesOpen} />
 
       <ScoutJobHistoryDrawer
         open={page.isHistoryOpen}
