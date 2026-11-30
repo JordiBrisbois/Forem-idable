@@ -57,6 +57,9 @@ export function useHomePageState() {
     view: SearchView = currentView,
     offerId: string | null = null
   ) => {
+    // A URL written by the app (search, sort, filters) must not be mistaken for
+    // an incoming shared URL and replayed with the default (date) view.
+    hasAppliedInitialUrlQuery.current = true;
     const nextPath = toSearchPath(pathname, query, view, offerId);
     lastSyncedUrl.current = nextPath;
     router.replace(nextPath, { scroll: false });
