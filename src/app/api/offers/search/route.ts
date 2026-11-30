@@ -3,6 +3,7 @@ import { z } from "zod";
 import { contractTypeSchema } from "@/lib/contractType";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { needsInitialSync, searchOffers } from "@/lib/server/offers/repository";
+import { suggestKeywords } from "@/lib/server/offers/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -97,9 +98,13 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(result, {
-      headers: { "x-offers-source": "mirror" },
-    });
+    const suggestions =
+      result.total === 0 ? suggestKeywords(parsed.data.keywords ?? []) : [];
+
+    return NextResponse.json(
+      { ...result, suggestions },
+      { headers: { "x-offers-source": "mirror" } }
+    );
   } catch {
     // The mirror is a database read: a failure here is ours, not the provider's.
     return NextResponse.json(

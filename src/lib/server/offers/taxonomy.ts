@@ -793,3 +793,105 @@ export function conceptsForToken(raw: string): JobConcept[] {
 export function allConceptTerms(): string[] {
   return [...new Set(ALL_CONCEPTS.flatMap((concept) => termsForConcept(concept)))];
 }
+export interface RelatedConcept {
+  id: string;
+  label: string;
+  /** Keyword to add when the visitor clicks the suggestion. */
+  trigger: string;
+  overlap: number;
+}
+
+/**
+ * Suggests sibling concepts that share vocabulary with the current query.
+ *
+ * "informatique" yields the IT roles (data, réseau, cyber, support…); a role
+ * query yields the family and its other roles. No database call.
+ */
+export function relatedConceptsForKeywords(keywords: string[], limit = 6): RelatedConcept[] {
+  const matched = new Map<string, JobConcept>();
+  const matchedTerms = new Set<string>();
+
+  for (const keyword of keywords) {
+    for (const token of normalizeSearchText(keyword).split(" ").filter(Boolean)) {
+      for (const concept of conceptsForToken(token)) {
+        matched.set(concept.id, concept);
+        for (const term of termsForConcept(concept)) matchedTerms.add(normalizeSearchText(term));
+      }
+    }
+  }
+
+  if (matched.size === 0) return [];
+
+  const scored: RelatedConcept[] = [];
+  for (const candidate of ALL_CONCEPTS) {
+    if (matched.has(candidate.id)) continue;
+
+    let overlap = 0;
+    for (const term of termsForConcept(candidate)) {
+      if (matchedTerms.has(normalizeSearchText(term))) overlap += 1;
+    }
+    if (overlap === 0) continue;
+
+    scored.push({
+      id: candidate.id,
+      label: candidate.label,
+      trigger: candidate.triggers[0] ?? candidate.id,
+      overlap,
+    });
+  }
+
+  return scored
+    .sort((a, b) => b.overlap - a.overlap || a.label.localeCompare(b.label, "fr"))
+    .slice(0, limit);
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+
+  const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let diagonal = previous[0] ?? 0;
+    previous[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const saved = previous[j] ?? 0;
+      previous[j] = Math.min(
+        (previous[j] ?? 0) + 1,
+        (previous[j - 1] ?? 0) + 1,
+        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+      diagonal = saved;
+    }
+  }
+  return previous[b.length] ?? a.length;
+}
+
+/**
+ * Typo recovery for a zero-result query. Only returns close matches from the
+ * known lexicon; it never silently rewrites the user's search.
+ */
+export function suggestKeywords(keywords: string[], limit = 3): string[] {
+  const dictionary = new Set<string>([...TRIGGER_INDEX.keys(), ...allConceptTerms()]);
+  const suggestions: Array<{ term: string; distance: number }> = [];
+  const seen = new Set<string>();
+
+  for (const keyword of keywords) {
+    const token = normalizeSearchText(keyword);
+    if (!token || token.length < 3) continue;
+
+    for (const term of dictionary) {
+      if (term === token || term.startsWith(`${token} `)) continue;
+      if (Math.abs(term.length - token.length) > 2) continue;
+      const distance = levenshtein(token, term);
+      if (distance > 2 || seen.has(term)) continue;
+      seen.add(term);
+      suggestions.push({ term, distance });
+    }
+  }
+
+  return suggestions
+    .sort((a, b) => a.distance - b.distance || a.term.localeCompare(b.term, "fr"))
+    .slice(0, limit)
+    .map((suggestion) => suggestion.term);
+}

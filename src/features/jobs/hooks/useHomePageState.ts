@@ -123,6 +123,25 @@ export function useHomePageState() {
     await jobSearch.executeSearch(state);
   };
 
+  const addRelatedKeyword = async (keyword: string) => {
+    const base = jobSearch.lastSearchQuery;
+    if (!base) return;
+
+    const keywords = [...new Set([...base.keywords, keyword])].slice(0, 10);
+    const next = { ...base, keywords };
+    updateUrlFromQuery(next);
+    await jobSearch.executeSearch(next);
+  };
+
+  const relaxSearch = async (patch: Partial<SearchQuery>) => {
+    const base = jobSearch.lastSearchQuery;
+    if (!base) return;
+
+    const next = { ...base, ...patch };
+    updateUrlFromQuery(next);
+    await jobSearch.executeSearch(next);
+  };
+
   const requestAuthForApplications = (jobsToTrack: Job[]) => {
     setPendingApplicationJobs(jobsToTrack);
     setIsAuthRequiredOpen(true);
@@ -257,6 +276,8 @@ export function useHomePageState() {
 
     setIsAuthRequiredOpen,
     handleSearch,
+    addRelatedKeyword,
+    relaxSearch,
     handleCopySearchLink,
     handlePageChange,
     handlePageSizeChange,

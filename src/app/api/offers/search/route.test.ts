@@ -31,7 +31,7 @@ describe("POST /api/offers/search", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("x-offers-source")).toBe("mirror");
-    await expect(response.json()).resolves.toEqual({ jobs: [{ id: "1" }], total: 1 });
+    await expect(response.json()).resolves.toEqual({ jobs: [{ id: "1" }], total: 1, suggestions: [] });
     expect(searchOffers).toHaveBeenCalledWith(
       expect.objectContaining({ keywords: ["react"], limit: 20, offset: 0 })
     );

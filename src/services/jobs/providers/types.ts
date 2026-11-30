@@ -4,6 +4,7 @@ import { JobSearchParams } from "@/services/jobs/searchParams";
 export interface ProviderSearchResult {
   jobs: Job[];
   total: number;
+  suggestions?: string[];
 }
 
 export interface JobProvider {

@@ -27,7 +27,7 @@ describe("searchOffers client", () => {
       offset: 100,
     });
 
-    expect(result).toEqual({ jobs: [{ id: "1" }], total: 1 });
+    expect(result).toEqual({ jobs: [{ id: "1" }], total: 1, suggestions: [] });
 
     const [url, init] = fetchSpy.mock.calls[0];
     expect(url).toBe("/api/offers/search");
@@ -63,6 +63,6 @@ describe("searchOffers client", () => {
   it("tolerates a payload without jobs", async () => {
     vi.spyOn(global, "fetch").mockResolvedValue(jsonResponse(200, {}));
 
-    await expect(searchOffers({})).resolves.toEqual({ jobs: [], total: 0 });
+    await expect(searchOffers({})).resolves.toEqual({ jobs: [], total: 0, suggestions: [] });
   });
 });

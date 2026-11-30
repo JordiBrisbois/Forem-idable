@@ -162,6 +162,9 @@ function DashboardPageContent() {
             selectedCount={page.selectedJobs.length}
             canCopySearchLink={Boolean(page.lastSearchQuery)}
             hasKeywords={(page.lastSearchQuery?.keywords.length ?? 0) > 0}
+            suggestions={page.suggestions}
+            onAddRelatedKeyword={(keyword) => void page.addRelatedKeyword(keyword)}
+            onRelaxSearch={(patch) => void page.relaxSearch(patch)}
             isApplied={page.isApplied}
             onPageChange={page.handlePageChange}
             onPageSizeChange={(size) => page.handlePageSizeChange(size as PageSize)}

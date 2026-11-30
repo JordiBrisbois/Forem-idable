@@ -9,6 +9,8 @@ import { ForemDataAttribution } from "@/features/jobs/components/ForemDataAttrib
 import { ResultsToolbar } from "@/features/jobs/components/ResultsToolbar";
 import { SearchFiltersBar } from "@/features/jobs/components/SearchFiltersBar";
 import { JobAlertDialog } from "@/features/jobs/components/JobAlertDialog";
+import { RelatedSearches } from "@/features/jobs/components/RelatedSearches";
+import { ZeroResults } from "@/features/jobs/components/ZeroResults";
 import { SelectionPanel } from "@/features/jobs/components/SelectionPanel";
 import { useScrollToResults } from "@/features/jobs/hooks/useScrollToResults";
 
@@ -31,6 +33,9 @@ interface HomeSearchResultsSectionProps {
   selectedCount: number;
   canCopySearchLink: boolean;
   hasKeywords: boolean;
+  suggestions: string[];
+  onAddRelatedKeyword: (keyword: string) => void;
+  onRelaxSearch: (patch: Partial<SearchQuery>) => void;
   isApplied: (jobId: string) => boolean;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
@@ -67,6 +72,9 @@ export function HomeSearchResultsSection({
   selectedCount,
   canCopySearchLink,
   hasKeywords,
+  suggestions,
+  onAddRelatedKeyword,
+  onRelaxSearch,
   isApplied,
   onPageChange,
   onPageSizeChange,
@@ -137,6 +145,11 @@ export function HomeSearchResultsSection({
             onNearChange={onNearChange}
             locations={query?.locations}
           />
+          <RelatedSearches
+            keywords={query?.keywords ?? []}
+            disabled={isSearching}
+            onAdd={onAddRelatedKeyword}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <JobAlertDialog
               query={query}
@@ -155,6 +168,13 @@ export function HomeSearchResultsSection({
                 Analyse des offres en cours...
               </p>
             </div>
+          ) : total === 0 && query ? (
+            <ZeroResults
+              query={query}
+              suggestions={suggestions}
+              onSuggestion={onAddRelatedKeyword}
+              onRelax={onRelaxSearch}
+            />
           ) : (
             <JobTable
               data={jobs}

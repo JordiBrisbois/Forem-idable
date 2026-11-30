@@ -14,6 +14,8 @@ export class OffersUnavailableError extends Error {
 export interface OffersSearchResult {
   jobs: Job[];
   total: number;
+  /** Lexicon matches shown when the query returned nothing. */
+  suggestions?: string[];
 }
 
 /**
@@ -65,5 +67,6 @@ export async function searchOffers(params: JobSearchParams): Promise<OffersSearc
   return {
     jobs: Array.isArray(payload.jobs) ? payload.jobs : [],
     total: typeof payload.total === "number" ? payload.total : 0,
+    suggestions: Array.isArray(payload.suggestions) ? payload.suggestions : [],
   };
 }

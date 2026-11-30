@@ -42,6 +42,7 @@ export function useJobSearch() {
   const { history, addEntry, clearHistory, isLoaded: isHistoryLoaded } = useSearchHistory();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [total, setTotal] = useState(0);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [view, setView] = useState<SearchView>(DEFAULT_SEARCH_VIEW);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -74,6 +75,7 @@ export function useJobSearch() {
 
       setJobs(response.jobs);
       setTotal(response.total);
+      setSuggestions(response.suggestions ?? []);
       setView(nextView);
       return response.jobs;
     } catch (error) {
@@ -87,6 +89,7 @@ export function useJobSearch() {
       }
       setJobs([]);
       setTotal(0);
+      setSuggestions([]);
       return [];
     } finally {
       setIsSearching(false);
@@ -169,6 +172,7 @@ export function useJobSearch() {
   return {
     jobs,
     total,
+    suggestions,
     page: view.page,
     pageSize: view.pageSize,
     sort: view.sort,
