@@ -28,7 +28,6 @@ import { contractBadgeLabel } from "@/features/jobs/utils/contractLabel";
 import { JobActions } from "./JobActions";
 import { JobMobileCard } from "./JobMobileCard";
 import { DuplicateOffersBadge } from "./DuplicateOffersBadge";
-import { OfferFeedback } from "./OfferFeedback";
 import { JobTablePagination } from "./JobTablePagination";
 import { ShareOfferDialog } from "@/features/jobs/components/ShareOfferDialog";
 import { useSeenOffers } from "@/features/jobs/hooks/useSeenOffers";
@@ -87,8 +86,8 @@ const COLUMN_CLASSES: Record<string, { head?: string; cell?: string }> = {
     cell: "hidden xl:table-cell xl:w-[104px] align-top",
   },
   actions: {
-    head: "w-[156px] text-right lg:w-[196px]",
-    cell: "w-[156px] whitespace-nowrap align-top lg:w-[196px]",
+    head: "w-[200px] text-right lg:w-[240px]",
+    cell: "w-[200px] whitespace-nowrap align-top lg:w-[240px]",
   },
 };
 
@@ -175,7 +174,6 @@ export function JobTable({
                   {formatPublicationDateCompact(row.original.publicationDate)}
                 </span>
                 <DuplicateOffersBadge job={row.original} onOpenDetails={onOpenDetails} />
-                {isAuthenticated ? <OfferFeedback offerId={row.original.id} /> : null}
               </div>
             </div>
           );

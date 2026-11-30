@@ -6,6 +6,7 @@ import { Job } from "@/types/job";
 import { ContractTypeBadge } from "./ContractTypeBadge";
 import { contractBadgeLabel } from "@/features/jobs/utils/contractLabel";
 import { JobActions } from "./JobActions";
+import { OfferFeedback } from "./OfferFeedback";
 import { formatPublicationDateCompact } from "./jobTableUtils";
 
 interface JobMobileCardProps {
@@ -71,22 +72,25 @@ export function JobMobileCard({
         <span className="text-xs text-muted-foreground">
           {formatPublicationDateCompact(job.publicationDate)}
         </span>
-        {onToggleSelection ? (
-          <label
-            className="ml-auto flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <input
-              type="checkbox"
-              checked={isSelected}
-              onChange={() => onToggleSelection(job)}
-              className="size-4 rounded border-border"
-              aria-label="Sélectionner pour comparer"
-            />
-            Comparer
-          </label>
-        ) : null}
+        <div className="ml-auto flex items-center gap-1">
+          {isAuthenticated ? <OfferFeedback offerId={job.id} /> : null}
+          {onToggleSelection ? (
+            <label
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => onToggleSelection(job)}
+                className="size-4 rounded border-border"
+                aria-label="Sélectionner pour comparer"
+              />
+              Comparer
+            </label>
+          ) : null}
+        </div>
       </div>
 
       <div className="mt-2 min-w-0">

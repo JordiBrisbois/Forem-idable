@@ -10,6 +10,7 @@ import {
 import { Job } from "@/types/job";
 import { ExternalLink, FileText, MessagesSquare, Send } from "lucide-react";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
+import { OfferFeedback } from "./OfferFeedback";
 
 interface JobActionsProps {
   job: Job;
@@ -93,6 +94,7 @@ export function JobActions({
       className="flex items-center justify-end gap-1 sm:gap-2"
       onClick={(event) => event.stopPropagation()}
     >
+      <OfferFeedback offerId={job.id} />
       <ActionTooltip label={isApplied ? "Déjà dans le suivi" : "Ajouter au suivi"}>
         <Button
           variant={isApplied ? "success" : "outline"}
