@@ -143,7 +143,7 @@ function fuzzyKeywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | un
       if (tokens.length === 0) return undefined;
       const conditions = tokens.map(
         (token) =>
-          sql`(${foremOffers.title} % ${token} OR ${foremOffers.metier} % ${token})` as SQL
+          sql`(\n            word_similarity(${token}, ${foremOffers.title}) > 0.45\n            OR word_similarity(${token}, coalesce(${foremOffers.metier}, '')) > 0.45\n          )` as SQL
       );
       return and(...conditions) as SQL;
     })

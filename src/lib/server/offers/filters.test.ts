@@ -118,7 +118,7 @@ describe("compiled SQL", () => {
   it("builds a trigram fallback clause", () => {
     const query = compile({ ...emptyCriteria, keywords: ["devloppeur"], fuzzy: true });
 
-    expect(query?.sql).toContain("%");
+    expect(query?.sql).toContain("word_similarity");
     expect(query?.params.join(" ")).toContain("devloppeur");
   });
 
