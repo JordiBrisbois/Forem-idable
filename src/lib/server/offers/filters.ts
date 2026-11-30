@@ -139,7 +139,7 @@ function tokenCondition(token: string, neighborTerms: NeighborTerms): SQL | unde
 function fuzzyKeywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefined {
   const phraseConditions = keywords
     .map((keyword) => {
-      const tokens = searchTokens(keyword).filter((token) => token.length >= 3);
+      const tokens = searchTokens(keyword).filter((token) => token.length >= 6);
       if (tokens.length === 0) return undefined;
       const conditions = tokens.map(
         (token) =>
