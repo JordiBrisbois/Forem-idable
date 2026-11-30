@@ -69,6 +69,13 @@ export const foremOffers = pgTable(
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       sql`to_tsvector('french', "search_text")`
     ),
+    /**
+     * Title + metier only. Family/role expansion matches here, so an employer
+     * name or a locality cannot pull an unrelated trade into "informatique".
+     */
+    roleVector: tsvector("role_vector").generatedAlwaysAs(
+      sql`to_tsvector('french', coalesce("title", '') || ' ' || coalesce("metier", ''))`
+    ),
     /** Full upstream record, so offer details and new fields need no refetch. */
     payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
     /**
@@ -86,6 +93,7 @@ export const foremOffers = pgTable(
     regimeIdx: index("forem_offers_regime_idx").on(table.regime),
     firstSeenIdx: index("forem_offers_first_seen_idx").on(table.firstSeenAt),
     searchVectorIdx: index("forem_offers_search_vector_idx").using("gin", table.searchVector),
+    roleVectorIdx: index("forem_offers_role_vector_idx").using("gin", table.roleVector),
   })
 );
 

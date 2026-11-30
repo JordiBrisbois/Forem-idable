@@ -1,0 +1,2 @@
+ALTER TABLE "forem_offers" ADD COLUMN "role_vector" "tsvector" GENERATED ALWAYS AS (to_tsvector('french', coalesce("title", '') || ' ' || coalesce("metier", ''))) STORED;--> statement-breakpoint
+CREATE INDEX "forem_offers_role_vector_idx" ON "forem_offers" USING gin ("role_vector");

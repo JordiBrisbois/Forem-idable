@@ -85,11 +85,10 @@ export function datasetRegionLabel(label: string): string {
 }
 
 /**
- * One lexicon term as a French full-text query. The generated `search_vector`
- * column and its GIN index keep this indexed; tokenisation also removes the
- * word-boundary problem of short terms ("bi" no longer matches "bibliothèque").
+ * The exact typed token, searched in the full haystack so an employer or a
+ * locality can still be searched by name.
  */
-function termCondition(term: string): SQL {
+function exactTermCondition(term: string): SQL {
   const normalized = normalizeSearchText(term);
   if (!normalized) {
     return sql`false`;
@@ -98,11 +97,23 @@ function termCondition(term: string): SQL {
   return sql`${foremOffers.searchVector} @@ websearch_to_tsquery('french', ${normalized})`;
 }
 
+/**
+ * The widened lexicon, searched on title + metier only. This is what keeps
+ * "informatique" from matching an industrial employer whose name happens to
+ * contain a lexicon word.
+ */
+function expandedTermsCondition(terms: string[]): SQL {
+  const query = terms.join(" OR ");
+  return sql`${foremOffers.roleVector} @@ websearch_to_tsquery('french', ${query})`;
+}
+
 /** One token widened to its job family/role lexicon. */
 function tokenCondition(token: string): SQL | undefined {
   const terms = expandSearchToken(token).terms;
   if (terms.length === 0) return undefined;
-  return or(...terms.map(termCondition)) as SQL;
+  if (terms.length === 1) return exactTermCondition(token);
+
+  return or(exactTermCondition(token), expandedTermsCondition(terms)) as SQL;
 }
 
 function keywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefined {

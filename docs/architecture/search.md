@@ -47,10 +47,15 @@ d'exiger les deux mots dans le même texte.
 
 ## 4. Matching SQL
 
-`forem_offers.search_vector` est une colonne générée
-(`to_tsvector('french', search_text)`) avec un index **GIN**. Chaque terme du
-lexique devient un `websearch_to_tsquery('french', terme)` ; le tokenizer gère
-les mots courts, les accents et les formes fléchies, sans `ILIKE` par terme.
+Deux colonnes générées et indexées **GIN** :
+
+- `search_vector` (`to_tsvector('french', search_text)`) sert au mot exact :
+  il couvre aussi l'employeur et les lieux ;
+- `role_vector` (`title || metier`) sert aux termes **élargis** : un employeur
+  ou une localité ne peut donc pas faire entrer un métier hors sujet.
+
+Chaque terme devient un `websearch_to_tsquery('french', terme)` ; le tokenizer
+gère les mots courts, les accents et les formes fléchies, sans `ILIKE` par terme.
 
 La recherche reste entièrement paramétrée : aucun terme utilisateur n'entre dans
 le texte SQL. `drizzle/0017_offer_search_vector.sql` crée la colonne et l'index,
