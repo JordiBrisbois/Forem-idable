@@ -10,6 +10,7 @@ import {
   cacheScoutResult,
   getCachedCompany,
 } from "@/lib/server/companyCache";
+import { addCompanyEmails, linkMissionCompany, upsertScoutCompany } from "@/lib/server/scoutCompanies";
 
 let workerStarted = false;
 
@@ -99,11 +100,32 @@ async function processNextJob(): Promise<void> {
 
         const email = cached?.email ?? (item.email || null);
         const emailSource = cached?.emailSource ?? (item.email ? "osm" : "");
-        const allEmails = cached?.allEmails ?? [];
+        const allEmails = cached?.allEmails?.length
+          ? cached.allEmails
+          : item.email
+            ? [item.email]
+            : [];
+        const shared = Boolean(cached && (cached.email || cached.allEmails.length > 0));
+
+        const companyId = await upsertScoutCompany({
+          osmId: item.osmId,
+          name: item.name,
+          type: item.type,
+          website: item.website,
+          phone: item.phone,
+          address: item.address,
+          lat: item.lat !== null ? String(item.lat) : null,
+          lon: item.lon !== null ? String(item.lon) : null,
+          town: item.town,
+          emails: allEmails,
+          emailSource,
+          scrapedAt: cached?.scrapedAt ?? null,
+        });
+        await linkMissionCompany(jobId, companyId);
 
         await db.query(
-          `INSERT INTO scout_results (job_id, name, type, email, website, phone, address, lat, lon, town, email_source, all_emails, osm_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13)
+          `INSERT INTO scout_results (job_id, name, type, email, website, phone, address, lat, lon, town, email_source, all_emails, osm_id, company_id, shared)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)
            ON CONFLICT DO NOTHING`,
           [
             jobId,
@@ -119,6 +141,8 @@ async function processNextJob(): Promise<void> {
             emailSource,
             JSON.stringify(allEmails),
             item.osmId || null,
+            companyId,
+            shared,
           ]
         );
         insertedCount++;
@@ -162,8 +186,9 @@ async function processNextJob(): Promise<void> {
         id: number;
         website: string;
         osm_id: number | null;
+        company_id: number | null;
       }>(
-        `SELECT id, website, osm_id FROM scout_results WHERE job_id = $1 AND (email IS NULL OR email = '') AND website IS NOT NULL AND website != ''`,
+        `SELECT id, website, osm_id, company_id FROM scout_results WHERE job_id = $1 AND (email IS NULL OR email = '') AND website IS NOT NULL AND website != ''`,
         [jobId]
       );
 
@@ -171,7 +196,7 @@ async function processNextJob(): Promise<void> {
       await db.query(`UPDATE scout_jobs SET total_steps = $1 WHERE id = $2`, [totalScrapeSteps, jobId]);
 
       for (let i = 0; i < toScrape.rows.length; i++) {
-        const { id: resultId, website, osm_id: resultOsmId } = toScrape.rows[i];
+        const { id: resultId, website, osm_id: resultOsmId, company_id: resultCompanyId } = toScrape.rows[i];
 
         let emails: string[] = [];
 
@@ -206,8 +231,11 @@ async function processNextJob(): Promise<void> {
         }
 
         if (emails.length > 0) {
+          if (resultCompanyId) {
+            await addCompanyEmails(Number(resultCompanyId), emails, "scrape");
+          }
           await db.query(
-            `UPDATE scout_results SET email = $1, email_source = 'scrape', all_emails = $2::jsonb WHERE id = $3`,
+            `UPDATE scout_results SET email = $1, email_source = 'scrape', all_emails = $2::jsonb, shared = true WHERE id = $3`,
             [emails[0], JSON.stringify(emails), resultId]
           );
         }

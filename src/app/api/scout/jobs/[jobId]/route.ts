@@ -69,8 +69,10 @@ export const GET = withSessionHandler(
       email_source: string;
       all_emails: string;
       osm_id: number | null;
+      company_id: number | null;
+      shared: boolean;
     }>(
-      `SELECT id, name, type, email, website, phone, address, lat, lon, town, email_source, all_emails, osm_id
+      `SELECT id, name, type, email, website, phone, address, lat, lon, town, email_source, all_emails, osm_id, company_id, shared
        FROM scout_results
        WHERE job_id = $1
        ORDER BY name ASC`,
@@ -93,6 +95,8 @@ export const GET = withSessionHandler(
         emailSource: r.email_source,
         allEmails: safeJson(r.all_emails),
         osmId: r.osm_id,
+        companyId: r.company_id,
+        shared: r.shared,
       })),
     });
   }

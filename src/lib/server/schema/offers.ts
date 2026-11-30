@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { customType } from "drizzle-orm/pg-core";
-import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { users } from "./identity";
 
 export const userSearchHistory = pgTable(
@@ -190,11 +190,19 @@ export const scoutResults = pgTable(
     emailSource: text("email_source").notNull().default(""),
     allEmails: jsonb("all_emails").notNull().default(sql`'[]'::jsonb`),
     osmId: bigint("osm_id", { mode: "number" }),
+    /** Global company this result points to; null for legacy rows. */
+    companyId: bigint("company_id", { mode: "number" }).references(
+      () => scoutCompanies.id,
+      { onDelete: "set null" }
+    ),
+    /** True when a contact from a previous exploration was reused. */
+    shared: boolean("shared").notNull().default(false),
   },
   (table) => ({
     jobIdIdx: index("scout_results_job_id_idx").on(table.jobId),
     emailIdx: index("scout_results_email_idx").on(table.email),
     osmIdIdx: index("scout_results_osm_id_idx").on(table.osmId),
+    companyIdx: index("scout_results_company_idx").on(table.companyId),
   })
 );
 
@@ -342,5 +350,69 @@ export const offerSearchNeighbors = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.term, table.neighbor] }),
     termIdx: index("offer_search_neighbors_term_idx").on(table.term),
+  })
+);
+/** Global, user-independent company discovered through Scout. */
+export const scoutCompanies = pgTable(
+  "scout_companies",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    osmId: bigint("osm_id", { mode: "number" }).unique(),
+    domain: text("domain"),
+    name: text("name").notNull(),
+    type: text("type").notNull().default("?"),
+    website: text("website"),
+    phone: text("phone"),
+    address: text("address"),
+    lat: text("lat"),
+    lon: text("lon"),
+    town: text("town"),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    domainIdx: index("scout_companies_domain_idx").on(table.domain),
+    townIdx: index("scout_companies_town_idx").on(table.town),
+  })
+);
+
+/** Emails known for a global company, deduplicated per address. */
+export const scoutCompanyContacts = pgTable(
+  "scout_company_contacts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    companyId: bigint("company_id", { mode: "number" })
+      .notNull()
+      .references(() => scoutCompanies.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    source: text("source").notNull().default(""),
+    scrapedAt: timestamp("scraped_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    companyEmailIdx: uniqueIndex("scout_company_contacts_company_email_idx").on(
+      table.companyId,
+      table.email
+    ),
+    emailIdx: index("scout_company_contacts_email_idx").on(table.email),
+  })
+);
+
+/** Companies attached to a mission, so a mission can list its results. */
+export const scoutMissionCompanies = pgTable(
+  "scout_mission_companies",
+  {
+    jobId: bigint("job_id", { mode: "number" })
+      .notNull()
+      .references(() => scoutJobs.id, { onDelete: "cascade" }),
+    companyId: bigint("company_id", { mode: "number" })
+      .notNull()
+      .references(() => scoutCompanies.id, { onDelete: "cascade" }),
+    discoveredAt: timestamp("discovered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.jobId, table.companyId] }),
+    companyIdx: index("scout_mission_companies_company_idx").on(table.companyId),
   })
 );

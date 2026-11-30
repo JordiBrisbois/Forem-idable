@@ -36,12 +36,14 @@
 - progression initialisée depuis `completedSteps`/`totalSteps` ;
 - fermeture propre du stream au changement de mission/suppression.
 
-### Phase 2 — entreprises partagées (à faire)
+### Phase 2 — entreprises partagées (cœur fait)
 
-- tables `companies`, `company_contacts`, `scout_mission_companies` ;
-- déduplication OSM id + domaine ;
-- indicateur « déjà explorée » ;
-- migration depuis `scout_results`/`company_cache`.
+- tables `scout_companies`, `scout_company_contacts`, `scout_mission_companies` ;
+- migration/backfill depuis `company_cache` et `scout_results` ;
+- worker : upsert par OSM id, contacts dédupliqués, lien mission ;
+- badge « Partagé » quand un email vient du cache d''une exploration précédente ;
+- déduplication par domaine best-effort (index non unique pour ne pas bloquer un import).
+Reste : un écran de navigation des entreprises partagées et la couverture géographique.
 
 ### Phase 3 — couverture géographique (à faire)
 

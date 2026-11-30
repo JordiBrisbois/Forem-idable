@@ -176,6 +176,13 @@
       "when": 1796063224152,
       "tag": "0024_pg_trgm_fuzzy",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796068397705,
+      "tag": "0025_scout_shared_companies",
+      "breakpoints": true
     }
   ]
 }
