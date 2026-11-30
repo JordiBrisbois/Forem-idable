@@ -17,6 +17,7 @@ describe("job taxonomy", () => {
 
     expect(expanded.terms).toContain("react");
     expect(expanded.terms).not.toContain("infirmier");
+    expect(expanded.terms).not.toContain("serveur");
     expect(expanded.conceptIds).toEqual([]);
   });
 
@@ -26,6 +27,7 @@ describe("job taxonomy", () => {
     expect(expanded.terms).toContain("programmeur");
     expect(expanded.terms).toContain("frontend");
     expect(expanded.terms).not.toContain("infirmier");
+    expect(expanded.terms).not.toContain("serveur");
     expect(expanded.conceptIds).toContain("developpement");
   });
 
@@ -36,6 +38,7 @@ describe("job taxonomy", () => {
     expect(expanded.terms).toContain("chauffeur");
     expect(expanded.terms).toContain("soudeur");
     expect(expanded.terms).not.toContain("infirmier");
+    expect(expanded.terms).not.toContain("serveur");
   });
 
   it("normalises accents and ignores stop words", () => {
