@@ -73,7 +73,11 @@ export function JobMobileCard({
           {formatPublicationDateCompact(job.publicationDate)}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          {isAuthenticated ? <OfferFeedback offerId={job.id} /> : null}
+          <OfferFeedback
+            offerId={job.id}
+            isAuthenticated={isAuthenticated}
+            onRequireAuth={() => onRequireAuth?.(job)}
+          />
           {onToggleSelection ? (
             <label
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"

@@ -31,6 +31,18 @@ describe("OfferFeedback", () => {
     });
   });
 
+  it("asks a guest to sign in instead of posting", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onRequireAuth = vi.fn();
+
+    render(<OfferFeedback offerId="42" isAuthenticated={false} onRequireAuth={onRequireAuth} />);
+    fireEvent.click(screen.getByRole("button", { name: "Offre pertinente" }));
+
+    expect(onRequireAuth).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("does not mark the vote on a server error", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
 

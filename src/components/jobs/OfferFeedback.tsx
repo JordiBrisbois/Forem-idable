@@ -9,17 +9,29 @@ import { cn } from "@/lib/utils";
 interface OfferFeedbackProps {
   offerId: string;
   className?: string;
+  isAuthenticated?: boolean;
+  onRequireAuth?: () => void;
 }
 
 type Verdict = "relevant" | "irrelevant";
 
 /** Two lightweight relevance votes; the API upserts one verdict per offer. */
-export function OfferFeedback({ offerId, className }: OfferFeedbackProps) {
+export function OfferFeedback({
+  offerId,
+  className,
+  isAuthenticated = true,
+  onRequireAuth,
+}: OfferFeedbackProps) {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const vote = async (next: Verdict) => {
     if (isSaving) return;
+    if (!isAuthenticated) {
+      onRequireAuth?.();
+      if (!onRequireAuth) toast.error("Connectez-vous pour donner votre avis.");
+      return;
+    }
     setIsSaving(true);
     try {
       const response = await fetch("/api/offers/feedback", {
