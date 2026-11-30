@@ -1,0 +1,2 @@
+ALTER TABLE "forem_offers" ADD COLUMN "search_vector" "tsvector" GENERATED ALWAYS AS (to_tsvector('french', "search_text")) STORED;--> statement-breakpoint
+CREATE INDEX "forem_offers_search_vector_idx" ON "forem_offers" USING gin ("search_vector");

@@ -84,14 +84,10 @@ export function datasetRegionLabel(label: string): string {
   return normalized;
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /**
- * Short tokens and tools ("bi", "qa", "c#", ".net") are matched on word
- * boundaries: a plain `%bi%` would also hit "bibliothèque". Longer terms use
- * ILIKE, which keeps the query index-friendly enough for the mirror size.
+ * One lexicon term as a French full-text query. The generated `search_vector`
+ * column and its GIN index keep this indexed; tokenisation also removes the
+ * word-boundary problem of short terms ("bi" no longer matches "bibliothèque").
  */
 function termCondition(term: string): SQL {
   const normalized = normalizeSearchText(term);
@@ -99,11 +95,7 @@ function termCondition(term: string): SQL {
     return sql`false`;
   }
 
-  if (/^[a-z0-9]+$/.test(normalized) && normalized.length <= 3) {
-    return sql`${foremOffers.searchText} ~* ${`\\m${escapeRegex(normalized)}\\M`}`;
-  }
-
-  return ilike(foremOffers.searchText, `%${escapeLikePattern(normalized)}%`);
+  return sql`${foremOffers.searchVector} @@ websearch_to_tsquery('french', ${normalized})`;
 }
 
 /** One token widened to its job family/role lexicon. */

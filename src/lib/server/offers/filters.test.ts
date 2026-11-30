@@ -70,19 +70,20 @@ describe("buildOfferFilters", () => {
 });
 
 describe("compiled SQL", () => {
-  it("uses parameterised ILIKE for keywords", () => {
+  it("uses parameterised full-text search for keywords", () => {
     const query = compile({ ...emptyCriteria, keywords: ["react"] });
 
-    expect(query?.sql).toContain("ilike");
-    expect(query?.params).toContain("%react%");
+    expect(query?.sql).toContain("@@");
+    expect(query?.sql).toContain("websearch_to_tsquery");
+    expect(query?.params.join(" ")).toContain("react");
   });
 
   it("widens a family keyword to its job titles", () => {
     const query = compile({ ...emptyCriteria, keywords: ["informatique"], booleanMode: "OR" });
 
-    expect(query?.sql).toContain("ilike");
-    expect(query?.params).toContain("%developpeur%");
-    expect(query?.params).toContain("%technicien reseau%");
+    expect(query?.sql).toContain("@@");
+    expect(query?.params.join(" ")).toContain("developpeur");
+    expect(query?.params.join(" ")).toContain("technicien reseau");
   });
 
   it("keeps AND semantics across concepts while widening each one", () => {
@@ -93,15 +94,15 @@ describe("compiled SQL", () => {
     });
 
     expect(query?.sql).toContain(" and ");
-    expect(query?.params).toContain("%developpeur%");
-    expect(query?.params).toContain("%namur%");
+    expect(query?.params.join(" ")).toContain("developpeur");
+    expect(query?.params.join(" ")).toContain("namur");
   });
 
-  it("matches short tools on word boundaries", () => {
+  it("matches short tools through full-text tokenisation", () => {
     const query = compile({ ...emptyCriteria, keywords: ["qa"] });
 
-    expect(query?.sql).toContain("~*");
-    expect(query?.params).toContain("\\mqa\\M");
+    expect(query?.sql).toContain("@@");
+    expect(query?.params.join(" ")).toContain("qa");
   });
 
   it("parameterises the contract list with IN", () => {
@@ -135,7 +136,7 @@ describe("compiled SQL", () => {
     const query = compile({ ...emptyCriteria, keywords: ["100%_x'--"] });
 
     expect(query?.sql).not.toContain("100%");
-    expect(query?.params.join(" ")).toContain("100\\%\\_x'--");
+    expect(query?.params.join(" ")).toContain("100%_x'--");
   });
 
   it("qualifies columns with the table name", () => {

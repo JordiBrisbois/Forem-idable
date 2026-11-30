@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { customType } from "drizzle-orm/pg-core";
 import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./identity";
 
@@ -20,6 +21,12 @@ export const userSearchHistory = pgTable(
 );
 
 /** Admin-curated featured searches displayed on the homepage. */
+
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
+});
 
 export const foremOffers = pgTable(
   "forem_offers",
@@ -58,6 +65,10 @@ export const foremOffers = pgTable(
     url: text("url").notNull(),
     /** Lower-cased haystack for keyword search (title, company, metier, places). */
     searchText: text("search_text").notNull().default(""),
+    /** Generated French full-text vector used by keyword search (GIN-indexed). */
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`to_tsvector('french', "search_text")`
+    ),
     /** Full upstream record, so offer details and new fields need no refetch. */
     payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
     /**
@@ -74,6 +85,7 @@ export const foremOffers = pgTable(
     regionIdx: index("forem_offers_region_idx").on(table.region),
     regimeIdx: index("forem_offers_regime_idx").on(table.regime),
     firstSeenIdx: index("forem_offers_first_seen_idx").on(table.firstSeenAt),
+    searchVectorIdx: index("forem_offers_search_vector_idx").using("gin", table.searchVector),
   })
 );
 
