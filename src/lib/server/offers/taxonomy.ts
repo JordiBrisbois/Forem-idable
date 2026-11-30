@@ -56,8 +56,6 @@ export const JOB_FAMILIES: JobConcept[] = [
       "reseau",
       "reseaux",
       "network",
-      "systeme",
-      "systemes",
       "systeme d'information",
       "sysadmin",
       "administrateur systeme",
