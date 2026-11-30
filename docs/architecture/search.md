@@ -83,3 +83,16 @@ La taxonomie est volontairement statique : pas d'appel externe, pas d'embedding,
 résultat déterministe et testable. Le point de vigilance est l'élargissement
 trop large : chaque terme ajouté doit être un intitulé ou un outil, pas un mot
 générique.
+## Résultats mesurés en production (30/11/2026)
+
+| Recherche | Avant | Après |
+|---|---:|---:|
+| `informatique` | 173 | 667 |
+| `developpeur` | 23 | 316 |
+| `data` | 24 | 137 |
+| latence | ~2 000 ms (89 `ILIKE`) | 126–400 ms (GIN) |
+
+Le tri par pertinence est le défaut d'une recherche avec mots-clés ; « Plus
+récentes » reste disponible. Les résultats très proches (technicien réseaux,
+programmeur industriel) peuvent encore apparaître : ils partagent le champ
+lexical, et le classement les place derrière les intitulés IT explicites.
