@@ -27,6 +27,7 @@ describe("proxy session detection", () => {
 
   it("lets public pages through without a cookie", () => {
     expect(proxy(request("/stats")).status).toBe(200);
+    expect(proxy(request("/emplois/informatique")).status).toBe(200);
   });
 
   it("adds a per-request nonce to the CSP", () => {

@@ -18,6 +18,7 @@ const PUBLIC_EXACT = [
 const PUBLIC_PREFIXES = [
   // Public offer pages: shareable, indexable, usable without an account.
   "/offres",
+  "/emplois",
   "/api/health",
   "/api/auth/",
   "/api/setup",
