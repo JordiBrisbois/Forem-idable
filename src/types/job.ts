@@ -13,4 +13,8 @@ export interface Job {
   /** Distance to the searched point, when a "around me" search is active. */
   distanceKm?: number;
   pdfUrl?: string;
+  /** Number of near-identical offers in this group (including this one). */
+  duplicateCount?: number;
+  /** Internal grouping key, used by the duplicates dialog. */
+  duplicateKey?: string;
 }

@@ -76,6 +76,29 @@ export const foremOffers = pgTable(
     roleVector: tsvector("role_vector").generatedAlwaysAs(
       sql`to_tsvector('french', immutable_unaccent(coalesce("title", '') || ' ' || coalesce("metier", '')))`
     ),
+    /**
+     * Agency duplicates share title, place, metier and contract. Short generic
+     * titles ("Chauffeur") fall back to their own id so two different jobs in
+     * the same city are not merged. Used to keep one canonical row in search.
+     */
+    duplicateKey: text("duplicate_key").generatedAlwaysAs(sql`
+      CASE
+        WHEN array_length(
+          regexp_split_to_array(
+            trim(regexp_replace(title, '\\s*\\((H/F/X|h/f/x)\\)\\s*', '', 'g')),
+            '\\s+'
+          ),
+          1
+        ) >= 2
+        THEN md5(
+          lower(trim(regexp_replace(title, '\\s*\\((H/F/X|h/f/x)\\)\\s*', '', 'g')))
+          || '|' || lower(location_label)
+          || '|' || lower(coalesce(metier, ''))
+          || '|' || contract_type
+        )
+        ELSE offer_id
+      END
+    `),
     /** Full upstream record, so offer details and new fields need no refetch. */
     payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
     /**
@@ -94,6 +117,7 @@ export const foremOffers = pgTable(
     firstSeenIdx: index("forem_offers_first_seen_idx").on(table.firstSeenAt),
     searchVectorIdx: index("forem_offers_search_vector_idx").using("gin", table.searchVector),
     roleVectorIdx: index("forem_offers_role_vector_idx").using("gin", table.roleVector),
+    duplicateKeyIdx: index("forem_offers_duplicate_key_idx").on(table.duplicateKey),
   })
 );
 

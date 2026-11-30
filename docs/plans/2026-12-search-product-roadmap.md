@@ -29,7 +29,7 @@ impasse.
 
 Critères : suggestions à distance ≤ 2, boutons lieu/contrat/mots-clés, testé.
 
-### 1c. Regroupement des doublons
+### 1c. Regroupement des doublons (fait)
 
 - clé `duplicate_key` générée (titre normalisé + lieu + contrat) ;
 - une seule annonce canonique par groupe dans les résultats ;

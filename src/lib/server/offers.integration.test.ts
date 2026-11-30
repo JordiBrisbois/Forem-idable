@@ -9,6 +9,7 @@ import {
   deleteOffersSyncedBefore,
   getOfferJob,
   getOfferPayload,
+  getDuplicateOffers,
   getSimilarOffers,
   getSyncState,
   markSyncFailed,
@@ -183,6 +184,27 @@ describeWithDatabase("offers mirror (integration)", () => {
       `SELECT neighbor FROM offer_search_neighbors WHERE term = 'macon' ORDER BY score DESC`
     );
     expect(rows.rows.map((row) => row.neighbor)).toContain("briqueteur");
+  });
+
+  it("keeps one canonical row per duplicate group", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", title: "Développeur React (H/F/X)", metier: "Informatique", localities: ["Namur"] }),
+        offer({ id: "2", title: "Développeur React (H/F/X)", metier: "Informatique", localities: ["Namur"] }),
+        offer({ id: "3", title: "Chauffeur", metier: "Transport", localities: ["Namur"] }),
+      ],
+      syncedAt
+    );
+
+    const result = await searchOffers({ limit: 10, offset: 0 });
+
+    expect(result.total).toBe(2);
+    expect(result.jobs.map((job) => job.id).sort()).toEqual(["2", "3"]);
+    const grouped = result.jobs.find((job) => job.id === "2");
+    expect(grouped?.duplicateCount).toBe(2);
+
+    const duplicates = await getDuplicateOffers(grouped?.duplicateKey ?? "");
+    expect(duplicates.map((job) => job.id).sort()).toEqual(["1", "2"]);
   });
 
   it("combines keyword mode AND and OR", async () => {

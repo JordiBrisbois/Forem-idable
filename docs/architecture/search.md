@@ -119,3 +119,17 @@ connaissent pas encore, un lexique est appris **sur nos propres offres** :
 Limites : un mot absent des titres/métiers (« manuel ») n''a pas de voisins et
 doit passer par un parapluie curated ; le seuil de 3 offres évite les voisins
 issus d''une annonce isolée.
+## Doublons
+
+Les agences republient souvent la même offre. Une colonne générée
+`duplicate_key` regroupe les annonces qui partagent :
+
+- titre nettoyé des mentions `(H/F/X)` ;
+- au moins **deux mots** (un titre générique d''un mot garde son propre id) ;
+- lieu, métier et type de contrat.
+
+La recherche ne renvoie qu''une **annonce canonique** par groupe (publication la
+plus récente, puis id le plus élevé), et le total compte les groupes. Le badge
+« N annonces similaires » ouvre `POST /api/offers/duplicates` pour retrouver les
+sources. Une clé de repli sur l''id évite de fusionner deux « Chauffeur » de deux
+employeurs différents.

@@ -70,3 +70,18 @@ export async function searchOffers(params: JobSearchParams): Promise<OffersSearc
     suggestions: Array.isArray(payload.suggestions) ? payload.suggestions : [],
   };
 }
+/** Offers grouped under one duplicate key (sources of the same job). */
+export async function getDuplicateOffers(key: string): Promise<Job[]> {
+  const response = await fetch("/api/offers/duplicates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  });
+
+  if (!response.ok) {
+    throw new OffersUnavailableError(response.status === 429 ? "rate_limited" : "unavailable");
+  }
+
+  const payload = (await response.json()) as { jobs?: Job[] };
+  return Array.isArray(payload.jobs) ? payload.jobs : [];
+}

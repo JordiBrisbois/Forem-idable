@@ -59,6 +59,19 @@ export async function rebuildOfferSearchNeighbors(): Promise<void> {
   await db.execute(sql`SELECT rebuild_offer_search_neighbors()`);
 }
 
+/**
+ * Keeps one canonical row per duplicate group. Newest publication wins, then
+ * the highest offer id, so pagination and totals stay stable.
+ */
+function canonicalOfferCondition(): SQL {
+  return sql`NOT EXISTS (
+    SELECT 1 FROM forem_offers dup
+    WHERE dup.duplicate_key = ${foremOffers.duplicateKey}
+      AND (COALESCE(dup.publication_date, 'epoch'::timestamptz), dup.offer_id) >
+          (COALESCE(${foremOffers.publicationDate}, 'epoch'::timestamptz), ${foremOffers.offerId})
+  )`;
+}
+
 /** Reads a page of mirrored offers. Never calls the upstream API. */
 export async function searchOffers(criteria: OfferSearchCriteria): Promise<OfferSearchResult> {
   const db = await database();
@@ -66,7 +79,9 @@ export async function searchOffers(criteria: OfferSearchCriteria): Promise<Offer
     ...new Set((criteria.keywords ?? []).flatMap((keyword) => searchTokens(keyword))),
   ];
   const neighborTerms = await loadSearchNeighborTerms(tokens);
-  const where = buildOfferFilters(criteria, neighborTerms);
+  const filters = buildOfferFilters(criteria, neighborTerms);
+  const where = filters ? and(filters, canonicalOfferCondition()) : canonicalOfferCondition();
+
 
   const rows = await db
     .select({
@@ -79,6 +94,7 @@ export async function searchOffers(criteria: OfferSearchCriteria): Promise<Offer
       publicationDate: foremOffers.publicationDate,
       url: foremOffers.url,
       metier: foremOffers.metier,
+      duplicateKey: foremOffers.duplicateKey,
       distanceKm: criteria.near
         ? distanceKmSql(criteria.near.lat, criteria.near.lon)
         : sql<number | null>`NULL`,
@@ -94,13 +110,30 @@ export async function searchOffers(criteria: OfferSearchCriteria): Promise<Offer
     .from(foremOffers)
     .where(where);
 
+  const duplicateKeys = [
+    ...new Set(rows.map((row) => row.duplicateKey).filter((key): key is string => Boolean(key))),
+  ];
+  const duplicateCounts = new Map<string, number>();
+  if (duplicateKeys.length > 0) {
+    const grouped = await db
+      .select({ key: foremOffers.duplicateKey, count: sql<number>`count(*)::int` })
+      .from(foremOffers)
+      .where(inArray(foremOffers.duplicateKey, duplicateKeys))
+      .groupBy(foremOffers.duplicateKey);
+    for (const entry of grouped) {
+      if (entry.key) duplicateCounts.set(entry.key, Number(entry.count));
+    }
+  }
+
   return {
-    jobs: rows.map((row) =>
-      toJob({
+    jobs: rows.map((row) => ({
+      ...toJob({
         ...row,
         distanceKm: row.distanceKm === null ? null : Number(row.distanceKm),
-      })
-    ),
+      }),
+      duplicateKey: row.duplicateKey ?? undefined,
+      duplicateCount: row.duplicateKey ? duplicateCounts.get(row.duplicateKey) ?? 1 : 1,
+    })),
     total: countRow?.total ?? rows.length,
   };
 }
@@ -156,6 +189,29 @@ function orderClauses(criteria: OfferSearchCriteria): SQL[] {
 
   clauses.push(sql`${foremOffers.publicationDate} DESC NULLS LAST`, desc(foremOffers.offerId));
   return clauses;
+}
+
+/** All offers in one duplicate group, for the "similar offers" dialog. */
+export async function getDuplicateOffers(duplicateKey: string): Promise<Job[]> {
+  const db = await database();
+  const rows = await db
+    .select({
+      offerId: foremOffers.offerId,
+      title: foremOffers.title,
+      company: foremOffers.company,
+      contractType: foremOffers.contractType,
+      contractTypeRaw: foremOffers.contractTypeRaw,
+      locationLabel: foremOffers.locationLabel,
+      publicationDate: foremOffers.publicationDate,
+      url: foremOffers.url,
+      metier: foremOffers.metier,
+    })
+    .from(foremOffers)
+    .where(eq(foremOffers.duplicateKey, duplicateKey))
+    .orderBy(desc(foremOffers.publicationDate), desc(foremOffers.offerId))
+    .limit(20);
+
+  return rows.map((row) => toJob({ ...row, distanceKm: null }));
 }
 
 /** Full upstream payload of one offer, for the details view. */

@@ -27,6 +27,7 @@ import { ContractTypeBadge } from "./ContractTypeBadge";
 import { contractBadgeLabel } from "@/features/jobs/utils/contractLabel";
 import { JobActions } from "./JobActions";
 import { JobMobileCard } from "./JobMobileCard";
+import { DuplicateOffersBadge } from "./DuplicateOffersBadge";
 import { JobTablePagination } from "./JobTablePagination";
 import { ShareOfferDialog } from "@/features/jobs/components/ShareOfferDialog";
 import { useSeenOffers } from "@/features/jobs/hooks/useSeenOffers";
@@ -172,6 +173,7 @@ export function JobTable({
                   <CalendarDays className="size-3.5" />
                   {formatPublicationDateCompact(row.original.publicationDate)}
                 </span>
+                <DuplicateOffersBadge job={row.original} onOpenDetails={onOpenDetails} />
               </div>
             </div>
           );
