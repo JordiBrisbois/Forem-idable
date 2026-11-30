@@ -69,3 +69,13 @@ L’écran **Entreprises** (recherche nom/ville, emails, site, missions) est ajo
   et aux résultats liés ;
 - bouton « Chercher les emails » dans les détails d’un résultat sans email.
 Évolution optionnelle : sélection multiple et file de scraping dédiée.
+## Données, providers et fraîcheur
+
+Voir [`docs/architecture/scout-data.md`](../architecture/scout-data.md) :
+
+- Nominatim principal + Photon en secours, cache géocodage 30 jours ;
+- miroirs Overpass configurables ;
+- entreprises globales et contacts partagés ;
+- fraîcheur 30 j (profil) / 90 j (contacts), badge et actualisation OSM ;
+- zones réutilisables 7 jours ;
+- alternatives bulk documentées (Foursquare OS Places, Overture, KBO/BCE).
