@@ -113,6 +113,13 @@
       "when": 1795979148989,
       "tag": "0015_clear_offer_detail_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796033801663,
+      "tag": "0016_session_mfa_method",
+      "breakpoints": true
     }
   ]
 }

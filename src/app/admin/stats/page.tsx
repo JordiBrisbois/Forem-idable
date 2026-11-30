@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { StatsRefreshButton } from "@/features/stats/components/StatsRefreshButton";
 import { getCurrentUserReadOnly } from "@/lib/server/auth";
 import { isAdmin } from "@/lib/authz";
+import { isMfaSatisfied } from "@/lib/auth/permissions";
 import { getAdminQualityStats, getLatestSnapshot } from "@/lib/server/stats/repository";
 import { formatStatNumber, formatStatPercent } from "@/lib/stats/format";
 
@@ -68,7 +69,7 @@ function MetricRow({
 export default async function AdminStatsPage() {
   const user = await getCurrentUserReadOnly();
   if (!user || !isAdmin(user.role)) redirect("/admin");
-  if (!user.twoFactorEnabled && process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1") {
+  if (!isMfaSatisfied(user) && process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1") {
     redirect("/account#securite");
   }
 

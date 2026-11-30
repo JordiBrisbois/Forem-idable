@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuth } from "@/lib/server/auth/betterAuth";
+import { revokeTrustedDevices } from "@/lib/server/auth/trustedDevices";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { withSessionHandler } from "@/lib/server/apiHandler";
@@ -23,6 +24,8 @@ export const PATCH = withSessionHandler(
         headers: await headers(),
         returnHeaders: true,
       })) as { headers?: Headers };
+
+      await revokeTrustedDevices(user.id);
 
       await recordAuthEvent({
         action: "auth_password_changed",

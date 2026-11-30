@@ -70,12 +70,20 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
     setConfirmPassword("");
   };
 
-  const finish = async (options: { requiresTwoFactorSetup?: boolean } = {}) => {
+  const finish = async () => {
+    const me = (await fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => response.json())
+      .catch(() => null)) as {
+      user?: { role?: string; mfaMethod?: string };
+    } | null;
+
     await refresh();
     onDone?.();
 
-    if (options.requiresTwoFactorSetup) {
-      toast.warning("Activez la double authentification, obligatoire pour votre rôle.");
+    const isStaff = Boolean(me?.user?.role && me.user.role !== "user");
+    const method = me?.user?.mfaMethod;
+    if (isStaff && (!method || method === "password")) {
+      toast.warning("Ajoutez une passkey ou activez la double authentification.");
       router.push("/account#securite");
       return;
     }
@@ -108,7 +116,6 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
         error?: string;
         twoFactorRedirect?: boolean;
         twoFactorMethods?: string[];
-        requiresTwoFactorSetup?: boolean;
         user?: { twoFactorEnabled?: boolean };
       };
 
@@ -122,7 +129,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
         return;
       }
 
-      await finish({ requiresTwoFactorSetup: data.requiresTwoFactorSetup });
+      await finish();
     } catch {
       setError("Connexion impossible. Réessayez.");
     } finally {
@@ -143,14 +150,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
         return;
       }
 
-      const me = (await fetch("/api/auth/me", { cache: "no-store" }).then((response) =>
-        response.json()
-      )) as { user?: { role?: string; twoFactorEnabled?: boolean } };
-
-      await finish({
-        requiresTwoFactorSetup:
-          Boolean(me.user?.role && me.user.role !== "user") && !me.user?.twoFactorEnabled,
-      });
+      await finish();
     } catch {
       setError("Connexion par clé d'accès impossible.");
     } finally {

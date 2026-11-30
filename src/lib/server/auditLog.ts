@@ -43,7 +43,10 @@ export type AuditAction =
   | "auth_password_changed"
   | "auth_session_revoked"
   | "auth_sessions_revoked"
-  | "auth_setup_completed";
+  | "auth_setup_completed"
+  | "auth_mfa_satisfied_by_passkey"
+  | "auth_trusted_device_used"
+  | "auth_trusted_device_revoked";
 
 export type AdminAuditLogSummary = {
   id: number;

@@ -123,8 +123,8 @@ export function PasskeysSection() {
             </CardTitle>
             <CardDescription>
               Connectez-vous sans mot de passe avec Touch ID, Windows Hello ou une clé de
-              sécurité. Une clé d&apos;accès peut remplacer le mot de passe, pas la double
-              authentification obligatoire des rôles coach et admin.
+              sécurité. Une clé d&apos;accès vérifiée satisfait aussi la double authentification
+              obligatoire des rôles coach et admin ; la 2FA reste la méthode de secours.
             </CardDescription>
           </div>
           <Badge variant="outline">{passkeys.length}</Badge>

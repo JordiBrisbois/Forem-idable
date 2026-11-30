@@ -12,12 +12,14 @@ export function TwoFactorRequiredCard() {
       <CardContent className="flex flex-col gap-3 p-8">
         <p className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
           <ShieldAlert className="size-4" aria-hidden />
-          Double authentification requise
+          Authentification à deux facteurs requise
         </p>
-        <h1 className="text-2xl font-black tracking-tight">Activez la 2FA pour continuer</h1>
+        <h1 className="text-2xl font-black tracking-tight">
+          Ajoutez une passkey ou activez la 2FA
+        </h1>
         <p className="text-muted-foreground">
-          Les espaces coach et administration demandent un second facteur. Activez-le depuis
-          vos réglages de sécurité, puis revenez ici.
+          Les espaces coach et administration demandent un second facteur. Reconnectez-vous
+          avec votre clé d&apos;accès, ou activez la 2FA depuis vos réglages de sécurité.
         </p>
         <Button asChild className="w-fit">
           <Link href="/account#securite">Ouvrir mes réglages de sécurité</Link>

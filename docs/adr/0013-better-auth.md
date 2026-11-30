@@ -20,11 +20,12 @@ plus cher que d'adopter une bibliothèque auditée.
 - L'autorisation reste **dans l'application** : rôles `user/coach/admin`,
   matrice de permissions typée, gardes de routes. Better Auth authentifie, il ne
   décide pas qui peut administrer.
-- **2FA obligatoire pour coach et admin**, optionnelle pour les utilisateurs :
+- **MFA obligatoire pour coach et admin**, optionnelle pour les utilisateurs :
   TOTP, code par email (repli), codes de secours, appareils de confiance.
-- **Passkeys** (WebAuthn) disponibles pour tous : connexion sans mot de passe
-  depuis l'écran de connexion, gestion dans les réglages du compte. Une passkey
-  ne remplace pas la 2FA obligatoire des rôles élevés.
+- **Passkeys** (WebAuthn) disponibles pour tous. Une passkey vérifiée par
+  l'authentificateur (biométrie/PIN) satisfait la MFA des rôles élevés ; la 2FA
+  reste la méthode de secours. Le mode utilisé est enregistré par session, donc
+  un mot de passe seul ne contourne jamais la règle.
 - Les événements d'authentification sont écrits dans `audit_logs` et dans les
   logs structurés, sans jamais contenir de secret.
 

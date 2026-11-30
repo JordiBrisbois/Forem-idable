@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { ensureDatabase, orm } from "@/lib/server/db";
-import { authSessions, authTwoFactor, users } from "@/lib/server/schema";
+import { authSessions, authTwoFactor, authVerifications, users } from "@/lib/server/schema";
 
 /**
  * Break-glass recovery: an administrator clears a staff member's second factor
@@ -32,6 +32,7 @@ export const POST = withSessionHandler(
         .set({ twoFactorEnabled: false, updatedAt: new Date() })
         .where(eq(users.id, targetId));
       await tx.delete(authSessions).where(eq(authSessions.userId, targetId));
+      await tx.delete(authVerifications).where(eq(authVerifications.value, String(targetId)));
     });
 
     await recordAuthEvent({

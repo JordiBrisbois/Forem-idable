@@ -55,9 +55,23 @@ export function requiresTwoFactor(role: UserRole): boolean {
   return role === "admin" || role === "coach";
 }
 
-export function isTwoFactorSatisfied(user: {
+/**
+ * Whether the *session* proved a second factor.
+ *
+ * A registered passkey is not enough: a password-only login on an account that
+ * happens to own a passkey must still be challenged. `mfaMethod` is recorded by
+ * the session hook (passkey, totp, otp, backup, trusted).
+ */
+export function isMfaSatisfied(user: { role: UserRole; mfaMethod?: string }): boolean {
+  if (!requiresTwoFactor(user.role)) return true;
+  return Boolean(user.mfaMethod && user.mfaMethod !== "password");
+}
+
+/** Whether the account has at least one factor configured (for setup UI). */
+export function hasMfaFactor(user: {
   role: UserRole;
   twoFactorEnabled?: boolean;
+  hasPasskey?: boolean;
 }): boolean {
-  return !requiresTwoFactor(user.role) || Boolean(user.twoFactorEnabled);
+  return !requiresTwoFactor(user.role) || Boolean(user.twoFactorEnabled || user.hasPasskey);
 }

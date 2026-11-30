@@ -3,6 +3,7 @@
 import { canCoach, isAdmin } from "@/lib/authz";
 
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
+import { isMfaSatisfied } from "@/lib/auth/permissions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CoachDialogs } from "@/features/coach/components/CoachDialogs";
@@ -100,7 +101,7 @@ export default function CoachPage() {
 
   if (
     page.user &&
-    !page.user.twoFactorEnabled &&
+    !isMfaSatisfied(page.user) &&
     page.user.role !== "user" &&
     process.env.NEXT_PUBLIC_AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
   ) {

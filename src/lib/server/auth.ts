@@ -4,7 +4,13 @@ import { headers } from "next/headers";
 import { hashPassword as hashBetterAuthPassword } from "better-auth/crypto";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { logServerEvent } from "@/lib/server/observability";
-import { authAccounts, authSessions, users } from "@/lib/server/schema";
+import {
+  authAccounts,
+  authPasskeys,
+  authSessions,
+  authVerifications,
+  users,
+} from "@/lib/server/schema";
 import type { AuthUser, UserRole } from "@/types/auth";
 import type { SearchGoal } from "@/types/preferences";
 import { getAuth } from "./auth/betterAuth";
@@ -33,13 +39,24 @@ export async function getCurrentUser(options: { touch?: boolean } = {}): Promise
       lastSeenAt?: Date | string | null;
     };
 
+    const userId = Number(user.id);
+    const [passkeyCount] = orm
+      ? await orm
+          .select({ count: sql<string>`COUNT(*)::text` })
+          .from(authPasskeys)
+          .where(eq(authPasskeys.userId, userId))
+      : [{ count: "0" }];
+
     const mapped: AuthUser = {
-      id: Number(user.id),
+      id: userId,
       email: user.email,
       firstName: user.firstName ?? "",
       lastName: user.lastName ?? "",
       role: (user.role as UserRole) ?? "user",
       twoFactorEnabled: Boolean(user.twoFactorEnabled),
+      hasPasskey: Number(passkeyCount?.count ?? "0") > 0,
+      mfaMethod:
+        (session.session as { mfaMethod?: string } | undefined)?.mfaMethod ?? "password",
     };
 
     if (touch && orm) {
@@ -203,8 +220,13 @@ export async function setUserPassword(userId: number, password: string): Promise
     }
 
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
+    // Trusted-device records live in the verification table with the user id as
+    // value; a password change must invalidate them too.
+    await tx.delete(authVerifications).where(eq(authVerifications.value, String(userId)));
   });
 }
+
+
 
 export async function updateUserProfile(userId: number, firstName: string, lastName: string) {
   await ensureDatabase();

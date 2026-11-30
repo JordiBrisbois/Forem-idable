@@ -54,7 +54,7 @@ export function AuthSettingsPanel() {
               {user.role}
             </Badge>
             <Badge variant={user.twoFactorEnabled ? "default" : "outline"} className="w-fit">
-              {user.twoFactorEnabled ? "2FA activée" : "2FA désactivée"}
+              {user.twoFactorEnabled || user.hasPasskey ? "MFA active" : "MFA à configurer"}
             </Badge>
           </div>
           <div className="flex flex-wrap gap-2">

@@ -8,4 +8,8 @@ export interface AuthUser {
   role: UserRole;
   /** Better Auth flag; mandatory for coach/admin, optional for users. */
   twoFactorEnabled?: boolean;
+  /** At least one passkey is registered for this account. */
+  hasPasskey?: boolean;
+  /** How the current session authenticated: password, passkey, totp, otp, backup, trusted. */
+  mfaMethod?: string;
 }

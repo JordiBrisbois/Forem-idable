@@ -43,6 +43,7 @@ export function TwoFactorSection() {
 
   const isStaff = user.role === "admin" || user.role === "coach";
   const enabled = Boolean(user.twoFactorEnabled);
+  const hasPasskey = Boolean(user.hasPasskey);
 
   const startEnrollment = async () => {
     if (!password) {
@@ -98,6 +99,26 @@ export function TwoFactorSection() {
     }
   };
 
+  const forgetDevices = async () => {
+    setIsBusy(true);
+    try {
+      const response = await fetch("/api/account/trusted-devices/revoke", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!response.ok) {
+        toast.error("Révocation impossible.");
+        return;
+      }
+      toast.success("Appareils de confiance oubliés.");
+    } catch {
+      toast.error("Révocation impossible.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const disable = async () => {
     setIsBusy(true);
     try {
@@ -133,14 +154,14 @@ export function TwoFactorSection() {
               Double authentification
             </CardTitle>
             <CardDescription>
-              Un code supplémentaire à la connexion, en plus du mot de passe.
+              Un code supplémentaire à la connexion, ou une passkey enregistrée.
               {isStaff
-                ? " Obligatoire pour les comptes coach et administrateur."
+                ? " Une passkey ou la 2FA est obligatoire pour les comptes coach et administrateur."
                 : " Fortement recommandée, facultative pour votre compte."}
             </CardDescription>
           </div>
-          <Badge variant={enabled ? "default" : "outline"}>
-            {enabled ? "Activée" : "Désactivée"}
+          <Badge variant={enabled || hasPasskey ? "default" : "outline"}>
+            {enabled ? "TOTP activée" : hasPasskey ? "Passkey active" : "Non configurée"}
           </Badge>
         </div>
       </CardHeader>
@@ -152,6 +173,17 @@ export function TwoFactorSection() {
               <CheckCircle2 className="size-4" aria-hidden />
               Votre compte demande un code à chaque connexion.
             </p>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-fit px-0"
+              onClick={() => void forgetDevices()}
+              disabled={isBusy}
+            >
+              Oublier les appareils de confiance
+            </Button>
 
             {isStaff ? (
               <p className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -281,11 +313,19 @@ export function TwoFactorSection() {
           </div>
         )}
 
-        {isStaff && !enabled ? (
+        {isStaff && hasPasskey && !enabled ? (
+          <p className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
+            Votre passkey satisfait la double authentification. Activez aussi la 2FA si
+            vous voulez une méthode de secours sans appareil.
+          </p>
+        ) : null}
+
+        {isStaff && !enabled && !hasPasskey ? (
           <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-300">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Tant que la 2FA n&apos;est pas activée, les pages et API coach/administration
-            refusent l&apos;accès.
+            Ajoutez une passkey (section Clés d&apos;accès) ou activez la 2FA ci-dessus.
+            Sans l&apos;un des deux, les pages et API coach/administration refusent
+            l&apos;accès.
           </p>
         ) : null}
       </CardContent>

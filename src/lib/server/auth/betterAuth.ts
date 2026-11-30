@@ -16,6 +16,7 @@ import {
 } from "@/lib/server/schema";
 import { verifyPasswordCompat } from "./password";
 import { recordAuthEvent } from "./audit";
+import { revokeTrustedDevices } from "./trustedDevices";
 
 const TWO_FACTOR_ISSUER = runtimeConfig.app.name;
 
@@ -115,6 +116,62 @@ function createAuth() {
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
+      additionalFields: {
+        mfaMethod: {
+          type: "string",
+          required: false,
+          defaultValue: "password",
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session, context) => {
+            const endpoint = context as
+              | { path?: string; headers?: Headers; request?: Request }
+              | null;
+            const path = endpoint?.path ?? "";
+            const cookieHeader =
+              endpoint?.headers?.get("cookie") ??
+              endpoint?.request?.headers.get("cookie") ??
+              "";
+
+            const mfaMethod = path.includes("passkey/verify-authentication")
+              ? "passkey"
+              : path.includes("two-factor/verify-totp")
+                ? "totp"
+                : path.includes("two-factor/verify-otp")
+                  ? "otp"
+                  : path.includes("two-factor/verify-backup-code")
+                    ? "backup"
+                    : cookieHeader.includes("trust_device")
+                      ? "trusted"
+                      : "password";
+
+            return { data: { ...session, mfaMethod } };
+          },
+          after: async (session) => {
+            const method = (session as { mfaMethod?: string }).mfaMethod;
+            const userId = Number(session.userId);
+
+            if (method === "passkey") {
+              await recordAuthEvent({
+                action: "auth_mfa_satisfied_by_passkey",
+                actorUserId: userId,
+                targetUserId: userId,
+              });
+            } else if (method === "trusted") {
+              await recordAuthEvent({
+                action: "auth_trusted_device_used",
+                actorUserId: userId,
+                targetUserId: userId,
+              });
+            }
+          },
+        },
+      },
     },
     rateLimit: {
       enabled: true,
@@ -130,6 +187,10 @@ function createAuth() {
         const session = await getSessionFromCtx(ctx);
         const userId = session?.user?.id ? Number(session.user.id) : null;
         if (!userId) return;
+
+        // A new or removed TOTP secret must invalidate old trusted devices,
+        // otherwise a previously remembered browser could skip the new factor.
+        await revokeTrustedDevices(userId);
 
         await recordAuthEvent({
           action:
@@ -161,9 +222,25 @@ function createAuth() {
         rpID: new URL(baseUrl()).hostname,
         rpName: runtimeConfig.app.name,
         origin: baseUrl(),
+        authenticatorSelection: { userVerification: "required" },
+        authentication: {
+          afterVerification: async ({ verification }) => {
+            // A passkey only satisfies MFA when the authenticator verified the
+            // user (biometrics or PIN), not with a mere possession check.
+            if (!verification.authenticationInfo.userVerified) {
+              throw new APIError("FORBIDDEN", {
+                message:
+                  "Cette clé d'accès n'a pas vérifié l'utilisateur ; utilisez la 2FA.",
+              });
+            }
+          },
+        },
       }),
       twoFactor({
         issuer: TWO_FACTOR_ISSUER,
+        // Staff keep a device trusted for two weeks at most; the checkbox stays
+        // opt-in on the verification screen.
+        trustDeviceMaxAge: 60 * 60 * 24 * 14,
         otpOptions: {
           // Email codes are the fallback when a user cannot use an
           // authenticator app. TOTP remains the default method.

@@ -102,8 +102,6 @@ export async function POST(request: NextRequest) {
           twoFactorEnabled: Boolean(rawUser.twoFactorEnabled),
         };
 
-        const requiresTwoFactorSetup =
-          (user.role === "admin" || user.role === "coach") && !user.twoFactorEnabled;
 
         await recordAuthEvent({
           action: "auth_login_succeeded",
@@ -116,7 +114,6 @@ export async function POST(request: NextRequest) {
           user,
           twoFactorRedirect: Boolean(result.response?.twoFactorRedirect),
           twoFactorMethods: result.response?.twoFactorMethods ?? [],
-          requiresTwoFactorSetup,
         });
 
         return withAuthCookies(response, result.headers);

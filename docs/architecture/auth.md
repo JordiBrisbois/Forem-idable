@@ -73,6 +73,23 @@ changer de domaine invalide les clés existantes. Une passkey est proposée aux
 utilisateurs comme aux rôles élevés, mais elle ne dispense pas coach/admin de la
 2FA obligatoire : les gardes vérifient toujours `two_factor_enabled`.
 
+## Politique MFA et appareils de confiance
+
+La règle est « MFA obligatoire », pas « TOTP obligatoire ». Le mode
+d'authentification est enregistré **par session** dans `auth_sessions.mfa_method` :
+`password`, `passkey`, `totp`, `otp`, `backup` ou `trusted`. Une session staff
+doit avoir une méthode autre que `password`.
+
+- Une **passkey** n'est acceptée que si l'authentificateur a vérifié
+  l'utilisateur (`userVerification: required`) ; le plugin refuse sinon.
+- Avoir une passkey enregistrée ne suffit pas : c'est l'usage de la passkey
+  pendant la connexion qui satisfait la MFA. Un mot de passe seul reste bloqué.
+- La **2FA** (TOTP ou code email) reste la méthode de secours et suffit seule.
+- « Se souvenir de cet appareil » coche un cookie signé, valable **14 jours**.
+  Il est opt-in, à éviter sur un poste partagé, et révoqué par le bouton
+  « Oublier les appareils de confiance », un changement de mot de passe, une
+  réinitialisation 2FA ou une désactivation/activation de la 2FA.
+
 ## Journalisation
 
 Actions dans `audit_logs` : `auth_login_succeeded`, `auth_login_failed`,

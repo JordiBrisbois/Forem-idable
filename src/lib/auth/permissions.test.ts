@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, isTwoFactorSatisfied, permissionsFor, requiresTwoFactor } from "./permissions";
+import { can, hasMfaFactor, isMfaSatisfied, permissionsFor, requiresTwoFactor } from "./permissions";
 
 describe("permissions", () => {
   it("gives users only personal resources", () => {
@@ -29,8 +29,13 @@ describe("permissions", () => {
     expect(requiresTwoFactor("coach")).toBe(true);
     expect(requiresTwoFactor("user")).toBe(false);
 
-    expect(isTwoFactorSatisfied({ role: "admin", twoFactorEnabled: false })).toBe(false);
-    expect(isTwoFactorSatisfied({ role: "admin", twoFactorEnabled: true })).toBe(true);
-    expect(isTwoFactorSatisfied({ role: "user" })).toBe(true);
+    expect(isMfaSatisfied({ role: "admin", mfaMethod: "password" })).toBe(false);
+    expect(isMfaSatisfied({ role: "admin", mfaMethod: "passkey" })).toBe(true);
+    expect(isMfaSatisfied({ role: "admin", mfaMethod: "totp" })).toBe(true);
+    expect(isMfaSatisfied({ role: "admin", mfaMethod: "trusted" })).toBe(true);
+    expect(isMfaSatisfied({ role: "user" })).toBe(true);
+
+    expect(hasMfaFactor({ role: "admin", twoFactorEnabled: false, hasPasskey: false })).toBe(false);
+    expect(hasMfaFactor({ role: "admin", twoFactorEnabled: false, hasPasskey: true })).toBe(true);
   });
 });

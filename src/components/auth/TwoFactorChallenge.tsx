@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -36,6 +37,7 @@ export function TwoFactorChallenge({
   const [code, setCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasSentEmail, setHasSentEmail] = useState(false);
+  const [trustDevice, setTrustDevice] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
 
   const sendEmailCode = async () => {
@@ -69,7 +71,7 @@ export function TwoFactorChallenge({
       const response = await fetch(ENDPOINTS[method], {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: cleaned }),
+        body: JSON.stringify({ code: cleaned, trustDevice }),
       });
 
       if (!response.ok) {
@@ -124,6 +126,17 @@ export function TwoFactorChallenge({
           />
         </div>
       ) : null}
+
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="trust-device"
+          checked={trustDevice}
+          onCheckedChange={(value) => setTrustDevice(value === true)}
+        />
+        <Label htmlFor="trust-device" className="text-xs font-normal leading-5 text-muted-foreground">
+          Se souvenir de cet appareil pendant 14 jours. À éviter sur un ordinateur partagé.
+        </Label>
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {!showBackup ? (

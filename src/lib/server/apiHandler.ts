@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { getCurrentUser } from "@/lib/server/auth";
 import { requireAdminAccess, requireCoachAccess } from "@/lib/server/coach";
 import { type CoachCapableUser } from "@/lib/server/coachGroups";
-import { can, isTwoFactorSatisfied, type Permission } from "@/lib/auth/permissions";
+import { can, isMfaSatisfied, type Permission } from "@/lib/auth/permissions";
 import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -78,7 +78,7 @@ export function withSessionHandler<
 
         if (
           options.access !== "user" &&
-          !isTwoFactorSatisfied(user) &&
+          !isMfaSatisfied(user) &&
           process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
         ) {
           return NextResponse.json(
