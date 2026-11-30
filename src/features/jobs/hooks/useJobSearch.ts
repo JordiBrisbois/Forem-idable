@@ -43,6 +43,7 @@ export function useJobSearch() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [total, setTotal] = useState(0);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [isFuzzy, setIsFuzzy] = useState(false);
   const [view, setView] = useState<SearchView>(DEFAULT_SEARCH_VIEW);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -79,6 +80,7 @@ export function useJobSearch() {
       setJobs(response.jobs);
       setTotal(response.total);
       setSuggestions(response.suggestions ?? []);
+      setIsFuzzy(response.fuzzy === true);
       setView(nextView);
       return response.jobs;
     } catch (error) {
@@ -93,6 +95,7 @@ export function useJobSearch() {
       setJobs([]);
       setTotal(0);
       setSuggestions([]);
+      setIsFuzzy(false);
       return [];
     } finally {
       setIsSearching(false);
@@ -176,6 +179,7 @@ export function useJobSearch() {
     jobs,
     total,
     suggestions,
+    isFuzzy,
     page: view.page,
     pageSize: view.pageSize,
     sort: view.sort,

@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await searchOffers({
+    const criteria = {
       keywords: parsed.data.keywords,
       booleanMode: parsed.data.booleanMode,
       contractTypes: parsed.data.contractTypes,
@@ -93,7 +93,20 @@ export async function POST(request: Request) {
       goal: parsed.data.goal,
       limit: parsed.data.limit ?? MAX_RESULTS_PER_PAGE,
       offset: parsed.data.offset ?? 0,
-    });
+    };
+
+    let result = await searchOffers(criteria);
+    let fuzzyApplied = false;
+
+    // Only when the exact/expanded search found nothing: a typo should still
+    // produce nearby offers, without polluting normal results with trigrams.
+    if (result.total === 0 && (parsed.data.keywords?.length ?? 0) > 0) {
+      const fuzzy = await searchOffers({ ...criteria, fuzzy: true });
+      if (fuzzy.total > 0) {
+        result = fuzzy;
+        fuzzyApplied = true;
+      }
+    }
 
     // An empty mirror means the first sync has not landed yet: say so, instead
     // of pretending the search legitimately returned nothing.
@@ -108,7 +121,7 @@ export async function POST(request: Request) {
       result.total === 0 ? suggestKeywords(parsed.data.keywords ?? []) : [];
 
     return NextResponse.json(
-      { ...result, suggestions },
+      { ...result, suggestions, fuzzy: fuzzyApplied },
       { headers: { "x-offers-source": "mirror" } }
     );
   } catch {

@@ -30,7 +30,7 @@ const SECONDARY_PAGE_SIZE = 20;
  * so the pager stays coherent.
  */
 export const jobService = {
-    searchJobs: async (params: JobSearchParams): Promise<{ jobs: Job[]; total: number; suggestions?: string[] }> => {
+    searchJobs: async (params: JobSearchParams): Promise<{ jobs: Job[]; total: number; suggestions?: string[]; fuzzy?: boolean }> => {
         if (providers.length === 0) {
             return { jobs: [], total: 0 };
         }
@@ -64,6 +64,7 @@ export const jobService = {
             jobs: filtered,
             total: primary.total,
             suggestions: primary.suggestions,
+            fuzzy: primary.fuzzy,
         };
     }
 };

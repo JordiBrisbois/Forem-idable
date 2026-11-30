@@ -34,6 +34,7 @@ interface HomeSearchResultsSectionProps {
   canCopySearchLink: boolean;
   hasKeywords: boolean;
   suggestions: string[];
+  isFuzzy: boolean;
   onAddRelatedKeyword: (keyword: string) => void;
   onRelaxSearch: (patch: Partial<SearchQuery>) => void;
   isApplied: (jobId: string) => boolean;
@@ -73,6 +74,7 @@ export function HomeSearchResultsSection({
   canCopySearchLink,
   hasKeywords,
   suggestions,
+  isFuzzy,
   onAddRelatedKeyword,
   onRelaxSearch,
   isApplied,
@@ -145,6 +147,11 @@ export function HomeSearchResultsSection({
             onNearChange={onNearChange}
             locations={query?.locations}
           />
+          {isFuzzy ? (
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+              Aucun résultat exact : voici des offres proches de votre saisie.
+            </p>
+          ) : null}
           <RelatedSearches
             keywords={query?.keywords ?? []}
             disabled={isSearching}

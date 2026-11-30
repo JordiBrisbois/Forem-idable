@@ -169,6 +169,13 @@
       "when": 1796058651379,
       "tag": "0023_offer_data_filters",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796063224152,
+      "tag": "0024_pg_trgm_fuzzy",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ export interface ProviderSearchResult {
   jobs: Job[];
   total: number;
   suggestions?: string[];
+  fuzzy?: boolean;
 }
 
 export interface JobProvider {

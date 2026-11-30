@@ -16,6 +16,8 @@ export interface OffersSearchResult {
   total: number;
   /** Lexicon matches shown when the query returned nothing. */
   suggestions?: string[];
+  /** True when the results come from the trigram fallback. */
+  fuzzy?: boolean;
 }
 
 /**
@@ -71,6 +73,7 @@ export async function searchOffers(params: JobSearchParams): Promise<OffersSearc
     jobs: Array.isArray(payload.jobs) ? payload.jobs : [],
     total: typeof payload.total === "number" ? payload.total : 0,
     suggestions: Array.isArray(payload.suggestions) ? payload.suggestions : [],
+    fuzzy: payload.fuzzy === true,
   };
 }
 /** Offers grouped under one duplicate key (sources of the same job). */

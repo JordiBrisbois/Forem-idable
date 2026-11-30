@@ -176,3 +176,20 @@ existantes depuis le payload ; le sync suivant les met à jour normalement.
 
 Le salaire n''est pas exposé : la source ne fournit pas de montant fiable, et un
 filtre inventé serait pire qu''aucun filtre.
+## Fallback flou (`pg_trgm`)
+
+Une faute de frappe ne doit pas produire une page vide. Quand la recherche
+exacte/élargie renvoie **zéro** résultat et qu''il y a des mots-clés :
+
+1. une seconde requête utilise l''opérateur trigram `%` sur `title` et `metier` ;
+2. les index GIN `gin_trgm_ops` et l''extension `pg_trgm` sont créés par la
+   migration `0024` ;
+3. si des résultats existent, l''API les renvoie avec `fuzzy: true` et l''UI
+   affiche « Aucun résultat exact : voici des offres proches » ;
+4. sinon seulement, les suggestions orthographiques de la taxonomie sont
+   affichées.
+
+Le fallback n''est **pas** appliqué aux recherches normales : il ne peut donc
+pas diluer les résultats exacts. Le seuil est celui de `pg_trgm`
+(`pg_trgm.similarity_threshold`, 0,3 par défaut) ; les mots de moins de trois
+caractères sont ignorés.

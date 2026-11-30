@@ -31,9 +31,30 @@ describe("POST /api/offers/search", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("x-offers-source")).toBe("mirror");
-    await expect(response.json()).resolves.toEqual({ jobs: [{ id: "1" }], total: 1, suggestions: [] });
+    await expect(response.json()).resolves.toEqual({
+      jobs: [{ id: "1" }],
+      total: 1,
+      suggestions: [],
+      fuzzy: false,
+    });
     expect(searchOffers).toHaveBeenCalledWith(
       expect.objectContaining({ keywords: ["react"], limit: 20, offset: 0 })
+    );
+  });
+
+  it("falls back to fuzzy results only when the exact search is empty", async () => {
+    searchOffers
+      .mockResolvedValueOnce({ jobs: [], total: 0 })
+      .mockResolvedValueOnce({ jobs: [{ id: "fuzzy" }], total: 1 });
+
+    const response = await post({ keywords: ["devloppeur"] });
+    const body = (await response.json()) as { fuzzy: boolean; jobs: Array<{ id: string }> };
+
+    expect(body.fuzzy).toBe(true);
+    expect(body.jobs.map((job) => job.id)).toEqual(["fuzzy"]);
+    expect(searchOffers).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ fuzzy: true })
     );
   });
 

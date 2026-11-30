@@ -163,6 +163,7 @@ function DashboardPageContent() {
             canCopySearchLink={Boolean(page.lastSearchQuery)}
             hasKeywords={(page.lastSearchQuery?.keywords.length ?? 0) > 0}
             suggestions={page.suggestions}
+            isFuzzy={page.isFuzzy}
             onAddRelatedKeyword={(keyword) => void page.addRelatedKeyword(keyword)}
             onRelaxSearch={(patch) => void page.relaxSearch(patch)}
             isApplied={page.isApplied}

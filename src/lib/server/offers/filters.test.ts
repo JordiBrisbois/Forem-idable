@@ -115,6 +115,13 @@ describe("compiled SQL", () => {
     expect(query?.params.join(" ")).toContain("qa");
   });
 
+  it("builds a trigram fallback clause", () => {
+    const query = compile({ ...emptyCriteria, keywords: ["devloppeur"], fuzzy: true });
+
+    expect(query?.sql).toContain("%");
+    expect(query?.params.join(" ")).toContain("devloppeur");
+  });
+
   it("filters on experience, education and remote", () => {
     const query = compile({
       ...emptyCriteria,

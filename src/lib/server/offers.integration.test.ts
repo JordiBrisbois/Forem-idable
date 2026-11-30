@@ -228,6 +228,21 @@ describeWithDatabase("offers mirror (integration)", () => {
     expect(rows.rows).toEqual([{ verdict: "irrelevant", count: "1" }]);
   });
 
+  it("falls back to trigram matching for a typo", async () => {
+    await upsertOffers([offer({ id: "1", title: "Développeur React" })], syncedAt);
+
+    const exact = await searchOffers({ keywords: ["devloppeur"], limit: 10, offset: 0 });
+    expect(exact.total).toBe(0);
+
+    const fuzzy = await searchOffers({
+      keywords: ["devloppeur"],
+      fuzzy: true,
+      limit: 10,
+      offset: 0,
+    });
+    expect(fuzzy.jobs.map((job) => job.id)).toEqual(["1"]);
+  });
+
   it("filters on remote, experience and education", async () => {
     const remote = normalizeOffer({
       numerooffreforem: "1",

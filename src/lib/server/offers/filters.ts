@@ -31,6 +31,8 @@ export interface OfferSearchCriteria {
   education?: string[];
   /** Heuristic remote/hybrid flag. */
   remote?: boolean;
+  /** Typo-tolerant fallback when the exact search returned nothing. */
+  fuzzy?: boolean;
   sort?: "date" | "relevance";
   /** Only offers ingested after this instant (used by the alert digest). */
   firstSeenAfter?: Date;
@@ -133,11 +135,31 @@ function tokenCondition(token: string, neighborTerms: NeighborTerms): SQL | unde
   return or(exactTermCondition(token), expandedTermsCondition(widened)) as SQL;
 }
 
+/** Trigram fallback: "devloppeur" still finds "Développeur". */
+function fuzzyKeywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefined {
+  const phraseConditions = keywords
+    .map((keyword) => {
+      const tokens = searchTokens(keyword).filter((token) => token.length >= 3);
+      if (tokens.length === 0) return undefined;
+      const conditions = tokens.map(
+        (token) =>
+          sql`(${foremOffers.title} % ${token} OR ${foremOffers.metier} % ${token})` as SQL
+      );
+      return and(...conditions) as SQL;
+    })
+    .filter((condition): condition is SQL => condition !== undefined);
+
+  if (phraseConditions.length === 0) return undefined;
+  return (mode === "AND" ? and(...phraseConditions) : or(...phraseConditions)) as SQL;
+}
+
 function keywordCondition(
   keywords: string[],
   mode: "AND" | "OR",
-  neighborTerms: NeighborTerms
+  neighborTerms: NeighborTerms,
+  fuzzy: boolean
 ): SQL | undefined {
+  if (fuzzy) return fuzzyKeywordCondition(keywords, mode);
   // A typed phrase ("développeur react") is split into tokens that must all
   // match, the way the ODS `search()` it replaces behaved. Each token is widened
   // to its lexicon, so "informatique" also finds "Technicien réseau".
@@ -233,7 +255,8 @@ export function buildOfferFilters(
   const keywords = keywordCondition(
     criteria.keywords ?? [],
     criteria.booleanMode ?? "OR",
-    neighborTerms
+    neighborTerms,
+    Boolean(criteria.fuzzy)
   );
   if (keywords) clauses.push(keywords);
 
