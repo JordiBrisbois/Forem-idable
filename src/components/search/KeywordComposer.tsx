@@ -68,7 +68,7 @@ export function KeywordComposer({
         className="min-w-[80px] flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground/70"
         placeholder={
           keywords.length === 0
-            ? "Ex: Développeur, Comptable..."
+            ? "Ex: développeur Namur CDI"
             : "Ajouter un mot-clé..."
         }
         aria-label="Mots-clés de recherche"

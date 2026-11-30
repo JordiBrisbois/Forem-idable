@@ -15,6 +15,7 @@ import { FeaturedSearch } from "@/types/featuredSearch";
 import { SearchGoal } from "@/types/preferences";
 import { type ContractType } from "@/lib/contractType";
 import { useContractTypeOptions } from "@/features/jobs/hooks/useContractTypeOptions";
+import { parseNaturalQuery } from "@/features/jobs/utils/naturalQuery";
 
 export type SearchState = SearchQuery;
 
@@ -43,6 +44,7 @@ export function SearchEngine({
     addKeyword,
     removeKeyword,
     flushPendingInput,
+    setKeywords,
   } = useKeywordParser(initialState?.keywords);
 
   const [selectedLocations, setSelectedLocations] = useState<LocationEntry[]>(
@@ -68,8 +70,24 @@ export function SearchEngine({
       : null;
 
   const triggerSearch = () => {
-    const finalKeywords = flushPendingInput();
-    onSearch({ keywords: finalKeywords, locations: selectedLocations, booleanMode, goal, contractTypes });
+    const parsed = parseNaturalQuery(flushPendingInput());
+    const locations = [...selectedLocations];
+    for (const location of parsed.locations) {
+      if (!locations.some((entry) => entry.id === location.id)) locations.push(location);
+    }
+    const contracts = Array.from(new Set([...contractTypes, ...parsed.contractTypes]));
+
+    setKeywords(parsed.keywords);
+    setSelectedLocations(locations);
+    setContractTypes(contracts);
+
+    onSearch({
+      keywords: parsed.keywords,
+      locations,
+      booleanMode,
+      goal,
+      contractTypes: contracts,
+    });
   };
 
   return (

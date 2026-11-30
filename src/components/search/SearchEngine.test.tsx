@@ -18,11 +18,29 @@ describe("SearchEngine", () => {
 
     render(<SearchEngine onSearch={onSearch} />);
 
-    const input = screen.getByPlaceholderText("Ex: Développeur, Comptable...");
+    const input = screen.getByPlaceholderText("Ex: développeur Namur CDI");
     fireEvent.change(input, { target: { value: "developpeur " } });
 
     expect(screen.getByText("developpeur")).toBeInTheDocument();
     expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  it("turns a natural query into a location and a contract", () => {
+    const onSearch = vi.fn();
+
+    render(<SearchEngine onSearch={onSearch} />);
+
+    const input = screen.getByPlaceholderText("Ex: développeur Namur CDI");
+    fireEvent.change(input, { target: { value: "developpeur namur cdi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+
+    expect(onSearch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keywords: ["developpeur"],
+        contractTypes: ["CDI"],
+        locations: [expect.objectContaining({ name: "Namur" })],
+      })
+    );
   });
 
   it("keeps the last unfinished fragment in the input while committing previous keywords", () => {
@@ -30,7 +48,7 @@ describe("SearchEngine", () => {
 
     render(<SearchEngine onSearch={onSearch} />);
 
-    const input = screen.getByPlaceholderText("Ex: Développeur, Comptable...");
+    const input = screen.getByPlaceholderText("Ex: développeur Namur CDI");
     fireEvent.change(input, { target: { value: "developpeur compt" } });
 
     expect(screen.getByText("developpeur")).toBeInTheDocument();
@@ -43,7 +61,7 @@ describe("SearchEngine", () => {
 
     render(<SearchEngine onSearch={onSearch} historyCount={3} onOpenHistory={onOpenHistory} />);
 
-    const input = screen.getByPlaceholderText("Ex: Développeur, Comptable...");
+    const input = screen.getByPlaceholderText("Ex: développeur Namur CDI");
     fireEvent.change(input, { target: { value: "developpeur" } });
 
     const historyButton = screen.getByRole("button", { name: "Ouvrir l'historique (3)" });

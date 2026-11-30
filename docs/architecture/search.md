@@ -133,3 +133,14 @@ plus récente, puis id le plus élevé), et le total compte les groupes. Le badg
 « N annonces similaires » ouvre `POST /api/offers/duplicates` pour retrouver les
 sources. Une clé de repli sur l''id évite de fusionner deux « Chauffeur » de deux
 employeurs différents.
+## Langage naturel
+
+Au submit, `parseNaturalQuery` extrait des mots-clés les contrats
+(`cdi`, `cdd`, `stage`, `alternance`, `interim`, `freelance`…) et les lieux dont
+le nom correspond exactement ou par préfixe (`namur`, `liege`…). Les mots vides
+(« à », « en », « pour »…) sont retirés ; les tokens inconnus restent des
+mots-clés. « développeur namur cdi » devient donc : mot-clé `développeur`, lieu
+Namur, contrat CDI.
+
+Aucune correction silencieuse : le parseur ne remplace jamais un token inconnu,
+il le laisse tel quel et s'appuie sur les suggestions de zéro résultat.

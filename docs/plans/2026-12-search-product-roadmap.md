@@ -38,7 +38,7 @@ Critères : suggestions à distance ≤ 2, boutons lieu/contrat/mots-clés, test
 
 Risque : regroupement trop agressif ; seuil à valider sur un échantillon.
 
-## Phase 2 — Compréhension de la requête
+## Phase 2 — Compréhension de la requête (fait)
 
 - **Langage naturel** : « développeur à Namur en CDI » → mots-clés, lieu,
   contrat, régime. Parseur pur, testé, sans LLM.
