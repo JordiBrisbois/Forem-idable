@@ -45,7 +45,7 @@ Risque : regroupement trop agressif ; seuil à valider sur un échantillon.
 - **Fautes de frappe** : `pg_trgm` ou distance de Levenshtein sur le lexique,
   suggestions au submit, jamais de correction silencieuse.
 
-## Phase 3 — Acquisition SEO
+## Phase 3 — Acquisition SEO (fait)
 
 - routes `/emplois/[famille]` et `/emplois/[famille]/[ville]` ;
 - contenu réel (nombre d'offres, métiers proches, offres récentes) ;

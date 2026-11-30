@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteBaseUrl } from "@/lib/siteUrl";
 import { listSitemapOfferIds } from "@/lib/server/offers/repository";
+import { JOB_FAMILIES } from "@/lib/server/offers/taxonomy";
 
 export const revalidate = 3600;
 
@@ -41,6 +42,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.2,
     },
+    {
+      url: `${base}/emplois`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.7,
+    },
+    ...JOB_FAMILIES.map((family) => ({
+      url: `${base}/emplois/${family.id}`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    })),
   ];
 
   try {
