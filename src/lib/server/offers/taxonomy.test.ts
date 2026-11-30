@@ -29,6 +29,15 @@ describe("job taxonomy", () => {
     expect(expanded.conceptIds).toContain("developpement");
   });
 
+  it("expands a manual-trades umbrella", () => {
+    const expanded = expandSearchToken("manuel");
+
+    expect(expanded.terms).toContain("macon");
+    expect(expanded.terms).toContain("chauffeur");
+    expect(expanded.terms).toContain("soudeur");
+    expect(expanded.terms).not.toContain("infirmier");
+  });
+
   it("normalises accents and ignores stop words", () => {
     expect(expandSearchToken("développeur").terms).toContain("developpeur");
     expect(expandSearchToken("pour").terms).toEqual([]);
@@ -37,7 +46,7 @@ describe("job taxonomy", () => {
 
   it("has a concept for every trigger and no empty terms", () => {
     for (const concept of [...JOB_FAMILIES, ...ROLE_CONCEPTS]) {
-      expect(concept.terms.length).toBeGreaterThan(0);
+      expect(concept.terms.length + (concept.includes?.length ?? 0)).toBeGreaterThan(0);
       expect(conceptsForToken(concept.triggers[0] ?? "")).toContain(concept);
     }
   });

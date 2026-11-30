@@ -6,12 +6,14 @@ const {
   markSyncFailed,
   upsertOffers,
   deleteOffersSyncedBefore,
+  rebuildOfferSearchNeighbors,
 } = vi.hoisted(() => ({
   markSyncStarted: vi.fn(async () => undefined),
   markSyncSucceeded: vi.fn(async () => undefined),
   markSyncFailed: vi.fn(async () => undefined),
   upsertOffers: vi.fn(async () => 0),
   deleteOffersSyncedBefore: vi.fn(async () => 0),
+  rebuildOfferSearchNeighbors: vi.fn(async () => undefined),
 }));
 
 vi.mock("./repository", () => ({
@@ -20,6 +22,7 @@ vi.mock("./repository", () => ({
   markSyncFailed,
   upsertOffers,
   deleteOffersSyncedBefore,
+  rebuildOfferSearchNeighbors,
 }));
 
 vi.mock("@/lib/server/observability", () => ({

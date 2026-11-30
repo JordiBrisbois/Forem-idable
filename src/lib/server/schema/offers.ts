@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { customType } from "drizzle-orm/pg-core";
-import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./identity";
 
 export const userSearchHistory = pgTable(
@@ -289,3 +289,23 @@ export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
 /* -------------------------------------------------------------------------- */
 
 /** One row per credential (password) or external provider for a user. */
+/**
+ * Co-occurrence lexicon learned from the mirror's titles and metiers.
+ *
+ * Curated families cover the broad searches; this table lets an unknown trade
+ * ("macon", "secretaire", "chauffeur") pick up its neighbours (maconnerie,
+ * secretariat, transport) without maintaining every synonym by hand. It is
+ * rebuilt after each sync by `rebuild_offer_search_neighbors()`.
+ */
+export const offerSearchNeighbors = pgTable(
+  "offer_search_neighbors",
+  {
+    term: text("term").notNull(),
+    neighbor: text("neighbor").notNull(),
+    score: real("score").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.term, table.neighbor] }),
+    termIdx: index("offer_search_neighbors_term_idx").on(table.term),
+  })
+);

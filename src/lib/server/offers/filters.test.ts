@@ -98,6 +98,16 @@ describe("compiled SQL", () => {
     expect(query?.params.join(" ")).toContain("namur");
   });
 
+  it("uses learned neighbours for a trade outside the curated lexicon", () => {
+    const query = buildOfferFilters(
+      { ...emptyCriteria, keywords: ["btp"] },
+      { btp: ["macon", "maconnerie"] }
+    );
+    const compiled = query ? new PgDialect().sqlToQuery(query) : null;
+
+    expect(compiled?.params.join(" ")).toContain("macon");
+  });
+
   it("matches short tools through full-text tokenisation", () => {
     const query = compile({ ...emptyCriteria, keywords: ["qa"] });
 

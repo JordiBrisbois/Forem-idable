@@ -19,6 +19,8 @@ export interface JobConcept {
   triggers: string[];
   /** Terms searched in the offer haystack once the concept is active. */
   terms: string[];
+  /** Other concepts whose terms are included (an umbrella family). */
+  includes?: string[];
 }
 
 export const JOB_FAMILIES: JobConcept[] = [
@@ -449,6 +451,26 @@ export const JOB_FAMILIES: JobConcept[] = [
     ],
   },
   {
+    id: "manuel",
+    label: "Métiers manuels",
+    triggers: [
+      "manuel",
+      "manuelle",
+      "manuels",
+      "manuelles",
+      "metier manuel",
+      "ouvrier",
+      "ouvriere",
+      "artisan",
+      "artisanat",
+      "terrain",
+      "chantier",
+      "atelier",
+    ],
+    terms: [],
+    includes: ["construction", "industrie", "logistique", "agriculture", "proprete", "beaute", "hotellerie"],
+  },
+  {
     id: "tourisme",
     label: "Tourisme et loisirs",
     triggers: ["tourisme", "voyage", "loisirs", "animation"],
@@ -602,6 +624,20 @@ export const ROLE_CONCEPTS: JobConcept[] = [
 ];
 
 const ALL_CONCEPTS = [...JOB_FAMILIES, ...ROLE_CONCEPTS];
+const CONCEPT_BY_ID = new Map(ALL_CONCEPTS.map((concept) => [concept.id, concept]));
+
+/** Recursively resolves umbrella concepts, with a guard against cycles. */
+function termsForConcept(concept: JobConcept, seen = new Set<string>()): string[] {
+  if (seen.has(concept.id)) return [];
+  seen.add(concept.id);
+
+  const included = (concept.includes ?? []).flatMap((id) => {
+    const child = CONCEPT_BY_ID.get(id);
+    return child ? termsForConcept(child, seen) : [];
+  });
+
+  return [...concept.terms, ...included];
+}
 
 const STOPWORDS = new Set([
   "de",
@@ -663,7 +699,7 @@ export function expandSearchToken(raw: string): ExpandedToken {
   const concepts = TRIGGER_INDEX.get(token) ?? [];
   const terms = new Set<string>([token]);
   for (const concept of concepts) {
-    for (const term of concept.terms) {
+    for (const term of termsForConcept(concept)) {
       const normalized = normalizeSearchText(term);
       if (normalized) terms.add(normalized);
     }
@@ -682,5 +718,5 @@ export function conceptsForToken(raw: string): JobConcept[] {
 
 /** Every term in the lexicon, for diagnostics. */
 export function allConceptTerms(): string[] {
-  return [...new Set(ALL_CONCEPTS.flatMap((concept) => concept.terms))];
+  return [...new Set(ALL_CONCEPTS.flatMap((concept) => termsForConcept(concept)))];
 }

@@ -107,16 +107,31 @@ function expandedTermsCondition(terms: string[]): SQL {
   return sql`${foremOffers.roleVector} @@ websearch_to_tsquery('french', ${query})`;
 }
 
-/** One token widened to its job family/role lexicon. */
-function tokenCondition(token: string): SQL | undefined {
-  const terms = expandSearchToken(token).terms;
-  if (terms.length === 0) return undefined;
-  if (terms.length === 1) return exactTermCondition(token);
+export type NeighborTerms = Record<string, string[]>;
 
-  return or(exactTermCondition(token), expandedTermsCondition(terms)) as SQL;
+/** One token widened to its curated lexicon and, for unknown trades, neighbours. */
+function tokenCondition(token: string, neighborTerms: NeighborTerms): SQL | undefined {
+  const expanded = expandSearchToken(token);
+  const terms = new Set(expanded.terms);
+
+  // Curated concepts are precise; auto-neighbours are the fallback for trades
+  // the taxonomy does not know yet (macon, secretaire, chauffeur, …).
+  if (expanded.conceptIds.length === 0) {
+    for (const neighbor of neighborTerms[token] ?? []) terms.add(neighbor);
+  }
+
+  const widened = [...terms];
+  if (widened.length === 0) return undefined;
+  if (widened.length === 1) return exactTermCondition(token);
+
+  return or(exactTermCondition(token), expandedTermsCondition(widened)) as SQL;
 }
 
-function keywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefined {
+function keywordCondition(
+  keywords: string[],
+  mode: "AND" | "OR",
+  neighborTerms: NeighborTerms
+): SQL | undefined {
   // A typed phrase ("développeur react") is split into tokens that must all
   // match, the way the ODS `search()` it replaces behaved. Each token is widened
   // to its lexicon, so "informatique" also finds "Technicien réseau".
@@ -125,7 +140,7 @@ function keywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | undefin
       const tokens = searchTokens(keyword);
       if (tokens.length === 0) return undefined;
       const conditions = tokens
-        .map(tokenCondition)
+        .map((token) => tokenCondition(token, neighborTerms))
         .filter((condition): condition is SQL => condition !== undefined);
       if (conditions.length === 0) return undefined;
       return and(...conditions) as SQL;
@@ -203,10 +218,17 @@ function locationCondition(location: LocationFilter): SQL | undefined {
 }
 
 /** Builds the WHERE clause for a search. Undefined means "no restriction". */
-export function buildOfferFilters(criteria: OfferSearchCriteria): SQL | undefined {
+export function buildOfferFilters(
+  criteria: OfferSearchCriteria,
+  neighborTerms: NeighborTerms = {}
+): SQL | undefined {
   const clauses: SQL[] = [];
 
-  const keywords = keywordCondition(criteria.keywords ?? [], criteria.booleanMode ?? "OR");
+  const keywords = keywordCondition(
+    criteria.keywords ?? [],
+    criteria.booleanMode ?? "OR",
+    neighborTerms
+  );
   if (keywords) clauses.push(keywords);
 
   const contracts = contractCondition(criteria.contractTypes ?? []);

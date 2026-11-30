@@ -1,8 +1,8 @@
-import { and, desc, eq, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import type { ContractType } from "@/lib/contractType";
 import type { OfferDetails } from "@/types/offerDetails";
 import { ensureDatabase, orm } from "@/lib/server/db";
-import { foremOfferDetails, foremOffers, foremOffersSyncState } from "@/lib/server/schema";
+import { foremOfferDetails, foremOffers, foremOffersSyncState, offerSearchNeighbors } from "@/lib/server/schema";
 import type { Job } from "@/types/job";
 import { buildOfferFilters, distanceKmSql, type OfferSearchCriteria } from "./filters";
 import { expandSearchToken } from "./taxonomy";
@@ -26,10 +26,47 @@ export interface OfferSearchResult {
   total: number;
 }
 
+async function loadSearchNeighborTerms(tokens: string[]): Promise<Record<string, string[]>> {
+  if (tokens.length === 0) return {};
+
+  try {
+    const db = await database();
+    const rows = await db
+      .select({
+        term: offerSearchNeighbors.term,
+        neighbor: offerSearchNeighbors.neighbor,
+      })
+      .from(offerSearchNeighbors)
+      .where(inArray(offerSearchNeighbors.term, tokens))
+      .orderBy(asc(offerSearchNeighbors.term), desc(offerSearchNeighbors.score))
+      .limit(tokens.length * 20);
+
+    const byTerm: Record<string, string[]> = {};
+    for (const row of rows) {
+      const list = byTerm[row.term] ?? (byTerm[row.term] = []);
+      if (list.length < 8) list.push(row.neighbor);
+    }
+    return byTerm;
+  } catch {
+    // The lexicon is an enhancement: an unavailable table must not break search.
+    return {};
+  }
+}
+
+/** Rebuilds the learned neighbours after the mirror changed. */
+export async function rebuildOfferSearchNeighbors(): Promise<void> {
+  const db = await database();
+  await db.execute(sql`SELECT rebuild_offer_search_neighbors()`);
+}
+
 /** Reads a page of mirrored offers. Never calls the upstream API. */
 export async function searchOffers(criteria: OfferSearchCriteria): Promise<OfferSearchResult> {
   const db = await database();
-  const where = buildOfferFilters(criteria);
+  const tokens = [
+    ...new Set((criteria.keywords ?? []).flatMap((keyword) => searchTokens(keyword))),
+  ];
+  const neighborTerms = await loadSearchNeighborTerms(tokens);
+  const where = buildOfferFilters(criteria, neighborTerms);
 
   const rows = await db
     .select({

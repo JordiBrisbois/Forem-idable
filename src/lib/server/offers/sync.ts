@@ -5,6 +5,7 @@ import {
   markSyncFailed,
   markSyncStarted,
   markSyncSucceeded,
+  rebuildOfferSearchNeighbors,
   upsertOffers,
 } from "./repository";
 import { fetchAllOdwbOffers } from "./sources/odwb";
@@ -48,6 +49,16 @@ export async function runOffersSync(options: SyncOptions = {}): Promise<SyncResu
     const removed = await deleteOffersSyncedBefore(startedAt);
 
     await markSyncSucceeded(new Date(), recordsSynced);
+
+    // The neighbour lexicon follows the mirror; a failure must not fail the sync.
+    await rebuildOfferSearchNeighbors().catch((error: unknown) => {
+      logServerEvent({
+        category: "offers",
+        action: "neighbors_refresh_failed",
+        level: "warn",
+        meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+    });
 
     // The stats page reads precomputed snapshots; a stats failure must never
     // fail the sync itself.

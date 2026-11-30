@@ -14,6 +14,7 @@ import {
   markSyncFailed,
   markSyncStarted,
   markSyncSucceeded,
+  rebuildOfferSearchNeighbors,
   searchOffers,
   upsertOffers,
 } from "./offers/repository";
@@ -144,6 +145,44 @@ describeWithDatabase("offers mirror (integration)", () => {
       offset: 0,
     });
     expect(and.jobs.map((job) => job.id)).toEqual(["1"]);
+  });
+
+  it("uses learned neighbours for a trade outside the curated lexicon", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", title: "Maçon" }),
+        offer({ id: "2", title: "Infirmier" }),
+      ],
+      syncedAt
+    );
+
+    const db = (await import("@/lib/server/db")).db;
+    await db.query(
+      `INSERT INTO offer_search_neighbors (term, neighbor, score)
+       VALUES ('btp', 'macon', 5), ('btp', 'maconnerie', 4)`
+    );
+
+    const result = await searchOffers({ keywords: ["btp"], limit: 10, offset: 0 });
+    expect(result.jobs.map((job) => job.id)).toEqual(["1"]);
+  });
+
+  it("rebuilds neighbours from the offer titles", async () => {
+    await upsertOffers(
+      [
+        offer({ id: "1", title: "Maçon briqueteur" }),
+        offer({ id: "2", title: "Maçon briqueteur" }),
+        offer({ id: "3", title: "Maçon briqueteur" }),
+        offer({ id: "4", title: "Chauffeur" }),
+      ],
+      syncedAt
+    );
+    await rebuildOfferSearchNeighbors();
+
+    const db = (await import("@/lib/server/db")).db;
+    const rows = await db.query<{ neighbor: string }>(
+      `SELECT neighbor FROM offer_search_neighbors WHERE term = 'macon' ORDER BY score DESC`
+    );
+    expect(rows.rows.map((row) => row.neighbor)).toContain("briqueteur");
   });
 
   it("combines keyword mode AND and OR", async () => {

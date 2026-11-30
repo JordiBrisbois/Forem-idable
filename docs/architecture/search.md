@@ -21,9 +21,14 @@ Chaque token est cherché dans deux lexiques :
 - **rôles** — « react », « data », « support » ou « devops » restent dans leur
   rôle au lieu de tirer toute la famille.
 
-Un token inconnu n'est pas élargi : le comportement reste exact. Les mots vides
-(« de », « pour », « poste »…) sont ignorés. Les termes sont plafonnés à 120 par
-token pour borner la requête SQL.
+Un token inconnu est élargi par le **lexique de voisinage** décrit plus bas. Les
+mots vides (« de », « pour », « poste »…) sont ignorés. Les termes sont plafonnés
+à 120 par token pour borner la requête SQL.
+
+Une famille peut être un **parapluie** : `manuel` inclut construction, industrie,
+logistique, agriculture, propreté, beauté et hôtellerie. Une seule entrée couvre
+donc « manuel », « ouvrier », « artisan », « chantier », sans dupliquer les
+listes.
 
 Pour ajouter un métier :
 
@@ -96,3 +101,21 @@ Le tri par pertinence est le défaut d'une recherche avec mots-clés ; « Plus
 récentes » reste disponible. Les résultats très proches (technicien réseaux,
 programmeur industriel) peuvent encore apparaître : ils partagent le champ
 lexical, et le classement les place derrière les intitulés IT explicites.
+## Lexique auto-appris (voisinage)
+
+Les familles couvrent les recherches larges ; pour les métiers qu''elles ne
+connaissent pas encore, un lexique est appris **sur nos propres offres** :
+
+- `rebuild_offer_search_neighbors()` tokenise `title + metier` de chaque offre,
+  calcule les co-occurrences (PMI), garde les 10 meilleurs voisins par terme
+  (minimum 3 offres en commun, score positif) ;
+- le résultat vit dans `offer_search_neighbors(term, neighbor, score)` ;
+- la fonction est appelée **après chaque sync** des offres, donc le lexique suit
+  le jeu de données sans intervention ;
+- à la recherche, seuls les tokens **sans famille curated** consultent ces
+  voisins (8 maximum) : « secretaire » ajoute secrétariat, « macon » ajoute
+  maçonnerie, sans élargir « informatique » avec du bruit.
+
+Limites : un mot absent des titres/métiers (« manuel ») n''a pas de voisins et
+doit passer par un parapluie curated ; le seuil de 3 offres évite les voisins
+issus d''une annonce isolée.
