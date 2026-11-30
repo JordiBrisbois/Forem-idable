@@ -1,5 +1,5 @@
 import { db, ensureDatabase } from "@/lib/server/db";
-import { SCOUT_CATEGORIES } from "@/lib/server/scoutOverpass";
+import { queryOverpass, SCOUT_CATEGORIES, type OverpassElement } from "@/lib/server/scoutOverpass";
 
 const OSM_API = "https://api.openstreetmap.org/api/0.6";
 
@@ -51,10 +51,19 @@ async function fetchElement(type: OsmElement["type"], id: number): Promise<OsmEl
 export async function refreshCompanyFromOsm(osmId: number): Promise<boolean> {
   await ensureDatabase();
 
-  const element =
+  let element: OsmElement | OverpassElement | null =
     (await fetchElement("node", osmId)) ??
     (await fetchElement("way", osmId)) ??
     (await fetchElement("relation", osmId));
+
+  if (!element?.tags?.name) {
+    // OSM API can be slow or block datacenter IPs; Overpass is already our POI
+    // provider and resolves node/way/relation ids in one request.
+    const elements = await queryOverpass(
+      `[out:json][timeout:25];(node(id:${osmId});way(id:${osmId});relation(id:${osmId}););out center;`
+    );
+    element = elements.find((candidate) => candidate.tags?.name) ?? null;
+  }
 
   if (!element?.tags?.name) return false;
 
