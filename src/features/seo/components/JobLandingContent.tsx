@@ -5,7 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CONTRACT_TYPE_LABELS, normalizeContractType } from "@/lib/contractType";
 import type { JobLandingPage } from "@/lib/seo/jobLandingPages";
-import { formatPublicationDateTable } from "@/components/jobs/jobTableUtils";
+
+
+const dateFormatter = new Intl.DateTimeFormat("fr-BE", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
 /** Server-rendered content for a public family/city landing page. */
 export function JobLandingContent({ data }: { data: JobLandingPage }) {
@@ -61,7 +67,7 @@ export function JobLandingContent({ data }: { data: JobLandingPage }) {
                       <MapPin className="size-3.5" aria-hidden />
                       {job.location}
                     </span>
-                    <span>{formatPublicationDateTable(job.publicationDate)}</span>
+                    <span>{dateFormatter.format(new Date(job.publicationDate))}</span>
                     {job.duplicateCount && job.duplicateCount > 1 ? (
                       <Badge variant="secondary">{job.duplicateCount} annonces similaires</Badge>
                     ) : null}
