@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { requireAdminAccess, requireCoachAccess } from "@/lib/server/coach";
 import { type CoachCapableUser } from "@/lib/server/coachGroups";
 import { can, isMfaSatisfied, type Permission } from "@/lib/auth/permissions";
+import { isMfaEnforcementDisabled } from "@/lib/server/auth/enforcement";
 import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -79,7 +80,7 @@ export function withSessionHandler<
         if (
           options.access !== "user" &&
           !isMfaSatisfied(user) &&
-          process.env.AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
+          !isMfaEnforcementDisabled()
         ) {
           return NextResponse.json(
             {

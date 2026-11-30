@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
+import { checkRateLimit } from "@/lib/server/rateLimit";
+import { logServerEvent } from "@/lib/server/observability";
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 export async function GET(
-    _request: NextRequest,
+    request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
+        const limit = await checkRateLimit({
+            scope: "offer-pdf",
+            limit: 30,
+            windowMs: 60_000,
+            identifier: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+        });
+        if (!limit.allowed) {
+            return new NextResponse("Trop de requêtes.", { status: 429 });
+        }
+
         const resolvedParams = await params;
         const id = resolvedParams.id;
 
@@ -31,6 +45,7 @@ export async function GET(
                         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
                     Referer: "https://www.leforem.be/recherche-offres/offres",
                 },
+                signal: AbortSignal.timeout(8000),
             });
 
             if (!response.ok) {
@@ -42,7 +57,15 @@ export async function GET(
                 continue;
             }
 
+            const announced = Number(response.headers.get("content-length") ?? "0");
+            if (Number.isFinite(announced) && announced > MAX_PDF_BYTES) {
+                continue;
+            }
+
             const arrayBuffer = await response.arrayBuffer();
+            if (arrayBuffer.byteLength > MAX_PDF_BYTES) {
+                continue;
+            }
 
             return new NextResponse(arrayBuffer, {
                 status: 200,
@@ -57,7 +80,12 @@ export async function GET(
         return new NextResponse("PDF not found or unavailable on Forem servers", { status: 404 });
 
     } catch (error) {
-        console.error("Error bypassing Forem PDF blob API:", error);
+        logServerEvent({
+            category: "offers",
+            action: "pdf_proxy_failed",
+            level: "error",
+            meta: { error: error instanceof Error ? error.message : "unknown" },
+        });
         return new NextResponse("Internal proxy server error", { status: 500 });
     }
 }

@@ -18,10 +18,11 @@ const emailSchema = z.string().trim().email("Adresse email invalide.");
 const trimmedNonEmptyStringSchema = z.string().trim().min(1, "Champ requis.");
 const passwordSchema = z
   .string()
-  .min(8, "Le mot de passe doit contenir au moins 8 caractères.");
+  .min(8, "Le mot de passe doit contenir au moins 8 caractères.")
+  .max(128, "Le mot de passe ne peut pas dépasser 128 caractères.");
 const optionalPasswordSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
-  z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").optional()
+  z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").max(128, "Le mot de passe ne peut pas dépasser 128 caractères.").optional()
 );
 
 export const loginRequestSchema = z
@@ -228,7 +229,7 @@ export const managedUserUpdateSchema = z
     lastName: trimmedNonEmptyStringSchema,
     password: z.preprocess(
       (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
-      z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").optional()
+      z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").max(128, "Le mot de passe ne peut pas dépasser 128 caractères.").optional()
     ),
   })
   .strict();

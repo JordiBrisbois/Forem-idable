@@ -1,3 +1,6 @@
+import { assertPublicHttpUrl } from "./ssrfGuard";
+
+const MAX_HTML_BYTES = 2_000_000;
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const MAILTO_REGEX = /href\s*=\s*["']mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi;
 const JSONLD_EMAIL_REGEX = /"email"\s*:\s*"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})"/gi;
@@ -113,27 +116,73 @@ function scoreEmail(email: string): number {
   return 2;
 }
 
+async function readLimitedHtml(response: Response): Promise<string | null> {
+  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+  if (contentType && !contentType.includes("html")) return null;
+
+  const announced = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(announced) && announced > MAX_HTML_BYTES) return null;
+  if (!response.body) return null;
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_HTML_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder().decode(merged);
+}
+
+/** Fetch without following redirects: a 30x could point at the Docker network. */
+async function fetchHtml(url: string, signal: AbortSignal): Promise<string | null> {
+  await assertPublicHttpUrl(url);
+
+  const response = await fetch(url, {
+    redirect: "manual",
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "fr-BE,fr;q=0.9,nl-BE;q=0.8,en;q=0.7",
+    },
+    signal,
+  });
+
+  if (!response.ok) return null;
+  return readLimitedHtml(response);
+}
+
 export async function scrapeEmails(website: string): Promise<string[]> {
   if (!website) return [];
   if (!website.startsWith("http")) website = "https://" + website;
-  website = website.replace(/\/$/, "");
 
   try {
+    const safeUrl = await assertPublicHttpUrl(website);
+    website = safeUrl.toString().replace(/\/$/, "");
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const res = await fetch(website, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "fr-BE,fr;q=0.9,nl-BE;q=0.8,en;q=0.7",
-      },
-      signal: controller.signal,
-    });
+    const html = await fetchHtml(website, controller.signal);
     clearTimeout(timeout);
+    if (!html) return [];
 
-    if (!res.ok) return [];
-    const html = await res.text();
     const allEmails = extractEmails(html);
 
     if (allEmails.size === 0) {
@@ -141,20 +190,14 @@ export async function scrapeEmails(website: string): Promise<string[]> {
       const contactLinks = findContactLinks(html, website);
       for (const link of contactLinks) {
         try {
-          const cRes = await fetch(link, {
-            headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            },
-            signal: controller.signal,
-          });
-          if (cRes.ok) {
-            const cHtml = await cRes.text();
+          const cHtml = await fetchHtml(link, controller.signal);
+          if (cHtml) {
             const cEmails = extractEmails(cHtml);
             for (const e of cEmails) allEmails.add(e);
             if (allEmails.size > 0) break;
           }
         } catch {
-          // ignore
+          // Unsafe or unreachable link: skip it.
         }
       }
     }
@@ -163,20 +206,14 @@ export async function scrapeEmails(website: string): Promise<string[]> {
       // Try common contact paths
       for (const suffix of CONTACT_PATHS) {
         try {
-          const cRes = await fetch(website + suffix, {
-            headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-            },
-            signal: controller.signal,
-          });
-          if (cRes.ok) {
-            const cHtml = await cRes.text();
+          const cHtml = await fetchHtml(website + suffix, controller.signal);
+          if (cHtml) {
             const cEmails = extractEmails(cHtml);
             for (const e of cEmails) allEmails.add(e);
             if (allEmails.size > 0) break;
           }
         } catch {
-          // ignore
+          // Unsafe or unreachable path: skip it.
         }
       }
     }

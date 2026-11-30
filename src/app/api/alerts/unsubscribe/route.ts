@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { unsubscribeJobAlert } from "@/lib/server/alerts/repository";
+import { checkRateLimit } from "@/lib/server/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,20 @@ function page(title: string, message: string) {
  * GDPR footer points to.
  */
 export async function GET(request: Request) {
+  const limit = await checkRateLimit({
+    scope: "alert-unsubscribe",
+    limit: 30,
+    windowMs: 60_000,
+    identifier: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+  });
+  if (!limit.allowed) {
+    return new NextResponse("Trop de requêtes.", { status: 429 });
+  }
+
   const token = new URL(request.url).searchParams.get("token")?.trim();
+  if (token && token.length > 256) {
+    return new NextResponse("Lien invalide.", { status: 400 });
+  }
 
   if (!token) {
     return page("Lien invalide", "Ce lien de désinscription est incomplet.");
