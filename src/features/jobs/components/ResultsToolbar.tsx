@@ -55,31 +55,42 @@ export function ResultsToolbar({
             <Button
               variant="outline"
               size="sm"
-              className="w-full rounded-full sm:w-auto"
+              className="w-full min-w-0 rounded-full sm:w-auto"
               onClick={onExportAll}
             >
               <Download data-icon="inline-start" />
-              Exporter en CSV
+              <span className="truncate">
+                <span className="sm:hidden">CSV</span>
+                <span className="hidden sm:inline">Exporter en CSV</span>
+              </span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="w-full rounded-full sm:w-auto"
+              className="w-full min-w-0 rounded-full sm:w-auto"
               onClick={handleCopy}
               disabled={!canCopySearchLink}
             >
               {copied ? <Check data-icon="inline-start" /> : <Link2 data-icon="inline-start" />}
-              {copied ? "Lien copié" : "Copier la recherche"}
+              <span className="truncate">
+                <span className="sm:hidden">{copied ? "Copié" : "Copier"}</span>
+                <span className="hidden sm:inline">
+                  {copied ? "Lien copié" : "Copier la recherche"}
+                </span>
+              </span>
             </Button>
             {selectedCount > 0 ? (
               <Button
                 variant="outline"
                 size="sm"
-                className="w-full rounded-full sm:w-auto"
+                className="col-span-2 w-full min-w-0 rounded-full sm:col-span-1 sm:w-auto"
                 onClick={onExportSelected}
               >
                 <CheckSquare data-icon="inline-start" />
-                Exporter la sélection
+                <span className="truncate">
+                  <span className="sm:hidden">Sélection</span>
+                  <span className="hidden sm:inline">Exporter la sélection</span>
+                </span>
               </Button>
             ) : null}
           </div>
