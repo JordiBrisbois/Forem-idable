@@ -58,7 +58,7 @@ Risque : regroupement trop agressif ; seuil à valider sur un échantillon.
 - pouces « pertinent / pas pertinent » sur les résultats connectés ;
 - rapport agrégé pour ajuster la taxonomie, sans données personnelles.
 
-## Phase 5 — Tableau de bord candidat
+## Phase 5 — Tableau de bord candidat (fait)
 
 - carte « À faire maintenant » : relances dues, entretiens proches, candidatures
   sans mouvement, offres probablement expirées ;

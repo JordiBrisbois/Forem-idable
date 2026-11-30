@@ -8,6 +8,7 @@ import { ApplicationDetailsSheet } from "@/features/applications/components/Appl
 import { ApplicationsEmptyState } from "@/features/applications/components/ApplicationsEmptyState";
 import { ApplicationsHeaderControls } from "@/features/applications/components/ApplicationsHeaderControls";
 import { ApplicationsInsights } from "@/features/applications/components/ApplicationsInsights";
+import { ApplicationsNextActions } from "@/features/applications/components/ApplicationsNextActions";
 import { ApplicationsPageIntro } from "@/features/applications/components/ApplicationsPageIntro";
 import { BulkActionBar } from "@/features/applications/components/BulkActionBar";
 import { BulkActionsDialog } from "@/features/applications/components/BulkActionsDialog";
@@ -97,6 +98,12 @@ export default function ApplicationsPage() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
       <ApplicationsPageIntro />
+
+      <ApplicationsNextActions
+        applications={page.applications}
+        now={page.now}
+        onOpenDetails={page.openDetails}
+      />
 
       <ApplicationsHeaderControls
         displayedCount={page.filteredApplications.length}
