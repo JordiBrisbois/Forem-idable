@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
+import { buildCsp, createNonce, getEnabledUmamiOrigin } from "@/lib/security/csp";
 
 const PUBLIC_EXACT = [
   "/",
@@ -48,23 +49,35 @@ const JOB_MODULE_PREFIXES = [
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  const nonce = createNonce();
+  const csp = buildCsp(nonce, {
+    dev: process.env.NODE_ENV !== "production",
+    umamiOrigin: getEnabledUmamiOrigin(),
+  });
+  const withCsp = <T extends NextResponse>(response: T): T => {
+    response.headers.set("Content-Security-Policy", csp);
+    return response;
+  };
+
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
+  requestHeaders.set("x-nonce", nonce);
+  // Next reads the nonce from the CSP request header to stamp its own scripts.
+  requestHeaders.set("Content-Security-Policy", csp);
 
-  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const next = () => withCsp(NextResponse.next({ request: { headers: requestHeaders } }));
 
   if (
     !runtimeConfig.features.jobSearch &&
     JOB_MODULE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
-    return NextResponse.json(
-      { error: "Module de recherche d'offres désactivé." },
-      { status: 404 }
+    return withCsp(
+      NextResponse.json({ error: "Module de recherche d'offres désactivé." }, { status: 404 })
     );
   }
 
   if (!runtimeConfig.features.jobSearch && pathname === "/scout") {
-    return NextResponse.redirect(new URL("/applications", request.url));
+    return withCsp(NextResponse.redirect(new URL("/applications", request.url)));
   }
 
   // Allow public paths without auth check
@@ -81,10 +94,10 @@ export function proxy(request: NextRequest) {
   if (!sessionCookie?.value) {
     // For API routes, return 403
     if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      return withCsp(NextResponse.json({ error: "Forbidden" }, { status: 403 }));
     }
     // For pages, redirect to home
-    return NextResponse.redirect(new URL("/", request.url));
+    return withCsp(NextResponse.redirect(new URL("/", request.url)));
   }
 
   return next();

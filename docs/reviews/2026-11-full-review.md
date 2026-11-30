@@ -71,12 +71,10 @@ le garde CI ne bloque que high/critical et le sujet est documenté.
 
 ### P2 — backlog assumé (non bloquant)
 
-- `schema.ts` (42 Ko) et `applicationStore.ts` (24 Ko) sont des modules
-  volumineux mais cohérents par domaine ; un découpage mécanique apporterait peu
-  et risque des cycles d'imports.
+- `applicationStore.ts` (24 Ko) reste un module volumineux ; son découpage
+  demande de démêler les helpers de notes et les mutations, prévu comme lot
+  séparé.
 - `locationCache.ts` embarque un jeu de données statique de 50 Ko.
-- CSP : `script-src 'unsafe-inline'` reste nécessaire au runtime Next injecté ;
-  une CSP à nonce demanderait un middleware dédié.
 - Couverture globale ~30 % : les modules critiques (auth, permissions, SSRF,
   offres, stats, RGPD) sont testés ; les composants UI purs le sont moins.
 - Montées majeures non urgentes : `lucide-react` 1.x, `typescript` 7, `jsdom` 31.
@@ -128,3 +126,21 @@ vérification d'email), il doit faire l'objet d'un lot dédié avec ses tests.
   personnalisé est introduit, ce nom devra être centralisé.
 - **`AUTH_DISABLE_2FA_ENFORCEMENT`** reste un drapeau de test côté client
   (`NEXT_PUBLIC_*`) ; la garde serveur, elle, est verrouillée hors E2E.
+## Lot complémentaire exécuté
+
+**Découpage du schéma.** `schema.ts` (1 000 lignes) est devenu un barrel de six
+modules par domaine : `identity`, `applications`, `coaching`, `messaging`,
+`offers`, `admin` sous `src/lib/server/schema/`. Vérification décisive :
+`drizzle-kit generate` répond **« No schema changes, nothing to migrate »**, donc
+la base est strictement identique.
+
+**CSP à nonce.** La CSP statique de `next.config` est remplacée par une CSP
+générée par requête dans `proxy.ts` :
+
+- nonce aléatoire par requête, transmis par `x-nonce` et par l'en-tête CSP de
+  requête (Next estampille ses scripts) ;
+- `script-src 'self' 'nonce-…' 'strict-dynamic'`, `unsafe-eval` uniquement en
+  développement ;
+- nonce ajouté aux scripts inline du layout, du thème (`next-themes`) et du
+  JSON-LD des offres ;
+- vérifié au navigateur : aucune violation CSP sur `/`, `/about`, `/privacy`.

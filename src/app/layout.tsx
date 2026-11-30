@@ -42,7 +42,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = (await headers()).get("x-pathname") ?? "";
+  const requestHeaders = await headers();
+  const pathname = requestHeaders.get("x-pathname") ?? "";
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
 
   const umamiEnabled =
     runtimeConfig.umami.enabled &&
@@ -58,6 +60,7 @@ export default async function RootLayout({
       >
         <script
           id="app-runtime-config"
+          nonce={nonce}
           // Ship the exact server-side branding/config to the client so client
           // components render identically during SSR and hydration.
           dangerouslySetInnerHTML={{
@@ -72,6 +75,7 @@ export default async function RootLayout({
           />
         ) : null}
         <ThemeProvider
+          nonce={nonce}
           attribute="class"
           defaultTheme="light"
           enableSystem

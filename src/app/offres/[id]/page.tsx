@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -94,6 +95,8 @@ export default async function OfferPage({
 
   if (!job) notFound();
 
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   const description = plainDescription(job, details);
   const jsonLd = buildJobPostingJsonLd({
     job,
@@ -172,6 +175,7 @@ export default async function OfferPage({
 
         <script
           type="application/ld+json"
+          nonce={nonce}
           // Our own object, serialised: escaping `<` keeps it from closing the tag.
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),

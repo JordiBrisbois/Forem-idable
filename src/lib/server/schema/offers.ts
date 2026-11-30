@@ -1,0 +1,271 @@
+import { sql } from "drizzle-orm";
+import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { users } from "./identity";
+
+export const userSearchHistory = pgTable(
+  "user_search_history",
+  {
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    entryId: text("entry_id").notNull(),
+    position: integer("position").notNull().default(0),
+    entry: jsonb("entry").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.entryId] }),
+    userPositionIdx: index("user_search_history_user_position_idx").on(table.userId, table.position),
+  })
+);
+
+/** Admin-curated featured searches displayed on the homepage. */
+
+export const foremOffers = pgTable(
+  "forem_offers",
+  {
+    offerId: text("offer_id").primaryKey(),
+    title: text("title").notNull(),
+    company: text("company"),
+    contractType: text("contract_type").notNull().default("AUTRE"),
+    contractTypeRaw: text("contract_type_raw"),
+    region: text("region"),
+    localities: text("localities")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    postalCodes: text("postal_codes")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Display form of `localities` ("Namur, Beez"); search keys stay lower-cased. */
+    locationLabel: text("location_label").notNull().default(""),
+    metier: text("metier"),
+    /** Work regime as published ("Temps plein", "Temps partiel", …). */
+    regime: text("regime"),
+    /** Lower-cased sectors and language labels, used as filter keys. */
+    sectors: text("sectors")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    languages: text("languages")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    publicationDate: timestamp("publication_date", { withTimezone: true }),
+    url: text("url").notNull(),
+    /** Lower-cased haystack for keyword search (title, company, metier, places). */
+    searchText: text("search_text").notNull().default(""),
+    /** Full upstream record, so offer details and new fields need no refetch. */
+    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    /**
+     * Set once, on first insert: lets the UI show "new since your last visit"
+     * without a second table, and survives re-syncs (upserts keep it).
+     */
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    sourceSyncedAt: timestamp("source_synced_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    contractTypeIdx: index("forem_offers_contract_type_idx").on(table.contractType),
+    publicationIdx: index("forem_offers_publication_idx").on(table.publicationDate),
+    regionIdx: index("forem_offers_region_idx").on(table.region),
+    regimeIdx: index("forem_offers_regime_idx").on(table.regime),
+    firstSeenIdx: index("forem_offers_first_seen_idx").on(table.firstSeenAt),
+  })
+);
+
+/** Single-row bookkeeping for the offers mirror, so a failed sync is visible. */
+export const foremOffersSyncState = pgTable("forem_offers_sync_state", {
+  id: text("id").primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").notNull().default("running"),
+  recordsSynced: integer("records_synced").notNull().default(0),
+  errorMessage: text("error_message"),
+});
+
+/** Scout discovery jobs (Overpass API + email scraping) with status tracking. */
+export const scoutJobs = pgTable(
+  "scout_jobs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    query: text("query").notNull(),
+    lat: text("lat").notNull(),
+    lon: text("lon").notNull(),
+    radius: integer("radius").notNull(),
+    categories: jsonb("categories").notNull().default(sql`'[]'::jsonb`),
+    scrapeEmails: boolean("scrape_emails").notNull().default(false),
+    totalSteps: integer("total_steps").notNull().default(0),
+    completedSteps: integer("completed_steps").notNull().default(0),
+    resultCount: integer("result_count").notNull().default(0),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => ({
+    userStatusIdx: index("scout_jobs_user_status_idx").on(table.userId, table.status),
+    createdAtIdx: index("scout_jobs_created_at_idx").on(table.createdAt),
+  })
+);
+
+/** Scout result rows (discovered companies/emails) linked to a scout job. */
+export const scoutResults = pgTable(
+  "scout_results",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    jobId: bigint("job_id", { mode: "number" })
+      .notNull()
+      .references(() => scoutJobs.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    type: text("type").notNull().default("?"),
+    email: text("email"),
+    website: text("website"),
+    phone: text("phone"),
+    address: text("address"),
+    lat: text("lat"),
+    lon: text("lon"),
+    town: text("town"),
+    emailSource: text("email_source").notNull().default(""),
+    allEmails: jsonb("all_emails").notNull().default(sql`'[]'::jsonb`),
+    osmId: bigint("osm_id", { mode: "number" }),
+  },
+  (table) => ({
+    jobIdIdx: index("scout_results_job_id_idx").on(table.jobId),
+    emailIdx: index("scout_results_email_idx").on(table.email),
+    osmIdIdx: index("scout_results_osm_id_idx").on(table.osmId),
+  })
+);
+
+/** Cached company contact data from email scraping (deduped by OSM ID). */
+export const companyCache = pgTable(
+  "company_cache",
+  {
+    osmId: bigint("osm_id", { mode: "number" }).primaryKey(),
+    name: text("name").notNull(),
+    type: text("type").notNull().default("?"),
+    email: text("email"),
+    website: text("website"),
+    phone: text("phone"),
+    address: text("address"),
+    lat: text("lat"),
+    lon: text("lon"),
+    town: text("town"),
+    emailSource: text("email_source").notNull().default(""),
+    allEmails: jsonb("all_emails").notNull().default(sql`'[]'::jsonb`),
+    scrapedAt: timestamp("scraped_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    websiteIdx: index("company_cache_website_idx").on(table.website),
+    scrapedAtIdx: index("company_cache_scraped_at_idx").on(table.scrapedAt),
+  })
+);
+
+/**
+ * Saved search that emails new matching offers.
+ *
+ * GDPR: the row only exists after an explicit opt-in (the UI posts from an
+ * authenticated user), carries the consent timestamp, a single-purpose
+ * unsubscribe token, and is deleted with the account (cascade).
+ */
+export const jobAlerts = pgTable(
+  "job_alerts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: bigint("user_id", { mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default(""),
+    keywords: text("keywords")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    locations: jsonb("locations").notNull().default(sql`'[]'::jsonb`),
+    booleanMode: text("boolean_mode").notNull().default("OR"),
+    goal: text("goal").notNull().default("job"),
+    contractTypes: text("contract_types")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    regimes: text("regimes")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    sectors: text("sectors")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    languages: text("languages")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    frequency: text("frequency").notNull().default("daily"),
+    isActive: boolean("is_active").notNull().default(true),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull().defaultNow(),
+    unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    userIdx: index("job_alerts_user_idx").on(table.userId),
+    activeIdx: index("job_alerts_active_idx").on(table.isActive, table.frequency),
+  })
+);
+
+/**
+ * On-demand detail of one offer, cached after the first visit.
+ *
+ * The ODWB dataset only carries the structured summary; the full text lives
+ * behind the Forem front-end endpoint. Fetching it per visit would hammer a
+ * third party, so the normalised result (a few KB, no logo) is kept here and
+ * refreshed when it gets old.
+ */
+export const foremOfferDetails = pgTable("forem_offer_details", {
+  offerId: text("offer_id")
+    .primaryKey()
+    .references(() => foremOffers.offerId, { onDelete: "cascade" }),
+  detail: jsonb("detail").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * One daily snapshot of the offers mirror, written at the end of a sync.
+ *
+ * The stats page reads these rows instead of scanning 24 000 offers on each
+ * visit: a year of history is a few hundred kilobytes. `total_offers` is null
+ * for backfilled days, because the mirror only knows the offers it still holds
+ * (removed offers are pruned).
+ */
+export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  totalOffers: integer("total_offers"),
+  newOffers: integer("new_offers").notNull().default(0),
+  publishedOffers: integer("published_offers").notNull().default(0),
+  expiringSoon: integer("expiring_soon").notNull().default(0),
+  byContract: jsonb("by_contract").notNull().default(sql`'{}'::jsonb`),
+  byRegime: jsonb("by_regime").notNull().default(sql`'{}'::jsonb`),
+  byRegion: jsonb("by_region").notNull().default(sql`'{}'::jsonb`),
+  bySector: jsonb("by_sector").notNull().default(sql`'{}'::jsonb`),
+  byLanguage: jsonb("by_language").notNull().default(sql`'{}'::jsonb`),
+  byCommune: jsonb("by_commune").notNull().default(sql`'{}'::jsonb`),
+  topEmployers: jsonb("top_employers").notNull().default(sql`'[]'::jsonb`),
+  languagesByRegion: jsonb("languages_by_region").notNull().default(sql`'[]'::jsonb`),
+  detailsCached: integer("details_cached").notNull().default(0),
+  /** Aggregate-definition version; older snapshots are ignored and recomputed. */
+  version: integer("version").notNull().default(1),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/* -------------------------------------------------------------------------- */
+/* Better Auth tables                                                          */
+/* -------------------------------------------------------------------------- */
+
+/** One row per credential (password) or external provider for a user. */
