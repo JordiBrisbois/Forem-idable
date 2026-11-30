@@ -111,7 +111,7 @@ export const POST = withSessionHandler(
       const copied = await cloneZoneResults(reusableJobId, jobId);
       await db.query(`UPDATE scout_jobs SET result_count = $1 WHERE id = $2`, [copied, jobId]);
 
-      return NextResponse.json({ jobId, reused: true }, { status: 201 });
+      return NextResponse.json({ jobId: jobId, reused: true }, { status: 201 });
     }
 
     const result = await db.query<{ id: number }>(
@@ -131,7 +131,7 @@ export const POST = withSessionHandler(
       ]
     );
 
-    return NextResponse.json({ jobId: result.rows[0].id }, { status: 201 });
+    return NextResponse.json({ jobId: Number(result.rows[0].id) }, { status: 201 });
   }
 );
 

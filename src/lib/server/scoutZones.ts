@@ -33,7 +33,26 @@ export async function findReusableZone(zone: ZoneLookup): Promise<number | null>
     [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails]
   );
 
-  return result.rows[0] ? Number(result.rows[0].job_id) : null;
+  if (result.rows[0]) return Number(result.rows[0].job_id);
+
+  // Older completed missions have no zone row (before migration 0026); use them
+  // as a fallback so reuse works immediately after deployment.
+  const legacy = await db.query<{ id: number }>(
+    `SELECT id
+     FROM scout_jobs
+     WHERE status = 'completed'
+       AND COALESCE(completed_at, created_at) > NOW() - INTERVAL '7 days'
+       AND radius >= $1
+       AND ($5 = false OR scrape_emails = true)
+       AND ABS(lat::double precision - $2) <= 0.02
+       AND ABS(lon::double precision - $3) <= 0.02
+       AND categories @> $4::jsonb
+     ORDER BY radius ASC, COALESCE(completed_at, created_at) DESC
+     LIMIT 1`,
+    [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails]
+  );
+
+  return legacy.rows[0] ? Number(legacy.rows[0].id) : null;
 }
 
 export async function recordCoveredZone(
