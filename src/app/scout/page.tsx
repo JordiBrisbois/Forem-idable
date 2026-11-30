@@ -28,7 +28,7 @@ function ScoutPageContent() {
   const initialJobId =
     Number.isInteger(missionParam) && missionParam > 0 ? missionParam : undefined;
   const page = useScoutPageState(initialJobId);
-  const [isComposerOpen, setIsComposerOpen] = useState(!initialJobId);
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
 
   if (!user) {
     return (

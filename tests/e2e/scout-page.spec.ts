@@ -42,6 +42,7 @@ test.describe("Scout Page", () => {
     test("displays the main header and search form", async ({ page }) => {
       await page.goto("/scout");
       await expect(page.getByRole("heading", { level: 1, name: "Scout" })).toBeVisible();
+      await page.getByRole("button", { name: "Nouvelle mission" }).click();
       await expect(page.getByText("Nouvelle recherche")).toBeVisible();
       await expect(page.getByLabel("Ville")).toBeVisible();
       await expect(page.getByRole("button", { name: "Lancer la recherche" })).toBeVisible();
@@ -53,6 +54,7 @@ test.describe("Scout Page", () => {
       test("form is usable on mobile", async ({ page }) => {
         await page.goto("/scout");
         await expect(page.getByRole("heading", { level: 1, name: "Scout" })).toBeVisible();
+        await page.getByRole("button", { name: "Nouvelle mission" }).click();
         await expect(page.getByLabel("Ville")).toBeVisible();
         await expect(page.getByRole("button", { name: "Lancer la recherche" })).toBeVisible();
       });
