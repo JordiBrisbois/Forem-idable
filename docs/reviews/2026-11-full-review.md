@@ -71,9 +71,6 @@ le garde CI ne bloque que high/critical et le sujet est documenté.
 
 ### P2 — backlog assumé (non bloquant)
 
-- `applicationStore.ts` (24 Ko) reste un module volumineux ; son découpage
-  demande de démêler les helpers de notes et les mutations, prévu comme lot
-  séparé.
 - `locationCache.ts` embarque un jeu de données statique de 50 Ko.
 - Couverture globale ~30 % : les modules critiques (auth, permissions, SSRF,
   offres, stats, RGPD) sont testés ; les composants UI purs le sont moins.
@@ -144,3 +141,6 @@ générée par requête dans `proxy.ts` :
 - nonce ajouté aux scripts inline du layout, du thème (`next-themes`) et du
   JSON-LD des offres ;
 - vérifié au navigateur : aucune violation CSP sur `/`, `/about`, `/privacy`.
+**Découpage d'`applicationStore`.** Le module de 770 lignes est devenu une
+façade de 25 lignes sur cinq modules : `types`, `mapping`, `queries`, `notes` et
+`mutations`. Les exports publics et les tests existants sont inchangés.
