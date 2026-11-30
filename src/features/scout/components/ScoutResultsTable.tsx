@@ -42,9 +42,10 @@ type SortDirection = "asc" | "desc";
 interface ScoutResultsTableProps {
   results: ScoutResult[];
   onApply?: (result: ScoutResult) => void;
+  onScrape?: (result: ScoutResult) => void;
 }
 
-export function ScoutResultsTable({ results, onApply }: ScoutResultsTableProps) {
+export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTableProps) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<{ column: SortColumn; direction: SortDirection } | null>(null);
@@ -162,6 +163,17 @@ export function ScoutResultsTable({ results, onApply }: ScoutResultsTableProps) 
             {result.emailSource || "OpenStreetMap"}
           </Badge>
         </div>
+        {onScrape && !result.email && result.website && result.companyId ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full text-xs"
+            onClick={() => onScrape(result)}
+          >
+            <Mail className="mr-1.5 h-3.5 w-3.5" />
+            Chercher les emails
+          </Button>
+        ) : null}
         {onApply && (
           <div className="pt-2">
             <Button

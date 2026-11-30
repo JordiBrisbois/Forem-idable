@@ -57,10 +57,16 @@ Reste : un écran de navigation des entreprises partagées et la couverture géo
 Reste : découpage en cellules fines pour réutiliser les zones partiellement
 chevauchantes.
 
-### Phase 4 — carte (à faire)
+### Phase 4 — carte (fait)
 
-- MapLibre/Leaflet, clusters, synchronisation liste ↔ carte.
+- onglet Liste/Carte dans les résultats ;
+- Leaflet + tuiles OSM, cercle de zone, marqueurs et popup ;
+- la liste reste la vue principale ; la carte est chargée à la demande.
 
-### Phase 5 — enrichissement (à faire)
+### Phase 5 — enrichissement (cœur fait)
 
-- scraping email en file séparée, sélection multiple, statut par entreprise.
+- `POST /api/scout/companies/:id/scrape` enrichit une entreprise à la demande ;
+- rate limit 6/min, scraper SSRF-safe, contacts ajoutés à l’entreprise globale
+  et aux résultats liés ;
+- bouton « Chercher les emails » dans les détails d’un résultat sans email.
+Reste : sélection multiple et file de scraping dédiée.

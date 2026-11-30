@@ -25,3 +25,10 @@ export async function deleteScoutJob(jobId: number): Promise<void> {
 export function openScoutStream(jobId: number): EventSource {
   return new EventSource(`/api/scout/jobs/${jobId}/stream`);
 }
+export async function scrapeCompanyEmails(companyId: number): Promise<{ emails: string[] }> {
+  const { data } = await post<{ emails: string[] }>(
+    `/api/scout/companies/${companyId}/scrape`,
+    {}
+  );
+  return data;
+}

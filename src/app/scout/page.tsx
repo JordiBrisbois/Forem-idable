@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { History, MapPin, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import { ScoutResultsTable } from "@/features/scout/components/ScoutResultsTable
 import { ScoutJobHistoryDrawer } from "@/features/scout/components/ScoutJobHistoryDrawer";
 import { useScoutPageState } from "@/features/scout/hooks/useScoutPageState";
 import { ScoutResult } from "@/features/scout/scoutSchemas";
+import { scrapeCompanyEmails } from "@/features/scout/scoutApi";
 
 const ScoutResultsMap = dynamic(
   () => import("@/features/scout/components/ScoutResultsMap"),
@@ -66,6 +68,25 @@ function ScoutPageContent() {
       location: result.address ?? result.town ?? "",
     });
     window.open(`/applications?${params.toString()}`, "_blank");
+  };
+
+  const handleScrape = async (result: ScoutResult) => {
+    if (!result.companyId) return;
+    try {
+      const { emails } = await scrapeCompanyEmails(result.companyId);
+      if (emails.length === 0) {
+        toast.info("Aucun email trouvé sur ce site.");
+        return;
+      }
+      toast.success(
+        `${emails.length} email${emails.length > 1 ? "s" : ""} trouvé${emails.length > 1 ? "s" : ""}.`
+      );
+      if (page.activeJob) await page.loadJobDetail(page.activeJob.id);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Recherche d'emails impossible."
+      );
+    }
   };
 
   const showResults =
@@ -140,7 +161,11 @@ function ScoutPageContent() {
               <TabsTrigger value="map">Carte</TabsTrigger>
             </TabsList>
             <TabsContent value="list">
-              <ScoutResultsTable results={page.results} onApply={handleApply} />
+              <ScoutResultsTable
+                results={page.results}
+                onApply={handleApply}
+                onScrape={handleScrape}
+              />
             </TabsContent>
             <TabsContent value="map">
               <ScoutResultsMap
