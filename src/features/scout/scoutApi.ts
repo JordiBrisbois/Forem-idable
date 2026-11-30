@@ -39,3 +39,10 @@ export async function listSharedCompanies(query = ""): Promise<{ companies: Shar
   const { data } = await get<{ companies: SharedCompany[] }>(`/api/scout/companies${suffix}`);
   return data;
 }
+export async function refreshSharedCompany(companyId: number): Promise<{ refreshed: boolean }> {
+  const { data } = await post<{ refreshed: boolean }>(
+    `/api/scout/companies/${companyId}/refresh`,
+    {}
+  );
+  return data;
+}

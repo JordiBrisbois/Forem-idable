@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { isCompanyStale } from "@/lib/server/scout/freshness";
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Chargement des entreprises impossible." },
@@ -20,13 +21,16 @@ export const GET = withSessionHandler(
       last_seen_at: string;
       emails: string[] | null;
       mission_count: string;
+      last_contact_at: string | null;
     }>(
       `SELECT
          c.id, c.name, c.type, c.address, c.town, c.website, c.last_seen_at,
          (SELECT array_agg(ct.email ORDER BY ct.email)
           FROM scout_company_contacts ct WHERE ct.company_id = c.id) AS emails,
          (SELECT COUNT(*)::text FROM scout_mission_companies mc WHERE mc.company_id = c.id)
-           AS mission_count
+           AS mission_count,
+         (SELECT MAX(ct.scraped_at) FROM scout_company_contacts ct WHERE ct.company_id = c.id)
+           AS last_contact_at
        FROM scout_companies c
        WHERE ($1 = '' OR c.name ILIKE '%' || $1 || '%' OR c.town ILIKE '%' || $1 || '%')
        ORDER BY c.last_seen_at DESC
@@ -45,6 +49,8 @@ export const GET = withSessionHandler(
         lastSeenAt: row.last_seen_at,
         emails: row.emails ?? [],
         missionCount: Number(row.mission_count),
+        lastContactAt: row.last_contact_at,
+        stale: isCompanyStale(row.last_seen_at, row.last_contact_at),
       })),
     });
   }

@@ -63,4 +63,6 @@ export interface SharedCompany {
   lastSeenAt: string;
   emails: string[];
   missionCount: number;
+  lastContactAt?: string | null;
+  stale?: boolean;
 }

@@ -436,3 +436,18 @@ export const scoutZones = pgTable(
     coveredIdx: index("scout_zones_covered_idx").on(table.coveredAt),
   })
 );
+/** Successful geocoding results, cached to respect Nominatim/Photon quotas. */
+export const scoutGeocodeCache = pgTable(
+  "scout_geocode_cache",
+  {
+    query: text("query").primaryKey(),
+    displayName: text("display_name").notNull(),
+    lat: text("lat").notNull(),
+    lon: text("lon").notNull(),
+    provider: text("provider").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    fetchedIdx: index("scout_geocode_cache_fetched_idx").on(table.fetchedAt),
+  })
+);

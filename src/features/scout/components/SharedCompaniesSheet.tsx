@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, ExternalLink, Mail, MapPin, Search } from "lucide-react";
+import { Building2, ExternalLink, Loader2, Mail, MapPin, RefreshCw, Search } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SheetPanel, SheetPanelBody, SheetPanelHeader } from "@/components/ui/sheet-panel";
-import { listSharedCompanies } from "../scoutApi";
+import { listSharedCompanies, refreshSharedCompany } from "../scoutApi";
 import type { SharedCompany } from "../scoutSchemas";
 
 interface SharedCompaniesSheetProps {
@@ -30,6 +32,7 @@ export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesShee
   const [query, setQuery] = useState("");
   const [companies, setCompanies] = useState<SharedCompany[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [refreshingId, setRefreshingId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +47,20 @@ export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesShee
 
     return () => clearTimeout(timer);
   }, [open, query]);
+
+  const refreshCompany = async (company: SharedCompany) => {
+    setRefreshingId(company.id);
+    try {
+      await refreshSharedCompany(company.id);
+      const data = await listSharedCompanies(query);
+      setCompanies(data.companies);
+      toast.success("Entreprise actualisée depuis OpenStreetMap.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Actualisation impossible.");
+    } finally {
+      setRefreshingId(null);
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -91,19 +108,41 @@ export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesShee
                       {company.missionCount > 1 ? (
                         <span>· {company.missionCount} missions</span>
                       ) : null}
+                      {company.stale ? (
+                        <Badge variant="warning" className="text-[10px]">
+                          À rafraîchir
+                        </Badge>
+                      ) : null}
                     </div>
                   </div>
-                  {company.website ? (
-                    <a
-                      href={company.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                  <div className="flex shrink-0 items-center gap-2">
+                    {company.website ? (
+                      <a
+                        href={company.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      >
+                        <ExternalLink className="size-3" />
+                        Site
+                      </a>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1 px-2 text-xs"
+                      disabled={refreshingId === company.id}
+                      onClick={() => void refreshCompany(company)}
                     >
-                      <ExternalLink className="size-3" />
-                      Site
-                    </a>
-                  ) : null}
+                      {refreshingId === company.id ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <RefreshCw className="size-3" />
+                      )}
+                      Actualiser
+                    </Button>
+                  </div>
                 </div>
 
                 {company.emails.length > 0 ? (
