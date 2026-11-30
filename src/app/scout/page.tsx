@@ -1,9 +1,11 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { History, MapPin, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -20,6 +22,18 @@ import { ScoutResultsTable } from "@/features/scout/components/ScoutResultsTable
 import { ScoutJobHistoryDrawer } from "@/features/scout/components/ScoutJobHistoryDrawer";
 import { useScoutPageState } from "@/features/scout/hooks/useScoutPageState";
 import { ScoutResult } from "@/features/scout/scoutSchemas";
+
+const ScoutResultsMap = dynamic(
+  () => import("@/features/scout/components/ScoutResultsMap"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border/60 text-sm text-muted-foreground">
+        Chargement de la carte…
+      </div>
+    ),
+  }
+);
 
 function ScoutPageContent() {
   const { user } = useAuth();
@@ -120,7 +134,25 @@ function ScoutPageContent() {
         ) : null}
 
         {showResults ? (
-          <ScoutResultsTable results={page.results} onApply={handleApply} />
+          <Tabs defaultValue="list" className="gap-3">
+            <TabsList>
+              <TabsTrigger value="list">Liste</TabsTrigger>
+              <TabsTrigger value="map">Carte</TabsTrigger>
+            </TabsList>
+            <TabsContent value="list">
+              <ScoutResultsTable results={page.results} onApply={handleApply} />
+            </TabsContent>
+            <TabsContent value="map">
+              <ScoutResultsMap
+                results={page.results}
+                center={[
+                  Number(page.activeJob?.lat) || 50.5,
+                  Number(page.activeJob?.lon) || 4.5,
+                ]}
+                radiusMeters={page.activeJob?.radius ?? 5000}
+              />
+            </TabsContent>
+          </Tabs>
         ) : page.activeJob ? null : (
           <Card className="border-dashed">
             <CardContent className="flex min-h-48 flex-col items-center justify-center gap-2 p-8 text-center">
