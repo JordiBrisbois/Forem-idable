@@ -162,6 +162,13 @@
       "when": 1796056162631,
       "tag": "0022_offer_search_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796058651379,
+      "tag": "0023_offer_data_filters",
+      "breakpoints": true
     }
   ]
 }

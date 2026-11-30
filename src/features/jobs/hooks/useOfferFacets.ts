@@ -11,9 +11,19 @@ export interface OfferFacets {
   regimes: OfferFacetValue[];
   sectors: OfferFacetValue[];
   languages: OfferFacetValue[];
+  experiences: OfferFacetValue[];
+  educationLevels: OfferFacetValue[];
+  remoteCount: number;
 }
 
-const EMPTY: OfferFacets = { regimes: [], sectors: [], languages: [] };
+const EMPTY: OfferFacets = {
+  regimes: [],
+  sectors: [],
+  languages: [],
+  experiences: [],
+  educationLevels: [],
+  remoteCount: 0,
+};
 const TTL_MS = 5 * 60 * 1000;
 
 let cache: { at: number; facets: OfferFacets } | null = null;

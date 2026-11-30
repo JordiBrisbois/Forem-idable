@@ -79,7 +79,14 @@ describe("search view in the URL", () => {
       sort: "relevance",
       page: 3,
       pageSize: 25,
-      filters: { regimes: ["Temps plein"], sectors: ["informatique"], languages: ["francais"] },
+      filters: {
+        regimes: ["Temps plein"],
+        sectors: ["informatique"],
+        languages: ["francais"],
+        experience: ["2 ans"],
+        education: ["bachelier"],
+        remote: true,
+      },
     };
 
     const path = toSearchPath("/", query, view);
@@ -106,7 +113,7 @@ describe("around me in the URL", () => {
       sort: "date",
       page: 1,
       pageSize: 15,
-      filters: { regimes: [], sectors: [], languages: [] },
+      filters: { regimes: [], sectors: [], languages: [], experience: [], education: [], remote: false },
       near: { lat: 50.47, lon: 4.87, radiusKm: 25 },
     };
 

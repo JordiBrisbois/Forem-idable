@@ -21,6 +21,12 @@ export interface NormalizedOffer {
   /** Lower-cased sector and language labels, used as filter keys. */
   sectors: string[];
   languages: string[];
+  /** Normalised experience label, or null when the source says nothing. */
+  experienceRequired: string | null;
+  /** Lower-cased education labels, used as filter keys. */
+  educationLevels: string[];
+  /** Heuristic "remote/hybrid/télétravail" flag from the source text. */
+  remote: boolean;
   latitude: number | null;
   longitude: number | null;
   metier: string | null;
@@ -31,6 +37,17 @@ export interface NormalizedOffer {
 }
 
 const FALLBACK_TITLE = "Poste non spécifié";
+
+const REMOTE_PATTERN = /(?:^|\s)(?:teletravail|remote|hybride|home office|travail a distance)(?:\s|$)/;
+
+function isRemoteOffer(record: Record<string, unknown>): boolean {
+  const haystack = normalizeSearchText(
+    [record.titreoffre, record.metier, record.regimetravail, record.description]
+      .filter((value): value is string => typeof value === "string")
+      .join(" ")
+  );
+  return REMOTE_PATTERN.test(haystack);
+}
 const FALLBACK_LOCATION = "Wallonie";
 
 function asTrimmedString(value: unknown): string | null {
@@ -97,6 +114,12 @@ export function normalizeOffer(record: OdwbOfferRecord): NormalizedOffer {
   const regime = asTrimmedString(record.regimetravail);
   const sectors = asStringList(record.secteurs).map((entry) => normalizeSearchText(entry));
   const languages = asStringList(record.langues).map((entry) => normalizeSearchText(entry));
+  const rawExperience = asTrimmedString(record.experiencerequise);
+  const experienceRequired = rawExperience ? normalizeSearchText(rawExperience) : null;
+  const educationLevels = asStringList(record.niveauxetudes).map((entry) =>
+    normalizeSearchText(entry)
+  );
+  const remote = isRemoteOffer(record);
 
   // The dataset carries one geo entry per workplace; the first is the reference
   // point for distance sorting.
@@ -132,6 +155,9 @@ export function normalizeOffer(record: OdwbOfferRecord): NormalizedOffer {
     regime,
     sectors,
     languages,
+    experienceRequired,
+    educationLevels,
+    remote,
     latitude,
     longitude,
     metier,

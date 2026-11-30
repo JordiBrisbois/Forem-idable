@@ -32,6 +32,12 @@ export interface SearchFilters {
   sectors: string[];
   /** Lower-cased language labels. */
   languages: string[];
+  /** Normalised experience labels. */
+  experience: string[];
+  /** Lower-cased education labels. */
+  education: string[];
+  /** Heuristic remote/hybrid flag. */
+  remote: boolean;
 }
 
 export const PAGE_SIZES = [15, 25, 50] as const;
@@ -51,7 +57,7 @@ export const DEFAULT_SEARCH_VIEW: SearchView = {
   sort: "date",
   page: 1,
   pageSize: 15,
-  filters: { regimes: [], sectors: [], languages: [] },
+  filters: { regimes: [], sectors: [], languages: [], experience: [], education: [], remote: false },
 };
 
 export const booleanModeSchema = z.enum(["AND", "OR"]);

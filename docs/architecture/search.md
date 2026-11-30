@@ -158,3 +158,21 @@ sur chaque ligne de résultat.
 
 Aucun classement n''est modifié automatiquement : les avis servent à analyser
 la taxonomie et à décider des prochains ajustements.
+## Filtres de données
+
+En plus du contrat, du régime, du secteur et de la langue :
+
+- **Expérience requise** : `experience_required`, normalisé depuis
+  `experiencerequise` ;
+- **Niveau d''études** : `education_levels text[]`, depuis `niveauxetudes` ;
+- **Télétravail / hybride** : `remote boolean`, déduit du titre, du métier, du
+  régime et de la description (`télétravail`, `remote`, `hybride`, `home
+  office`, `travail à distance`). C''est un indicateur **estimé**, pas une
+  donnée officielle.
+
+Les facettes ne proposent que les valeurs présentes dans le miroir, avec leur
+compte. La migration `0023` ajoute les colonnes et rebackfill les offres
+existantes depuis le payload ; le sync suivant les met à jour normalement.
+
+Le salaire n''est pas exposé : la source ne fournit pas de montant fiable, et un
+filtre inventé serait pire qu''aucun filtre.

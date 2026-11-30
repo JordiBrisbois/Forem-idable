@@ -26,6 +26,9 @@ const searchBodySchema = z.object({
   regimes: z.array(z.string().min(1).max(60)).max(5).optional(),
   sectors: z.array(z.string().min(1).max(120)).max(5).optional(),
   languages: z.array(z.string().min(1).max(40)).max(5).optional(),
+  experience: z.array(z.string().min(1).max(80)).max(10).optional(),
+  education: z.array(z.string().min(1).max(120)).max(10).optional(),
+  remote: z.boolean().optional(),
   sort: z.enum(["date", "relevance"]).optional(),
   near: z
     .object({
@@ -82,6 +85,9 @@ export async function POST(request: Request) {
       regimes: parsed.data.regimes,
       sectors: parsed.data.sectors,
       languages: parsed.data.languages,
+      experience: parsed.data.experience,
+      education: parsed.data.education,
+      remote: parsed.data.remote,
       sort: parsed.data.sort,
       near: parsed.data.near,
       goal: parsed.data.goal,

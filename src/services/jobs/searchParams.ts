@@ -18,6 +18,9 @@ export interface JobSearchParams {
   regimes?: string[];
   sectors?: string[];
   languages?: string[];
+  experience?: string[];
+  education?: string[];
+  remote?: boolean;
   sort?: SearchSort;
   near?: NearPoint;
 }

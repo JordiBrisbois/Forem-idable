@@ -25,6 +25,12 @@ export interface OfferSearchCriteria {
   sectors?: string[];
   /** Lower-cased language labels ("francais", "fr", …). */
   languages?: string[];
+  /** Normalised experience labels ("2 ans", "moins de 2 ans", …). */
+  experience?: string[];
+  /** Lower-cased education labels. */
+  education?: string[];
+  /** Heuristic remote/hybrid flag. */
+  remote?: boolean;
   sort?: "date" | "relevance";
   /** Only offers ingested after this instant (used by the alert digest). */
   firstSeenAfter?: Date;
@@ -256,6 +262,20 @@ export function buildOfferFilters(
     clauses.push(
       sql`${foremOffers.languages} && ${toPostgresArrayLiteral(criteria.languages)}::text[]`
     );
+  }
+
+  if (criteria.experience && criteria.experience.length > 0) {
+    clauses.push(inArray(foremOffers.experienceRequired, criteria.experience));
+  }
+
+  if (criteria.education && criteria.education.length > 0) {
+    clauses.push(
+      sql`${foremOffers.educationLevels} && ${toPostgresArrayLiteral(criteria.education)}::text[]`
+    );
+  }
+
+  if (criteria.remote) {
+    clauses.push(sql`${foremOffers.remote} = true`);
   }
 
   // A "Pays" entry yields no clause (no restriction), and a search restricted

@@ -138,7 +138,12 @@ export function SearchFiltersBar({
   const [isLocating, setIsLocating] = useState(false);
 
   const activeCount =
-    filters.regimes.length + filters.sectors.length + filters.languages.length;
+    filters.regimes.length +
+    filters.sectors.length +
+    filters.languages.length +
+    filters.experience.length +
+    filters.education.length +
+    (filters.remote ? 1 : 0);
 
   const selectedPlace = locations[0];
   const placeLabel = selectedPlace?.name;
@@ -290,7 +295,14 @@ export function SearchFiltersBar({
                   size="sm"
                   className="h-8 px-2"
                   onClick={() =>
-                    onFiltersChange({ regimes: [], sectors: [], languages: [] })
+                    onFiltersChange({
+                      regimes: [],
+                      sectors: [],
+                      languages: [],
+                      experience: [],
+                      education: [],
+                      remote: false,
+                    })
                   }
                   disabled={activeCount === 0}
                 >
@@ -332,6 +344,46 @@ export function SearchFiltersBar({
                       })
                     }
                   />
+                  <Separator />
+                  <FacetGroup
+                    title="Expérience"
+                    values={facets.experiences}
+                    selected={filters.experience}
+                    onToggle={(value) =>
+                      onFiltersChange({
+                        ...filters,
+                        experience: toggleValue(filters.experience, value),
+                      })
+                    }
+                  />
+                  <Separator />
+                  <FacetGroup
+                    title="Études"
+                    values={facets.educationLevels}
+                    selected={filters.education}
+                    onToggle={(value) =>
+                      onFiltersChange({
+                        ...filters,
+                        education: toggleValue(filters.education, value),
+                      })
+                    }
+                  />
+                  <Separator />
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="filter-remote"
+                      checked={filters.remote}
+                      onCheckedChange={(checked) =>
+                        onFiltersChange({ ...filters, remote: checked === true })
+                      }
+                    />
+                    <Label htmlFor="filter-remote" className="flex-1 cursor-pointer text-sm font-normal">
+                      Télétravail / hybride
+                    </Label>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {facets.remoteCount}
+                    </span>
+                  </div>
                   {activeCount === 0 && facets.regimes.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       Aucun filtre disponible pour ces offres.

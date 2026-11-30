@@ -64,7 +64,7 @@ Risque : regroupement trop agressif ; seuil à valider sur un échantillon.
   sans mouvement, offres probablement expirées ;
 - réutilise `applications` et les dates existantes, pas de nouveau statut.
 
-## Phase 6 — Filtres de données
+## Phase 6 — Filtres de données (fait)
 
 - télétravail / hybride, salaire estimé, langue, expérience ;
 - extraction depuis titre/description, toujours affichée comme estimée ;

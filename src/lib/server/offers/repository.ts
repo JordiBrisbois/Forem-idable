@@ -276,6 +276,9 @@ export interface OfferFacets {
   regimes: FacetValue[];
   sectors: FacetValue[];
   languages: FacetValue[];
+  experiences: FacetValue[];
+  educationLevels: FacetValue[];
+  remoteCount: number;
 }
 
 /**
@@ -285,7 +288,8 @@ export interface OfferFacets {
 export async function getOfferFacets(limit = 20): Promise<OfferFacets> {
   const db = await database();
 
-  const [regimeRows, sectorResult, languageResult] = await Promise.all([
+  const [regimeRows, sectorResult, languageResult, experienceRows, educationResult, remoteRow] =
+    await Promise.all([
     db
       .select({ value: foremOffers.regime, count: sql<number>`count(*)::int` })
       .from(foremOffers)
@@ -307,6 +311,26 @@ export async function getOfferFacets(limit = 20): Promise<OfferFacets> {
           ORDER BY 2 DESC
           LIMIT ${limit}`
     ),
+    db
+      .select({ value: foremOffers.experienceRequired, count: sql<number>`count(*)::int` })
+      .from(foremOffers)
+      .where(
+        sql`${foremOffers.experienceRequired} IS NOT NULL AND ${foremOffers.experienceRequired} <> ''`
+      )
+      .groupBy(foremOffers.experienceRequired)
+      .orderBy(desc(sql`count(*)`))
+      .limit(limit),
+    db.execute<{ value: string; count: number }>(
+      sql`SELECT unnest(${foremOffers.educationLevels}) AS value, count(*)::int AS count
+          FROM ${foremOffers}
+          GROUP BY 1
+          ORDER BY 2 DESC
+          LIMIT ${limit}`
+    ),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(foremOffers)
+      .where(eq(foremOffers.remote, true)),
   ]);
 
   return {
@@ -315,6 +339,14 @@ export async function getOfferFacets(limit = 20): Promise<OfferFacets> {
       .map((row) => ({ value: row.value, count: row.count })),
     sectors: sectorResult.rows.map((row) => ({ value: row.value, count: Number(row.count) })),
     languages: languageResult.rows.map((row) => ({ value: row.value, count: Number(row.count) })),
+    experiences: experienceRows
+      .filter((row): row is { value: string; count: number } => Boolean(row.value))
+      .map((row) => ({ value: row.value, count: row.count })),
+    educationLevels: educationResult.rows.map((row) => ({
+      value: row.value,
+      count: Number(row.count),
+    })),
+    remoteCount: remoteRow[0]?.count ?? 0,
   };
 }
 
@@ -344,6 +376,9 @@ export async function upsertOffers(offers: NormalizedOffer[], syncedAt: Date): P
           regime: offer.regime,
           sectors: offer.sectors,
           languages: offer.languages,
+          experienceRequired: offer.experienceRequired,
+          educationLevels: offer.educationLevels,
+          remote: offer.remote,
           latitude: offer.latitude,
           longitude: offer.longitude,
           publicationDate: offer.publicationDate,
@@ -369,6 +404,9 @@ export async function upsertOffers(offers: NormalizedOffer[], syncedAt: Date): P
           regime: sql`excluded.regime`,
           sectors: sql`excluded.sectors`,
           languages: sql`excluded.languages`,
+          experienceRequired: sql`excluded.experience_required`,
+          educationLevels: sql`excluded.education_levels`,
+          remote: sql`excluded.remote`,
           latitude: sql`excluded.latitude`,
           longitude: sql`excluded.longitude`,
           publicationDate: sql`excluded.publication_date`,

@@ -43,6 +43,19 @@ describe("normalizeOffer", () => {
     expect(second.offerId).toBe(first.offerId);
   });
 
+  it("extracts experience, education and a remote signal", () => {
+    const offer = normalizeOffer({
+      ...baseRecord,
+      experiencerequise: "2 ans",
+      niveauxetudes: ["Bachelier"],
+      description: "Poste en télétravail hybride",
+    } as OdwbOfferRecord);
+
+    expect(offer.experienceRequired).toBe("2 ans");
+    expect(offer.educationLevels).toEqual(["bachelier"]);
+    expect(offer.remote).toBe(true);
+  });
+
   it("falls back to a readable title and location", () => {
     const sparse = normalizeOffer({
       numerooffreforem: "42",

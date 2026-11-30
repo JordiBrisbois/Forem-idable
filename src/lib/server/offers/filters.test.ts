@@ -115,6 +115,19 @@ describe("compiled SQL", () => {
     expect(query?.params.join(" ")).toContain("qa");
   });
 
+  it("filters on experience, education and remote", () => {
+    const query = compile({
+      ...emptyCriteria,
+      experience: ["2 ans"],
+      education: ["bachelier"],
+      remote: true,
+    });
+
+    expect(query?.sql).toContain("experience_required");
+    expect(query?.sql).toContain("education_levels");
+    expect(query?.sql).toContain('"remote" = true');
+  });
+
   it("parameterises the contract list with IN", () => {
     const query = compile({ ...emptyCriteria, contractTypes: ["CDI", "CDD"] });
 

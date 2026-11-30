@@ -228,6 +228,33 @@ describeWithDatabase("offers mirror (integration)", () => {
     expect(rows.rows).toEqual([{ verdict: "irrelevant", count: "1" }]);
   });
 
+  it("filters on remote, experience and education", async () => {
+    const remote = normalizeOffer({
+      numerooffreforem: "1",
+      titreoffre: "Développeur React",
+      typecontrat: "Durée indéterminée",
+      experiencerequise: "2 ans",
+      niveauxetudes: ["Bachelier"],
+      description: "Poste en télétravail hybride",
+    } as never);
+    const office = normalizeOffer({
+      numerooffreforem: "2",
+      titreoffre: "Comptable",
+      typecontrat: "Durée indéterminée",
+      description: "Poste au bureau",
+    });
+
+    await upsertOffers([remote, office], syncedAt);
+
+    expect((await searchOffers({ remote: true, limit: 10, offset: 0 })).jobs.map((job) => job.id)).toEqual(["1"]);
+    expect(
+      (await searchOffers({ experience: ["2 ans"], limit: 10, offset: 0 })).jobs.map((job) => job.id)
+    ).toEqual(["1"]);
+    expect(
+      (await searchOffers({ education: ["bachelier"], limit: 10, offset: 0 })).jobs.map((job) => job.id)
+    ).toEqual(["1"]);
+  });
+
   it("combines keyword mode AND and OR", async () => {
     await upsertOffers(
       [

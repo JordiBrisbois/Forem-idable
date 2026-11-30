@@ -110,6 +110,13 @@ export function toSearchParams(
     if (view.filters.languages.length > 0) {
       params.set("langue", view.filters.languages.join(","));
     }
+    if (view.filters.experience.length > 0) {
+      params.set("exp", view.filters.experience.join(","));
+    }
+    if (view.filters.education.length > 0) {
+      params.set("edu", view.filters.education.join(","));
+    }
+    if (view.filters.remote) params.set("remote", "1");
     if (view.near) {
       params.set("lat", String(view.near.lat));
       params.set("lon", String(view.near.lon));
@@ -193,7 +200,7 @@ export function parseSearchLocation(params: SearchParamsLike): {
 
   // A link can legitimately carry only filters (e.g. /?secteur=construction from
   // the statistics page): it must run a search too, not land on the empty state.
-  const hasFilters = ["ct", "regime", "secteur", "langue", "lat", "lon", "rayon"].some(
+  const hasFilters = ["ct", "regime", "secteur", "langue", "exp", "edu", "remote", "lat", "lon", "rayon"].some(
     (key) => Boolean(params.get(key))
   );
 
@@ -225,6 +232,9 @@ export function parseSearchView(params: SearchParamsLike): SearchView {
     regimes: parseList(params.get("regime")),
     sectors: parseList(params.get("secteur")),
     languages: parseList(params.get("langue")),
+    experience: parseList(params.get("exp")),
+    education: parseList(params.get("edu")),
+    remote: params.get("remote") === "1",
   };
 
   const lat = Number(params.get("lat"));

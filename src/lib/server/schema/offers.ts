@@ -59,6 +59,15 @@ export const foremOffers = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
+    /** Normalised `experiencerequise` label ("2 ans", "Moins de 2 ans", …). */
+    experienceRequired: text("experience_required"),
+    /** Lower-cased `niveauxetudes` labels, used as filter keys. */
+    educationLevels: text("education_levels")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Heuristic from title/metier/regime: "télétravail", "remote", "hybride". */
+    remote: boolean("remote").notNull().default(false),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     publicationDate: timestamp("publication_date", { withTimezone: true }),
@@ -114,6 +123,8 @@ export const foremOffers = pgTable(
     publicationIdx: index("forem_offers_publication_idx").on(table.publicationDate),
     regionIdx: index("forem_offers_region_idx").on(table.region),
     regimeIdx: index("forem_offers_regime_idx").on(table.regime),
+    experienceIdx: index("forem_offers_experience_idx").on(table.experienceRequired),
+    remoteIdx: index("forem_offers_remote_idx").on(table.remote),
     firstSeenIdx: index("forem_offers_first_seen_idx").on(table.firstSeenAt),
     searchVectorIdx: index("forem_offers_search_vector_idx").using("gin", table.searchVector),
     roleVectorIdx: index("forem_offers_role_vector_idx").using("gin", table.roleVector),
