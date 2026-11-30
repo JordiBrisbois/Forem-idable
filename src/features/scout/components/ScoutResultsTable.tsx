@@ -265,6 +265,11 @@ export function ScoutResultsTable({ results, onApply }: ScoutResultsTableProps) 
                   <TableRow key={r.id} className="hover:bg-muted/50">
                     <TableCell className="truncate" title={r.name}>
                       <span className="font-medium">{r.name}</span>
+                      {r.shared ? (
+                        <Badge variant="outline" className="ml-1 text-[10px]">
+                          Partagé
+                        </Badge>
+                      ) : null}
                     </TableCell>
                     <TableCell className="truncate whitespace-nowrap" title={r.type}>
                       <Badge variant="secondary" className="text-xs">{r.type}</Badge>
@@ -343,7 +348,12 @@ export function ScoutResultsTable({ results, onApply }: ScoutResultsTableProps) 
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex-1 min-w-0">
                     <h3 className="truncate text-sm font-semibold">{r.name}</h3>
-                    <Badge variant="secondary" className="mt-1 text-xs">{r.type}</Badge>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <Badge variant="secondary" className="text-xs">{r.type}</Badge>
+                      {r.shared ? (
+                        <Badge variant="outline" className="text-[10px]">Partagé</Badge>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Popover>

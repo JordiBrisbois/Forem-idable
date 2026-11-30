@@ -40,6 +40,9 @@ export interface ScoutResult {
   emailSource: string;
   allEmails: string[];
   osmId: number | null;
+  companyId?: number | null;
+  /** A contact from a previous exploration was reused. */
+  shared?: boolean;
 }
 
 export interface ScoutProgressEvent {
