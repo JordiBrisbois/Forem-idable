@@ -159,7 +159,10 @@ function keywordCondition(
   neighborTerms: NeighborTerms,
   fuzzy: boolean
 ): SQL | undefined {
-  if (fuzzy) return fuzzyKeywordCondition(keywords, mode);
+  if (fuzzy) {
+    const fuzzyCondition = fuzzyKeywordCondition(keywords, mode);
+    return fuzzyCondition ?? (keywords.length > 0 ? (sql`false` as SQL) : undefined);
+  }
   // A typed phrase ("développeur react") is split into tokens that must all
   // match, the way the ODS `search()` it replaces behaved. Each token is widened
   // to its lexicon, so "informatique" also finds "Technicien réseau".

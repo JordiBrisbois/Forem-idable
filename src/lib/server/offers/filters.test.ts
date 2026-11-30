@@ -115,6 +115,12 @@ describe("compiled SQL", () => {
     expect(query?.params.join(" ")).toContain("qa");
   });
 
+  it("does not widen a short fuzzy token to the whole mirror", () => {
+    const query = compile({ ...emptyCriteria, keywords: ["macpn"], fuzzy: true });
+
+    expect(query?.sql).toContain("false");
+  });
+
   it("builds a trigram fallback clause", () => {
     const query = compile({ ...emptyCriteria, keywords: ["devloppeur"], fuzzy: true });
 
