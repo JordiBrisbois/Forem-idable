@@ -36,16 +36,16 @@
 - progression initialisée depuis `completedSteps`/`totalSteps` ;
 - fermeture propre du stream au changement de mission/suppression.
 
-### Phase 2 — entreprises partagées (cœur fait)
+### Phase 2 — entreprises partagées (fait)
 
 - tables `scout_companies`, `scout_company_contacts`, `scout_mission_companies` ;
 - migration/backfill depuis `company_cache` et `scout_results` ;
 - worker : upsert par OSM id, contacts dédupliqués, lien mission ;
-- badge « Partagé » quand un email vient du cache d''une exploration précédente ;
+- badge « Partagé » quand un email vient du cache d’une exploration précédente ;
 - déduplication par domaine best-effort (index non unique pour ne pas bloquer un import).
-Reste : un écran de navigation des entreprises partagées et la couverture géographique.
+L’écran **Entreprises** (recherche nom/ville, emails, site, missions) est ajouté.
 
-### Phase 3 — couverture géographique (cœur fait)
+### Phase 3 — couverture géographique (fait au niveau zone)
 
 - `scout_zones` mémorise les zones complétées (centre, rayon, catégories, scraping) ;
 - une création de mission vérifie une zone récente couvrante (rayon ≥ demandé,
@@ -54,8 +54,7 @@ Reste : un écran de navigation des entreprises partagées et la couverture géo
 - la réponse porte `reused: true` et l’UI affiche « Zone déjà couverte » ;
 - migration/backfill plus test d’intégration du clone et du refus si scraping
   demandé sur une zone non scrapée.
-Reste : découpage en cellules fines pour réutiliser les zones partiellement
-chevauchantes.
+Évolution optionnelle : découpage en cellules fines pour les chevauchements partiels.
 
 ### Phase 4 — carte (fait)
 
@@ -63,10 +62,10 @@ chevauchantes.
 - Leaflet + tuiles OSM, cercle de zone, marqueurs et popup ;
 - la liste reste la vue principale ; la carte est chargée à la demande.
 
-### Phase 5 — enrichissement (cœur fait)
+### Phase 5 — enrichissement (fait à l’unité)
 
 - `POST /api/scout/companies/:id/scrape` enrichit une entreprise à la demande ;
 - rate limit 6/min, scraper SSRF-safe, contacts ajoutés à l’entreprise globale
   et aux résultats liés ;
 - bouton « Chercher les emails » dans les détails d’un résultat sans email.
-Reste : sélection multiple et file de scraping dédiée.
+Évolution optionnelle : sélection multiple et file de scraping dédiée.
