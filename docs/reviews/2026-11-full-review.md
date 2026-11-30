@@ -112,3 +112,19 @@ le garde CI ne bloque que high/critical et le sujet est documenté.
 Les P2 ci-dessus sont des améliorations, pas des défauts de sécurité ou de
 correction. Si l'un devient prioritaire (CSP à nonce, découpage du schéma,
 vérification d'email), il doit faire l'objet d'un lot dédié avec ses tests.
+## Limites connues et résiduelles
+
+- **DNS rebinding** : l'URL et les adresses résolues sont validées avant le
+  `fetch`, et les redirections ne sont pas suivies. Une résolution qui changerait
+  entre la validation et la connexion reste théoriquement possible ; l'épingler
+  demanderait un agent HTTP avec `lookup` contrôlé (`undici`). Risque accepté pour
+  une extraction d'emails en lecture seule, à réévaluer si le scraper devient
+  critique.
+- **Désinscription par GET** : un scanner d'emails qui précharge les liens peut
+  déclencher la désinscription. C'est le compromis habituel d'un lien RGPD en un
+  clic ; une page de confirmation serait plus sûre mais ajoute une étape.
+- **Préfixe du cookie d'appareil de confiance** : la révocation cible
+  `better-auth.trust_device` (et sa variante `__Secure-`). Si un `cookiePrefix`
+  personnalisé est introduit, ce nom devra être centralisé.
+- **`AUTH_DISABLE_2FA_ENFORCEMENT`** reste un drapeau de test côté client
+  (`NEXT_PUBLIC_*`) ; la garde serveur, elle, est verrouillée hors E2E.
