@@ -17,7 +17,7 @@ export function StatsEmployersTable({
   total: number | null;
 }) {
   return (
-    <Card className="h-full shadow-sm">
+    <Card className="h-full min-w-0 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Building2 className="size-4 text-muted-foreground" aria-hidden />

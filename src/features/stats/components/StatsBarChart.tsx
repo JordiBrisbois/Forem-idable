@@ -106,12 +106,16 @@ export function StatsBarChart({
     router.push(`/?${linkParam}=${encodeURIComponent(name)}`);
   };
 
+  const maxValue = Math.max(...data.map((entry) => entry.value), 1);
+
   return (
-    <ChartContainer
-      config={config}
-      className={cn("w-full", linkParam && "cursor-pointer")}
-      style={{ height }}
-    >
+    <>
+      <div className="hidden min-w-0 sm:block">
+        <ChartContainer
+          config={config}
+          className={cn("w-full min-w-0", linkParam && "cursor-pointer")}
+          style={{ height }}
+        >
       <BarChart
         data={data}
         layout="vertical"
@@ -148,9 +152,53 @@ export function StatsBarChart({
         </Bar>
       </BarChart>
       {/* Recharts' own tooltip is bypassed: it hides the category for long labels. */}
-      <div className="sr-only">
-        {data.map((entry) => `${entry.name} : ${entry.value}`).join(" · ")}
+          <div className="sr-only">
+            {data.map((entry) => `${entry.name} : ${entry.value}`).join(" · ")}
+          </div>
+        </ChartContainer>
       </div>
-    </ChartContainer>
+
+      <ul className="flex flex-col gap-3 sm:hidden">
+        {data.map((entry) => {
+          const content = (
+            <>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 break-words text-sm text-foreground">
+                  {entry.name}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {formatStatNumber(entry.value)}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.max(2, (entry.value / maxValue) * 100)}%`,
+                    backgroundColor: color,
+                  }}
+                />
+              </div>
+            </>
+          );
+
+          return (
+            <li key={entry.name}>
+              {linkParam ? (
+                <button
+                  type="button"
+                  className="w-full text-left"
+                  onClick={() => openSearch(entry.name)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

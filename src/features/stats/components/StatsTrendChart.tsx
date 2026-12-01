@@ -83,7 +83,7 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
         </Tabs>
       </div>
 
-      <ChartContainer config={chartConfig} className="h-[260px] w-full">
+      <ChartContainer config={chartConfig} className="h-[260px] w-full min-w-0">
         <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="published-fill" x1="0" y1="0" x2="0" y2="1">

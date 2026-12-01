@@ -41,7 +41,10 @@ export function StatsContractChart({
   }
 
   return (
-    <ChartContainer config={config} className="mx-auto aspect-square h-[240px]">
+    <ChartContainer
+      config={config}
+      className="mx-auto aspect-square h-[240px] w-full min-w-0 max-w-[240px]"
+    >
       <PieChart>
         <ChartTooltip
           content={<ChartTooltipContent nameKey="name" hideLabel />}

@@ -12,7 +12,7 @@ import { formatStatNumber } from "@/lib/stats/format";
  */
 export function StatsExpiringCard({ count }: { count: number }) {
   return (
-    <Card className="h-full shadow-sm">
+    <Card className="h-full min-w-0 shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <CalendarClock className="size-4 text-muted-foreground" aria-hidden />

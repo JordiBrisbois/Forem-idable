@@ -101,7 +101,7 @@ export default async function StatsPage({
   const total = snapshot.totalOffers;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
       <header className="flex flex-col gap-2">
         <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
           Observatoire des offres
@@ -168,7 +168,7 @@ export default async function StatsPage({
         ]}
       />
 
-      <Card className="shadow-sm">
+      <Card className="min-w-0 shadow-sm">
         <CardHeader>
           <CardTitle>Rythme de publication</CardTitle>
           <CardDescription>
@@ -180,25 +180,25 @@ export default async function StatsPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="shadow-sm">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <Card className="min-w-0 shadow-sm">
           <CardHeader>
             <CardTitle>Types de contrat</CardTitle>
             <CardDescription>
               Répartition des offres ouvertes, en nombre et en part.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex-1">
+          <CardContent className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
               <StatsContractChart byContract={snapshot.byContract} total={total} />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <ContractShareList byContract={snapshot.byContract} total={total} />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm">
+        <Card className="min-w-0 shadow-sm">
           <CardHeader>
             <CardTitle>Régions</CardTitle>
             <CardDescription>Où se situent les offres du miroir.</CardDescription>
@@ -213,8 +213,8 @@ export default async function StatsPage({
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="shadow-sm">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <Card className="min-w-0 shadow-sm">
           <CardHeader>
             <CardTitle>Secteurs qui recrutent</CardTitle>
             <CardDescription>Dix secteurs avec le plus d&apos;offres ouvertes.</CardDescription>
@@ -232,7 +232,7 @@ export default async function StatsPage({
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm">
+        <Card className="min-w-0 shadow-sm">
           <CardHeader>
             <CardTitle>Communes les plus actives</CardTitle>
             <CardDescription>
@@ -257,7 +257,7 @@ export default async function StatsPage({
         </Card>
       </div>
 
-      <Card className="shadow-sm">
+      <Card className="min-w-0 shadow-sm">
         <CardHeader>
           <CardTitle>Langues demandées, par région</CardTitle>
           <CardDescription>
@@ -269,7 +269,7 @@ export default async function StatsPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <StatsEmployersTable employers={snapshot.topEmployers} total={total} />
         <StatsExpiringCard count={snapshot.expiringSoon} />
       </div>
