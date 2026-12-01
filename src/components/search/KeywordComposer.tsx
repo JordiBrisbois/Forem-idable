@@ -70,8 +70,7 @@ export function KeywordComposer({
           keywords.length === 0
             ? "Ex: développeur Namur CDI"
             : "Ajouter un mot-clé..."
-        }
-        aria-label="Mots-clés de recherche"
+        }        aria-label="Mots-clés de recherche"
       />
 
       {historyCount > 0 && onOpenHistory ? (
@@ -152,6 +151,8 @@ export function BooleanModeToggle({ booleanMode, onToggle }: BooleanModeTogglePr
         type="button"
         role="radio"
         aria-checked={booleanMode === "OR"}
+        aria-label="Au moins un mot-clé"
+        title="Au moins un mot-clé"
         onClick={() => {
           if (booleanMode !== "OR") onToggle();
         }}
@@ -162,12 +163,14 @@ export function BooleanModeToggle({ booleanMode, onToggle }: BooleanModeTogglePr
             : "text-muted-foreground hover:text-foreground"
         )}
       >
-        OU
+        Au moins un
       </button>
       <button
         type="button"
         role="radio"
         aria-checked={booleanMode === "AND"}
+        aria-label="Tous les mots-clés"
+        title="Tous les mots-clés"
         onClick={() => {
           if (booleanMode !== "AND") onToggle();
         }}
@@ -178,7 +181,7 @@ export function BooleanModeToggle({ booleanMode, onToggle }: BooleanModeTogglePr
             : "text-muted-foreground hover:text-foreground"
         )}
       >
-        ET
+        Tous les mots
       </button>
     </div>
   );

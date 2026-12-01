@@ -27,9 +27,12 @@ import { CATEGORIES_ORDER, locationCache, LocationEntry, LocationCategory } from
 export function LocationAutocomplete({
     values,
     onChange,
+    compact = false,
 }: {
     values: LocationEntry[];
     onChange: (values: LocationEntry[]) => void;
+    /** Compact pill used in the filter row, instead of the hero field. */
+    compact?: boolean;
 }) {
     const [open, setOpen] = React.useState(false);
     const [searchQuery, setSearchQuery] = React.useState("");
@@ -81,7 +84,7 @@ export function LocationAutocomplete({
     }, [values, onChange]);
 
     const previewText = values.length === 0
-        ? "Ajouter un lieu de travail"
+        ? compact ? "Lieu" : "Ajouter un lieu de travail"
         : values.length === 1
             ? values[0].name
             : `${values.length} lieux sélectionnés`;
@@ -93,7 +96,10 @@ export function LocationAutocomplete({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
-                    className="w-full justify-between h-12 px-4 rounded-full bg-transparent border border-border focus:ring-2 focus:ring-primary/20 hover:bg-muted/20 text-left font-normal"
+                    className={compact
+                        ? "h-9 w-auto justify-between gap-2 rounded-full border-border bg-transparent px-3 text-sm font-normal hover:bg-muted/20"
+                        : "h-12 w-full justify-between rounded-full border border-border bg-transparent px-4 text-left font-normal hover:bg-muted/20 focus:ring-2 focus:ring-primary/20"
+                    }
                 >
                     <div className="flex items-center gap-2 overflow-hidden text-muted-foreground w-full">
                         <MapPin className="h-4 w-4 shrink-0" />
