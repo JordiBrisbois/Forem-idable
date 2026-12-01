@@ -92,7 +92,7 @@ export function SearchEngine({
 
   return (
     <div className="flex flex-col gap-4 rounded-3xl border border-border/50 bg-card p-4 shadow-sm transition-all hover:shadow-md lg:p-6">
-      <div className="grid w-full gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="grid w-full gap-3 lg:grid-cols-[minmax(0,1fr)_240px_auto] lg:items-center">
         <KeywordComposer
           keywords={keywords}
           inputValue={inputValue}
@@ -109,6 +109,10 @@ export function SearchEngine({
           onOpenHistory={onOpenHistory}
         />
 
+        <div className="w-full shrink-0">
+          <LocationAutocomplete values={selectedLocations} onChange={setSelectedLocations} />
+        </div>
+
         <Button
           onClick={triggerSearch}
           className="flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-primary-foreground shadow-sm hover:bg-primary/90 lg:w-auto"
@@ -119,19 +123,13 @@ export function SearchEngine({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Un seul champ : mots-clés, ville et contrat sont reconnus. Ex. « développeur
-        Namur CDI ».
+        Astuce : vous pouvez tout taper (« développeur Namur CDI ») ou préciser le lieu et
+        le contrat avec les filtres ci-dessous.
       </p>
 
       <div className="flex flex-col gap-3 border-t border-border/50 pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <LocationAutocomplete
-            values={selectedLocations}
-            onChange={setSelectedLocations}
-            compact
-          />
-
-          <span className="ml-1 text-xs font-medium text-muted-foreground">Contrat</span>
+          <span className="text-xs font-medium text-muted-foreground">Contrat</span>
           <Button
             type="button"
             size="sm"
