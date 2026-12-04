@@ -10,6 +10,9 @@ describe("job taxonomy", () => {
     expect(expanded.terms).toContain("data analyst");
     expect(expanded.terms).toContain("cybersecurite");
     expect(expanded.conceptIds).toContain("informatique");
+    // French stemming merges "développeuse" and "développement" into the same
+    // lexeme, which pulled R&D jobs into the IT umbrella.
+    expect(expanded.terms).not.toContain("developpeuse");
   });
 
   it("keeps a narrow role query narrow", () => {

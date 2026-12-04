@@ -33,7 +33,6 @@ export const JOB_FAMILIES: JobConcept[] = [
       "informaticien",
       "informaticienne",
       "developpeur",
-      "developpeuse",
       "software",
       "frontend",
       "front-end",
