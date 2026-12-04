@@ -10,6 +10,7 @@ import { ContractTypeBadge } from "@/components/jobs/ContractTypeBadge";
 import { OfferDetailView } from "@/features/jobs/components/offer-panel/OfferDetailView";
 import { OfferActions } from "@/features/jobs/components/offer-panel/OfferActions";
 import { SimilarOffers } from "@/features/jobs/components/offer-panel/SimilarOffers";
+import { OfferCvAdvice } from "@/features/cv/components/OfferCvAdvice";
 import { getOfferDeadline } from "@/features/jobs/utils/offerDeadline";
 import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
@@ -151,6 +152,8 @@ export default async function OfferPage({
         <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
           <OfferDetailView job={job} details={details} />
         </div>
+
+        <OfferCvAdvice offerId={job.id} />
 
         {similar.length > 0 ? (
           <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">

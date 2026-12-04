@@ -1,0 +1,141 @@
+import "server-only";
+import { analyzeCvForOffer, CvAiError } from "./ai";
+import { cvAiConfig, isCvAiConfigured } from "./config";
+import { extractCvFromPdf, CvValidationError } from "./pdf";
+import {
+  deleteCvProfile,
+  getCachedCvAdvice,
+  getCvProfile,
+  getCvQuota,
+  getCvStatus,
+  recordCvUsage,
+  saveCvAdvice,
+  saveCvProfile,
+  type CvStatus,
+} from "./repository";
+import { getOfferDetail } from "@/lib/server/offers/detailService";
+import { getOfferJob } from "@/lib/server/offers/repository";
+import type { CvAdviceResult } from "@/lib/server/schema/cv";
+import type { OfferDetails } from "@/types/offerDetails";
+import type { Job } from "@/types/job";
+
+export class CvQuotaError extends Error {
+  constructor() {
+    super("Quota d'analyses CV atteint.");
+    this.name = "CvQuotaError";
+  }
+}
+
+export class CvOfferNotFoundError extends Error {
+  constructor() {
+    super("Offre introuvable.");
+    this.name = "CvOfferNotFoundError";
+  }
+}
+
+export class CvProfileRequiredError extends Error {
+  constructor() {
+    super("Déposez d'abord votre CV.");
+    this.name = "CvProfileRequiredError";
+  }
+}
+
+export interface AdviceResponse {
+  advice: CvAdviceResult;
+  cached: boolean;
+  quota: Awaited<ReturnType<typeof getCvQuota>>;
+}
+
+function offerText(job: Job, details: OfferDetails | null): string {
+  const sections = (details?.sections ?? [])
+    .map((section) => `${section.title}: ${section.content}`)
+    .join("\n");
+  return [
+    `Titre: ${job.title}`,
+    `Entreprise: ${job.company || "non précisée"}`,
+    `Lieu: ${job.location}`,
+    `Contrat: ${job.contractTypeRaw || job.contractType}`,
+    job.description ? `Métier: ${job.description}` : "",
+    details?.description ? `Description: ${details.description}` : "",
+    sections,
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 8_000);
+}
+
+export async function getAdviceStatus(userId: number): Promise<CvStatus> {
+  return getCvStatus(userId);
+}
+
+export async function uploadCv(input: {
+  userId: number;
+  buffer: Uint8Array;
+  fileName: string;
+}): Promise<CvStatus> {
+  const extracted = await extractCvFromPdf(input.buffer);
+  await saveCvProfile({
+    userId: input.userId,
+    fileName: input.fileName,
+    cvText: extracted.text,
+    pages: extracted.pages,
+  });
+  return getAdviceStatus(input.userId);
+}
+
+export async function removeCv(userId: number): Promise<void> {
+  await deleteCvProfile(userId);
+}
+
+export async function adviseOnOffer(input: {
+  userId: number;
+  offerId: string;
+  includeLetter: boolean;
+}): Promise<AdviceResponse> {
+  if (!isCvAiConfigured()) {
+    throw new CvAiError("Le conseil CV n'est pas configuré.", "not_configured");
+  }
+
+  const profile = await getCvProfile(input.userId);
+  if (!profile) throw new CvProfileRequiredError();
+
+  const cached = await getCachedCvAdvice({
+    userId: input.userId,
+    offerId: input.offerId,
+    profileHash: profile.contentHash,
+    includeLetter: input.includeLetter,
+  });
+  if (cached) {
+    return { advice: cached, cached: true, quota: await getCvQuota(input.userId) };
+  }
+
+  const quota = await getCvQuota(input.userId);
+  if (quota.daily.remaining <= 0 || quota.monthly.remaining <= 0) {
+    throw new CvQuotaError();
+  }
+
+  const [job, details] = await Promise.all([
+    getOfferJob(input.offerId),
+    getOfferDetail(input.offerId),
+  ]);
+  if (!job) throw new CvOfferNotFoundError();
+
+  const advice = await analyzeCvForOffer({
+    cvText: profile.cvText.slice(0, cvAiConfig.maxCvChars),
+    offerText: offerText(job, details),
+    includeLetter: input.includeLetter,
+  });
+
+  await saveCvAdvice({
+    userId: input.userId,
+    offerId: input.offerId,
+    profileHash: profile.contentHash,
+    includeLetter: input.includeLetter,
+    result: advice,
+  });
+  await recordCvUsage(input.userId, input.offerId);
+
+  return { advice, cached: false, quota: await getCvQuota(input.userId) };
+}
+
+export { CvAiError, CvValidationError };

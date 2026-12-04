@@ -53,6 +53,15 @@ export const serverEnvSchema = z.object({
   ADZUNA_APP_KEY: optionalString,
   ADZUNA_COUNTRY: optionalString,
 
+  CV_AI_ENABLED: booleanFlag,
+  CV_AI_API_KEY: optionalString,
+  CV_AI_BASE_URL: optionalString,
+  CV_AI_MODEL: optionalString,
+  CV_AI_DAILY_LIMIT: optionalNumber,
+  CV_AI_MONTHLY_LIMIT: optionalNumber,
+  CV_AI_TIMEOUT_MS: optionalNumber,
+  CV_AI_MAX_CV_CHARS: optionalNumber,
+
   PASSWORD_RESET_RETENTION_DAYS: optionalNumber,
   SEARCH_HISTORY_RETENTION_DAYS: optionalNumber,
   DATA_EXPORT_RETENTION_DAYS: optionalNumber,

@@ -11,6 +11,9 @@ vi.mock("@/lib/server/offers/repository", () => ({
   getSimilarOffers: vi.fn(async () => []),
 }));
 vi.mock("@/lib/server/offers/detailService", () => ({ getOfferDetail }));
+vi.mock("@/features/cv/components/OfferCvAdvice", () => ({
+  OfferCvAdvice: () => null,
+}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "test-nonce" }),
 }));
