@@ -70,6 +70,19 @@ describe("buildOfferFilters", () => {
 });
 
 describe("compiled SQL", () => {
+  it("matches a curated family on title/metier only", () => {
+    const query = compile({ ...emptyCriteria, keywords: ["informatique"] });
+
+    expect(query?.sql).toContain("role_vector");
+    expect(query?.sql).not.toContain("search_vector");
+  });
+
+  it("keeps full-text matching for an unknown trade", () => {
+    const query = compile({ ...emptyCriteria, keywords: ["boulanger"] });
+
+    expect(query?.sql).toContain("search_vector");
+  });
+
   it("uses parameterised full-text search for keywords", () => {
     const query = compile({ ...emptyCriteria, keywords: ["react"] });
 

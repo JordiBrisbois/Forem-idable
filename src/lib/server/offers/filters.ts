@@ -130,6 +130,15 @@ function tokenCondition(token: string, neighborTerms: NeighborTerms): SQL | unde
 
   const widened = [...terms];
   if (widened.length === 0) return undefined;
+
+  // Curated concepts are precise: match their lexicon on title + metier only.
+  // The exact token is still searched in the whole text for unknown words, but
+  // for a known family it would pull unrelated jobs whose description happens
+  // to contain "informatique".
+  if (expanded.conceptIds.length > 0) {
+    return expandedTermsCondition(widened);
+  }
+
   if (widened.length === 1) return exactTermCondition(token);
 
   return or(exactTermCondition(token), expandedTermsCondition(widened)) as SQL;
