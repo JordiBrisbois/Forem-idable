@@ -24,6 +24,16 @@ describe("normalizeCvAdvice", () => {
     expect(value.coverLetter).toContain("candidature");
   });
 
+  it("removes AI-style em dashes from generated text", () => {
+    const value = normalizeCvAdvice({
+      summary: "Un profil solide — mais encore junior.",
+      strengths: [{ label: "Docker — CI/CD", evidence: "Projet" }],
+    });
+
+    expect(value.summary).not.toContain("—");
+    expect(value.strengths[0].label).not.toContain("—");
+  });
+
   it("falls back to a safe summary and level", () => {
     const value = normalizeCvAdvice({});
 

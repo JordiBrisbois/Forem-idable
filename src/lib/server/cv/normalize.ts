@@ -17,7 +17,12 @@ function pick(source: UnknownRecord, keys: string[]): unknown {
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(/\s+/g, " ").trim().slice(0, max);
+  return value
+    .replace(/\s*[—–]\s*/g, ", ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+,/g, ",")
+    .trim()
+    .slice(0, max);
 }
 
 function list(value: unknown): unknown[] {
