@@ -44,6 +44,63 @@ describe("CV AI analysis", () => {
     expect(result.coverLetter).toBeUndefined();
   });
 
+  it("extracts JSON wrapped in prose and a code fence", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                content: `Voici l'analyse :\n\`\`\`json\n${JSON.stringify(validResult)}\n\`\`\`\nBonne chance.`,
+              },
+            },
+          ],
+        }),
+      })
+    );
+
+    const { analyzeCvForOffer } = await import("./ai");
+    const result = await analyzeCvForOffer({
+      cvText: "Développeur Java",
+      offerText: "Développeur Java backend",
+      includeLetter: false,
+    });
+
+    expect(result.summary).toContain("Très bon profil");
+  });
+
+  it("explains a truncated model answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [{ finish_reason: "length", message: { content: "{\"matchLevel\":\"str" } }],
+        }),
+      })
+    );
+
+    const { analyzeCvForOffer, CvAiError } = await import("./ai");
+
+    await expect(
+      analyzeCvForOffer({
+        cvText: "Développeur Java",
+        offerText: "Développeur Java backend",
+        includeLetter: false,
+      })
+    ).rejects.toThrow(/tronquée/i);
+    await expect(
+      analyzeCvForOffer({
+        cvText: "Développeur Java",
+        offerText: "Développeur Java backend",
+        includeLetter: false,
+      })
+    ).rejects.toBeInstanceOf(CvAiError);
+  });
+
   it("rejects an invalid model answer", async () => {
     vi.stubGlobal(
       "fetch",

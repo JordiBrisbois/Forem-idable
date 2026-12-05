@@ -21,6 +21,7 @@ import {
 import { useOfferPageHref } from "@/features/jobs/hooks/useOfferPageHref";
 import { useSimilarOffers } from "@/features/jobs/hooks/useSimilarOffers";
 import { SimilarOffers } from "@/features/jobs/components/offer-panel/SimilarOffers";
+import { OfferCvAdvice } from "@/features/cv/components/OfferCvAdvice";
 import { getOfferDeadline } from "@/features/jobs/utils/offerDeadline";
 import { buildOfferMailtoLink } from "@/features/jobs/utils/shareOfferMail";
 import { getForemOfferId, getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
@@ -121,6 +122,7 @@ export function OfferPanel({
           ) : (
             <div className="flex flex-col gap-5">
               <OfferDetailView job={job} details={details} />
+              <OfferCvAdvice offerId={job.id} />
               <SimilarOffers jobs={similar} onSelect={onOpenOffer} />
             </div>
           )}

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { logServerEvent } from "@/lib/server/observability";
 import { cvAiConfig } from "./config";
 import type { CvAdviceResult } from "@/lib/server/schema/cv";
 
@@ -37,11 +38,23 @@ interface AnalyzeInput {
 }
 
 function cleanJson(content: string): string {
-  return content
+  const withoutFence = content
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "")
     .trim();
+
+  // Some providers prepend "Voici l'analyse :" or append a sentence after the
+  // object. Keep the outermost object instead of failing on the wrapper.
+  const start = withoutFence.indexOf("{");
+  const end = withoutFence.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    return withoutFence
+      .slice(start, end + 1)
+      .replace(/,\s*([}\]])/g, "$1");
+  }
+
+  return withoutFence;
 }
 
 function messageContent(payload: unknown): string {
@@ -60,7 +73,15 @@ function messageContent(payload: unknown): string {
   throw new CvAiError("Réponse du fournisseur illisible.", "invalid_response");
 }
 
-async function requestCompletion(body: Record<string, unknown>, withJsonMode: boolean) {
+interface Completion {
+  content: string;
+  finishReason: string | null;
+}
+
+async function requestCompletion(
+  body: Record<string, unknown>,
+  withJsonMode: boolean
+): Promise<Completion> {
   const payload = {
     ...body,
     ...(withJsonMode ? { response_format: { type: "json_object" } } : {}),
@@ -90,9 +111,15 @@ async function requestCompletion(body: Record<string, unknown>, withJsonMode: bo
     throw new CvAiError("Le fournisseur IA a refusé la requête.", "provider_error");
   }
 
-  const json = await response.json().catch(() => null);
+  const json = (await response.json().catch(() => null)) as
+    | { choices?: Array<{ finish_reason?: string }> }
+    | null;
   if (!json) throw new CvAiError("Réponse du fournisseur illisible.", "invalid_response");
-  return messageContent(json);
+
+  return {
+    content: messageContent(json),
+    finishReason: json.choices?.[0]?.finish_reason ?? null,
+  };
 }
 
 /**
@@ -142,7 +169,7 @@ ${input.cvText}
 
 Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritures.`;
 
-  const content = await requestCompletion(
+  const completion = await requestCompletion(
     {
       model: cvAiConfig.model,
       messages: [
@@ -150,16 +177,30 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
         { role: "user", content: user },
       ],
       temperature: 0.2,
-      max_tokens: 2600,
+      max_tokens: 4096,
     },
     true
   );
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(cleanJson(content));
+    parsed = JSON.parse(cleanJson(completion.content));
   } catch {
-    throw new CvAiError("La réponse de l'IA n'est pas un JSON valide.", "invalid_response");
+    logServerEvent({
+      category: "cv",
+      action: "ai_invalid_response",
+      level: "warn",
+      meta: {
+        finishReason: completion.finishReason,
+        contentLength: completion.content.length,
+      },
+    });
+    throw new CvAiError(
+      completion.finishReason === "length"
+        ? "La réponse de l'IA est tronquée. Réessayez avec un CV plus court."
+        : "La réponse de l'IA n'est pas un JSON valide.",
+      "invalid_response"
+    );
   }
 
   const result = adviceSchema.safeParse(parsed);
