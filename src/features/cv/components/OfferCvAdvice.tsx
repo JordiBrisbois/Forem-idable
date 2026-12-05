@@ -16,6 +16,7 @@ export function OfferCvAdvice({ offerId }: { offerId: string }) {
   const [open, setOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const advisor = useCvAdvisor(offerId, Boolean(user));
+  const isUnavailable = advisor.status !== null && !advisor.status.configured;
 
   const start = () => {
     if (!user) {
@@ -54,9 +55,13 @@ export function OfferCvAdvice({ offerId }: { offerId: string }) {
             </div>
           </div>
 
-          <Button onClick={start} className="shrink-0 gap-2 self-start sm:self-auto">
+          <Button
+            onClick={start}
+            disabled={isUnavailable}
+            className="shrink-0 gap-2 self-start sm:self-auto"
+          >
             <Sparkles className="size-4" />
-            Analyser mon CV
+            {isUnavailable ? "Bientôt disponible" : "Analyser mon CV"}
           </Button>
         </CardContent>
       </Card>
