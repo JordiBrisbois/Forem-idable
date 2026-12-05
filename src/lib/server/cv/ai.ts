@@ -3,19 +3,20 @@ import { z } from "zod";
 import { logServerEvent } from "@/lib/server/observability";
 import { cvAiConfig } from "./config";
 import type { CvAdviceResult } from "@/lib/server/schema/cv";
+import { normalizeCvAdvice } from "./normalize";
 
 const adviceSchema = z.object({
   matchLevel: z.enum(["strong", "partial", "weak"]),
   summary: z.string().min(1).max(800),
   strengths: z
-    .array(z.object({ label: z.string().min(1).max(160), evidence: z.string().min(1).max(300) }))
+    .array(z.object({ label: z.string().min(1).max(160), evidence: z.string().max(300) }))
     .max(6),
   gaps: z
-    .array(z.object({ label: z.string().min(1).max(160), advice: z.string().min(1).max(300) }))
+    .array(z.object({ label: z.string().min(1).max(160), advice: z.string().max(300) }))
     .max(6),
   missingKeywords: z.array(z.string().min(1).max(60)).max(12),
   bulletRewrites: z
-    .array(z.object({ before: z.string().min(1).max(400), after: z.string().min(1).max(600) }))
+    .array(z.object({ before: z.string().max(400), after: z.string().min(1).max(600) }))
     .max(6),
   advice: z.array(z.string().min(1).max(400)).max(6),
   coverLetter: z.string().min(1).max(4000).optional(),
@@ -203,8 +204,25 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
     );
   }
 
-  const result = adviceSchema.safeParse(parsed);
+  if (process.env.CV_AI_DEBUG_SHAPE === "1") {
+    logServerEvent({
+      category: "cv",
+      action: "ai_response_shape",
+      meta: { keys: Object.keys(parsed as Record<string, unknown>).slice(0, 20) },
+    });
+  }
+
+  const normalized = normalizeCvAdvice(parsed);
+  const result = adviceSchema.safeParse(normalized);
   if (!result.success) {
+    logServerEvent({
+      category: "cv",
+      action: "ai_schema_mismatch",
+      level: "warn",
+      meta: {
+        issues: result.error.issues.map((issue) => issue.path.join(".")).slice(0, 8),
+      },
+    });
     throw new CvAiError("La réponse de l'IA ne respecte pas le format attendu.", "invalid_response");
   }
 
