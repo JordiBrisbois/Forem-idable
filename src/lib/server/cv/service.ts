@@ -1,5 +1,5 @@
 import "server-only";
-import { analyzeCvForOffer, CvAiError } from "./ai";
+import { analyzeCvForOffer, CvAiError, CV_ADVICE_PROMPT_VERSION } from "./ai";
 import { cvAiConfig, isCvAiConfigured } from "./config";
 import { extractCvFromPdf, CvValidationError } from "./pdf";
 import {

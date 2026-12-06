@@ -5,6 +5,8 @@ import { cvAiConfig } from "./config";
 import type { CvAdviceResult } from "@/lib/server/schema/cv";
 import { normalizeCvAdvice } from "./normalize";
 
+export const CV_ADVICE_PROMPT_VERSION = "2";
+
 const adviceSchema = z.object({
   matchLevel: z.enum(["strong", "partial", "weak"]),
   summary: z.string().min(1).max(800),
