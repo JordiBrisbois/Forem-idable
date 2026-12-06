@@ -70,6 +70,7 @@ export function CvAdviceResultView({
 
       <p className="text-sm leading-6 text-foreground">{advice.summary}</p>
 
+      <div className="grid gap-4 md:grid-cols-2">
       {advice.strengths.length > 0 ? (
         <section className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -103,6 +104,7 @@ export function CvAdviceResultView({
           </ul>
         </section>
       ) : null}
+      </div>
 
       {advice.missingKeywords.length > 0 ? (
         <section className="space-y-2">
