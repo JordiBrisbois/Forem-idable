@@ -126,6 +126,7 @@ test("manages data export and account deletion requests from the account page", 
   await page.goto("/account");
 
   await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
+  await page.getByRole("tab", { name: "Données" }).click();
   await expect(page.getByText("Mes données")).toBeVisible();
   await expect(page.getByText("Suppression du compte")).toBeVisible();
 

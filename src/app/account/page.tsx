@@ -195,8 +195,9 @@ export default function AccountPage() {
             {initials(user.firstName, user.lastName, user.email)}
           </span>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-black tracking-tight">{displayName}</h1>
-            <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+            <h1 className="text-2xl font-black tracking-tight">Mon compte</h1>
+            <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
         </div>
         <Badge variant="secondary" className="w-fit px-3 py-1 text-sm capitalize">
