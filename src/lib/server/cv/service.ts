@@ -99,10 +99,14 @@ export async function adviseOnOffer(input: {
   const profile = await getCvProfile(input.userId);
   if (!profile) throw new CvProfileRequiredError();
 
+  // Bump this with prompt/style changes: old cached advice must not survive a
+  // prompt correction, otherwise users keep seeing the previous tone.
+  const cacheHash = `${profile.contentHash}:v${CV_ADVICE_PROMPT_VERSION}`;
+
   const cached = await getCachedCvAdvice({
     userId: input.userId,
     offerId: input.offerId,
-    profileHash: profile.contentHash,
+    profileHash: cacheHash,
     includeLetter: input.includeLetter,
   });
   if (cached) {
@@ -129,7 +133,7 @@ export async function adviseOnOffer(input: {
   await saveCvAdvice({
     userId: input.userId,
     offerId: input.offerId,
-    profileHash: profile.contentHash,
+    profileHash: cacheHash,
     includeLetter: input.includeLetter,
     result: advice,
   });
