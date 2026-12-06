@@ -209,7 +209,7 @@ export default function AccountPage() {
         <div
           role="tablist"
           aria-label="Sections du compte"
-          className="flex w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1"
+          className="flex w-full flex-wrap gap-1 rounded-lg bg-muted p-1"
         >
           {SECTIONS.map((item) => (
             <button
