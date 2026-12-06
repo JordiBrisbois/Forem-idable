@@ -10,6 +10,7 @@ import { AdminApiKeysSection } from "@/features/admin/components/AdminApiKeysSec
 import { AdminClassesSection } from "@/features/admin/components/AdminClassesSection";
 import { AdminCreateCoachDialog } from "@/features/admin/components/AdminCreateCoachDialog";
 import { AdminComplianceSection } from "@/features/admin/components/AdminComplianceSection";
+import { AdminLegalHoldDialog } from "@/features/admin/components/AdminLegalHoldDialog";
 import { AdminFeaturedSearchesSection } from "@/features/admin/components/AdminFeaturedSearchesSection";
 import { AdminAuditLogsSection } from "@/features/admin/components/AdminAuditLogsSection";
 import { AdminAiQuotasSection } from "@/features/admin/components/AdminAiQuotasSection";

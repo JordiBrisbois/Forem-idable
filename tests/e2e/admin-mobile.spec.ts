@@ -175,6 +175,6 @@ test("renders the admin page without horizontal overflow on mobile", async ({ pa
     )
     .toBeLessThan(2);
 
-  await page.getByRole("link", { name: /Coachs/i }).click();
+  await page.getByRole("tab", { name: "Coachs" }).click();
   await expect(page).toHaveURL(/#coachs$/);
 });
