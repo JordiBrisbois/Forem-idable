@@ -141,11 +141,12 @@ export async function adviseOnOffer(input: {
   ]);
   if (!job) throw new CvOfferNotFoundError();
 
-  const advice = await analyzeCvForOffer({
+  const outcome = await analyzeCvForOffer({
     cvText: profile.cvText.slice(0, cvAiConfig.maxCvChars),
     offerText: offerText(job, details),
     includeLetter: input.includeLetter,
   });
+  const advice = outcome.advice;
 
   await saveCvAdvice({
     userId: input.userId,
@@ -155,7 +156,11 @@ export async function adviseOnOffer(input: {
     includeLetter: input.includeLetter,
     result: advice,
   });
-  await recordCvUsage(input.userId, input.offerId);
+  await recordCvUsage(input.userId, input.offerId, {
+    model: cvAiConfig.model,
+    inputTokens: outcome.inputTokens,
+    outputTokens: outcome.outputTokens,
+  });
 
   return {
     advice,

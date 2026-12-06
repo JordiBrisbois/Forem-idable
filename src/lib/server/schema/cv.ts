@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -96,9 +97,37 @@ export const cvUsage = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     offerId: text("offer_id").notNull(),
+    model: text("model").notNull().default(""),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    costUsd: real("cost_usd").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     userCreatedIdx: index("cv_usage_user_created_idx").on(table.userId, table.createdAt),
   })
 );
+
+/** Admin-managed plan ceilings. Hard global caps remain in env. */
+export const aiPlanLimits = pgTable("ai_plan_limits", {
+  plan: text("plan").primaryKey(),
+  dailyLimit: integer("daily_limit").notNull(),
+  monthlyLimit: integer("monthly_limit").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Optional per-user override, bounded by env hard caps and auditable. */
+export const cvUserOverrides = pgTable("cv_user_overrides", {
+  userId: bigint("user_id", { mode: "number" })
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  dailyLimit: integer("daily_limit"),
+  monthlyLimit: integer("monthly_limit"),
+  reason: text("reason").notNull().default(""),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  createdByUserId: bigint("created_by_user_id", { mode: "number" }).references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -20,6 +20,8 @@ export const users = pgTable("users", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   lastCoachActionAt: timestamp("last_coach_action_at", { withTimezone: true }),
   searchGoal: text("search_goal").$type<SearchGoal>().notNull().default("job"),
+  /** Commercial AI entitlement; roles stay authorization-only. */
+  aiPlan: text("ai_plan").notNull().default("standard"),
   beneficiaryStage: text("beneficiary_stage")
     .$type<BeneficiaryStage>()
     .notNull()

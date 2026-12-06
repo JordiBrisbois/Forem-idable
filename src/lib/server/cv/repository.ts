@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { cvAiConfig } from "./config";
+import { resolveCvQuota, type ResolvedCvQuota } from "./entitlements";
 import type { CvAdviceResult } from "@/lib/server/schema/cv";
 
 export const MAX_CV_PROFILES = 5;
@@ -42,10 +43,7 @@ export interface CvProfileMeta {
   updatedAt: string;
 }
 
-export interface CvQuota {
-  daily: { used: number; limit: number; remaining: number };
-  monthly: { used: number; limit: number; remaining: number };
-}
+export type CvQuota = ResolvedCvQuota;
 
 export interface CvStatus {
   configured: boolean;
@@ -329,35 +327,24 @@ export async function saveCvAdvice(input: {
 }
 
 export async function getCvQuota(userId: number): Promise<CvQuota> {
-  await ensureDatabase();
-  const result = await db.query<{ daily: string; monthly: string }>(
-    `SELECT
-       COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW()))::text AS daily,
-       COUNT(*) FILTER (WHERE created_at >= date_trunc('month', NOW()))::text AS monthly
-     FROM cv_usage WHERE user_id = $1`,
-    [userId]
-  );
-
-  const dailyUsed = Number(result.rows[0]?.daily ?? 0);
-  const monthlyUsed = Number(result.rows[0]?.monthly ?? 0);
-
-  return {
-    daily: {
-      used: dailyUsed,
-      limit: cvAiConfig.dailyLimit,
-      remaining: Math.max(0, cvAiConfig.dailyLimit - dailyUsed),
-    },
-    monthly: {
-      used: monthlyUsed,
-      limit: cvAiConfig.monthlyLimit,
-      remaining: Math.max(0, cvAiConfig.monthlyLimit - monthlyUsed),
-    },
-  };
+  return resolveCvQuota(userId);
 }
 
-export async function recordCvUsage(userId: number, offerId: string): Promise<void> {
+export async function recordCvUsage(
+  userId: number,
+  offerId: string,
+  usage: { model: string; inputTokens: number; outputTokens: number }
+): Promise<void> {
   await ensureDatabase();
-  await db.query(`INSERT INTO cv_usage (user_id, offer_id) VALUES ($1, $2)`, [userId, offerId]);
+  const cost =
+    (usage.inputTokens / 1_000_000) * cvAiConfig.inputCostPerMillionTokens +
+    (usage.outputTokens / 1_000_000) * cvAiConfig.outputCostPerMillionTokens;
+  await db.query(
+    `INSERT INTO cv_usage
+       (user_id, offer_id, model, input_tokens, output_tokens, cost_usd)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [userId, offerId, usage.model, usage.inputTokens, usage.outputTokens, cost]
+  );
 }
 
 export async function getCvStatus(userId: number): Promise<CvStatus> {

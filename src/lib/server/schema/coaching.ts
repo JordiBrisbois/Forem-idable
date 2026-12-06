@@ -1,4 +1,4 @@
-import { bigint, bigserial, index, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, bigserial, index, integer, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { BeneficiaryStage } from "@/types/beneficiaryStage";
 import { users } from "./identity";
 
@@ -13,6 +13,11 @@ export const coachGroups = pgTable(
     managerCoachUserId: bigint("manager_coach_user_id", { mode: "number" }).references(() => users.id, {
       onDelete: "set null",
     }),
+    /** Optional per-member CV analysis limits for this cohort. */
+    cvDailyLimit: integer("cv_daily_limit"),
+    cvMonthlyLimit: integer("cv_monthly_limit"),
+    /** Optional shared monthly pool across all members. */
+    cvMonthlyPool: integer("cv_monthly_pool"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

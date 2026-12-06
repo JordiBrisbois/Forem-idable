@@ -90,7 +90,7 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetPanel size="lg">
+      <SheetPanel size="xl">
         <SheetPanelHeader>
           <SheetTitle className="flex items-center gap-2 pr-8 text-lg">
             <Sparkles className="size-5 text-primary" />
@@ -315,6 +315,7 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                       <Badge variant="outline">
                         {quota?.monthly.remaining ?? 0} ce mois
                       </Badge>
+                      {quota?.source ? <Badge variant="secondary">{quota.source}</Badge> : null}
                     </div>
                     <Button
                       type="button"
@@ -333,7 +334,11 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                     </Button>
                   </div>
 
-                  {(quota?.daily.remaining ?? 0) === 0 ? (
+                  {quota?.globalBlocked ? (
+                    <p className="text-xs text-destructive">
+                      Service momentanément indisponible : quota global atteint.
+                    </p>
+                  ) : (quota?.daily.remaining ?? 0) === 0 ? (
                     <p className="text-xs text-muted-foreground">
                       Quota journalier atteint. Revenez demain ou réutilisez une analyse déjà
                       générée pour cette offre.

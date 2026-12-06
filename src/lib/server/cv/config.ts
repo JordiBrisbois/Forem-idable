@@ -30,6 +30,12 @@ export const cvAiConfig = {
   timeoutMs: positiveInt(process.env.CV_AI_TIMEOUT_MS, 60_000),
   maxCvChars: positiveInt(process.env.CV_AI_MAX_CV_CHARS, 30_000),
   maxPdfBytes: 10 * 1024 * 1024,
+  hardDailyPerUser: positiveInt(process.env.CV_AI_HARD_DAILY_PER_USER, 50),
+  hardMonthlyPerUser: positiveInt(process.env.CV_AI_HARD_MONTHLY_PER_USER, 500),
+  globalDailyRequests: positiveInt(process.env.CV_AI_GLOBAL_DAILY_REQUESTS, 1000),
+  globalMonthlyBudgetUsd: Number(process.env.CV_AI_GLOBAL_MONTHLY_BUDGET_USD) || 100,
+  inputCostPerMillionTokens: Number(process.env.CV_AI_INPUT_COST_PER_MILLION) || 0,
+  outputCostPerMillionTokens: Number(process.env.CV_AI_OUTPUT_COST_PER_MILLION) || 0,
   maxPdfPages: 8,
 } as const;
 

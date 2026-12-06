@@ -40,8 +40,8 @@ describe("CV AI analysis", () => {
       includeLetter: false,
     });
 
-    expect(result.matchLevel).toBe("strong");
-    expect(result.coverLetter).toBeUndefined();
+    expect(result.advice.matchLevel).toBe("strong");
+    expect(result.advice.coverLetter).toBeUndefined();
   });
 
   it("extracts JSON wrapped in prose and a code fence", async () => {
@@ -69,7 +69,7 @@ describe("CV AI analysis", () => {
       includeLetter: false,
     });
 
-    expect(result.summary).toContain("Très bon profil");
+    expect(result.advice.summary).toContain("Très bon profil");
   });
 
   it("explains a truncated model answer", async () => {

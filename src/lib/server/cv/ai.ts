@@ -79,6 +79,14 @@ function messageContent(payload: unknown): string {
 interface Completion {
   content: string;
   finishReason: string | null;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface CvAiOutcome {
+  advice: CvAdviceResult;
+  inputTokens: number;
+  outputTokens: number;
 }
 
 async function requestCompletion(
@@ -115,13 +123,18 @@ async function requestCompletion(
   }
 
   const json = (await response.json().catch(() => null)) as
-    | { choices?: Array<{ finish_reason?: string }> }
+    | {
+        choices?: Array<{ finish_reason?: string }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      }
     | null;
   if (!json) throw new CvAiError("Réponse du fournisseur illisible.", "invalid_response");
 
   return {
     content: messageContent(json),
     finishReason: json.choices?.[0]?.finish_reason ?? null,
+    inputTokens: json.usage?.prompt_tokens ?? 0,
+    outputTokens: json.usage?.completion_tokens ?? 0,
   };
 }
 
@@ -131,7 +144,7 @@ async function requestCompletion(
  * The CV and offer are untrusted data, delimited and explicitly ignored as
  * instructions. The output is validated before it can reach the database or UI.
  */
-export async function analyzeCvForOffer(input: AnalyzeInput): Promise<CvAdviceResult> {
+export async function analyzeCvForOffer(input: AnalyzeInput): Promise<CvAiOutcome> {
   if (!cvAiConfig.enabled || !cvAiConfig.apiKey) {
     throw new CvAiError("Le conseil CV n'est pas configuré.", "not_configured");
   }
@@ -239,5 +252,9 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
     delete result.data.coverLetter;
   }
 
-  return result.data;
+  return {
+    advice: result.data,
+    inputTokens: completion.inputTokens,
+    outputTokens: completion.outputTokens,
+  };
 }

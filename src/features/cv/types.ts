@@ -15,8 +15,12 @@ export interface CvQuotaWindow {
 }
 
 export interface CvQuota {
+  plan: string;
+  source: string;
   daily: CvQuotaWindow;
   monthly: CvQuotaWindow;
+  hardCapped: boolean;
+  globalBlocked: boolean;
 }
 
 export interface CvStatus {

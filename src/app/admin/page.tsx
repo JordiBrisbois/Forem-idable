@@ -10,6 +10,7 @@ import {
   KeyRound,
   Search,
   ShieldCheck,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { useToastFeedback } from "@/hooks/useToastFeedback";
@@ -22,6 +23,7 @@ import { AdminCreateCoachDialog } from "@/features/admin/components/AdminCreateC
 import { AdminComplianceSection } from "@/features/admin/components/AdminComplianceSection";
 import { AdminFeaturedSearchesSection } from "@/features/admin/components/AdminFeaturedSearchesSection";
 import { AdminAuditLogsSection } from "@/features/admin/components/AdminAuditLogsSection";
+import { AdminAiQuotasSection } from "@/features/admin/components/AdminAiQuotasSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +61,7 @@ function SummaryCard({
 }
 
 const ADMIN_SECTIONS = [
+  { id: "ia", label: "IA", icon: Sparkles },
   { id: "classes", label: "Classes", icon: Users },
   { id: "coachs", label: "Coachs", icon: Users },
   { id: "recherches", label: "Recherches", icon: Search },
@@ -270,6 +273,10 @@ export default function AdminPage() {
           description="Gels actifs bloquant une suppression ou une purge."
           icon={ShieldCheck}
         />
+      </div>
+
+      <div id="ia">
+        <AdminAiQuotasSection />
       </div>
 
       <div id="recherches">
