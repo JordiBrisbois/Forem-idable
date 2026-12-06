@@ -1,26 +1,29 @@
 "use client";
 
-import { canCoach } from "@/lib/authz";
-
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { UserRound } from "lucide-react";
+import {
+  Bell,
+  FileText,
+  LockKeyhole,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { AccountAccessPrompt } from "@/components/auth/AccountAccessPrompt";
 import { runtimeConfig } from "@/config/runtime";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/hooks/useSettings";
 import { useAccountApiKeys } from "@/hooks/useAccountApiKeys";
 import { useToastFeedback } from "@/hooks/useToastFeedback";
-
-import {
-  ApiKeyFormValues,
-  apiKeySchema,
-} from "./account.schemas";
+import { CvProfilesSection } from "@/features/cv/components/CvProfilesSection";
+import { useCvProfiles } from "@/features/cv/hooks/useCvProfiles";
+import { canCoach } from "@/lib/authz";
+import { ApiKeyFormValues, apiKeySchema } from "./account.schemas";
 import { useProfileForm } from "./hooks/useProfileForm";
 import { usePasswordForm } from "./hooks/usePasswordForm";
 import { useDataExports } from "./hooks/useDataExports";
@@ -36,42 +39,42 @@ import { TwoFactorSection } from "./components/TwoFactorSection";
 import { SessionsSection } from "./components/SessionsSection";
 import { PasskeysSection } from "./components/PasskeysSection";
 
-const sectionClassName = "overflow-hidden shadow-sm";
+type AccountSection = "overview" | "profile" | "cv" | "alerts" | "security" | "data" | "api";
+
+const SECTIONS: Array<{ id: AccountSection; label: string }> = [
+  { id: "overview", label: "Vue d'ensemble" },
+  { id: "profile", label: "Profil" },
+  { id: "cv", label: "Mes CV" },
+  { id: "alerts", label: "Alertes" },
+  { id: "security", label: "Sécurité" },
+  { id: "data", label: "Données" },
+];
+
+function isSection(value: string | null): value is AccountSection {
+  return SECTIONS.some((section) => section.id === value) || value === "api";
+}
+
+function setSectionInUrl(section: AccountSection) {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (section === "overview") url.searchParams.delete("section");
+  else url.searchParams.set("section", section);
+  window.history.replaceState({}, "", url);
+}
 
 function AccountPageSkeleton() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-10 w-56" />
-          <Skeleton className="h-4 w-full max-w-2xl" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-8 w-24" />
-        </div>
-      </section>
-
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-7 w-40" />
-            <Skeleton className="h-4 w-full max-w-3xl" />
-          </div>
-          <div className="grid gap-6 lg:grid-cols-2">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="flex flex-col gap-3">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Skeleton className="h-32 w-full rounded-2xl" />
+      <Skeleton className="h-10 w-full max-w-3xl" />
+      <Skeleton className="h-72 w-full rounded-2xl" />
     </div>
   );
+}
+
+function initials(firstName: string, lastName: string, email: string): string {
+  const value = `${firstName.charAt(0)}${lastName.charAt(0)}`.trim();
+  return value || email.charAt(0).toUpperCase() || "?";
 }
 
 export default function AccountPage() {
@@ -81,14 +84,12 @@ export default function AccountPage() {
   const password = usePasswordForm();
   const dataExports = useDataExports();
   const accountDeletion = useAccountDeletion();
+  const [section, setSection] = useState<AccountSection>("overview");
 
   const apiKeyForm = useForm<ApiKeyFormValues>({
     resolver: zodResolver(apiKeySchema),
     mode: "onChange",
-    defaultValues: {
-      name: "",
-      expiry: "none",
-    },
+    defaultValues: { name: "", expiry: "none" },
   });
   const [currentApiKeyName = "", currentApiKeyExpiry = "none"] = useWatch({
     control: apiKeyForm.control,
@@ -97,6 +98,7 @@ export default function AccountPage() {
 
   const canManageApiKeys = canCoach(user?.role);
   const apiKeys = useAccountApiKeys({ enabled: canManageApiKeys });
+  const cvProfiles = useCvProfiles(Boolean(user) && section === "cv");
 
   useToastFeedback(profile.feedback, { title: "Mise à jour du profil" });
   useToastFeedback(password.feedback, { title: "Mot de passe" });
@@ -104,22 +106,30 @@ export default function AccountPage() {
   useToastFeedback(dataExports.feedback, { title: "Export de données" });
   useToastFeedback(accountDeletion.feedback, { title: "Suppression du compte" });
 
-  const canSubmitApiKey =
-    !apiKeys.isCreating &&
-    currentApiKeyName.trim().length > 0 &&
-    apiKeyForm.formState.isValid;
-
-  const createApiKey = useCallback(async (values: ApiKeyFormValues) => {
-    const wasCreated = await apiKeys.createApiKey(values);
-    if (!wasCreated) {
-      return;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("section");
+    if (isSection(requested)) {
+      // Deep-link section; runs once on mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSection(requested);
     }
+  }, []);
 
-    apiKeyForm.reset({
-      name: "",
-      expiry: "none",
-    });
-  }, [apiKeyForm, apiKeys]);
+  const changeSection = useCallback((next: string) => {
+    if (!isSection(next)) return;
+    setSection(next);
+    setSectionInUrl(next);
+  }, []);
+
+  const createApiKey = useCallback(
+    async (values: ApiKeyFormValues) => {
+      const wasCreated = await apiKeys.createApiKey(values);
+      if (!wasCreated) return;
+      apiKeyForm.reset({ name: "", expiry: "none" });
+    },
+    [apiKeyForm, apiKeys]
+  );
 
   const handleSearchModeChange = useCallback(
     (value: "AND" | "OR") => {
@@ -128,84 +138,221 @@ export default function AccountPage() {
     [updateSettings]
   );
 
-  if (isLoading || !isSettingsLoaded) {
-    return <AccountPageSkeleton />;
-  }
+  if (isLoading || !isSettingsLoaded) return <AccountPageSkeleton />;
 
   if (!user) {
     return (
       <AccountAccessPrompt
         title="Mon compte"
-        description="Connectez-vous pour gérer votre profil, votre mot de passe et vos clés API."
-        summary="Avec un compte, vous retrouvez votre suivi, vos paramètres personnels et, pour les coachs, vos clés API."
+        description="Connectez-vous pour gérer votre profil, vos CV et vos paramètres."
+        summary="Avec un compte, vous retrouvez votre suivi, vos CV et vos préférences."
       />
     );
   }
 
-  return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-4 rounded-2xl border bg-card p-6 shadow-sm sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-black tracking-tight">Mon compte</h1>
-          <p className="max-w-2xl text-muted-foreground">
-            Gérez votre profil, votre sécurité et vos préférences sans perdre d&apos;espace à
-            l&apos;écran.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="gap-2 px-3 py-1 text-sm">
-            <UserRound className="h-3.5 w-3.5" />
-            {user.email}
-          </Badge>
-          <Badge variant="secondary" className="px-3 py-1 text-sm capitalize">
-            {user.role}
-          </Badge>
-        </div>
-      </div>
+  const displayName = `${user.firstName} ${user.lastName}`.trim() || user.email;
+  const canSubmitApiKey =
+    !apiKeys.isCreating &&
+    currentApiKeyName.trim().length > 0 &&
+    apiKeyForm.formState.isValid;
 
-      <div className="grid gap-6">
-        <Card className={sectionClassName}>
-          <CardHeader>
-            <div className="flex flex-col gap-1">
-              <CardTitle className="text-xl">Compte</CardTitle>
-              <CardDescription>
-                Gérez votre identité, votre mot de passe et vos préférences de recherche depuis un
-                seul espace.
-              </CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-6">
-            <div className="grid gap-6 items-start lg:grid-cols-2">
+  const overviewCards = [
+    {
+      icon: UserRound,
+      title: "Profil",
+      description: "Nom, prénom et préférences de recherche.",
+      action: "Modifier",
+      section: "profile" as const,
+    },
+    {
+      icon: FileText,
+      title: "Mes CV",
+      description: "Jusqu'à 5 CV, un par défaut proposé sur les offres.",
+      action: "Gérer mes CV",
+      section: "cv" as const,
+    },
+    {
+      icon: Bell,
+      title: "Alertes",
+      description: "Recherches enregistrées et emails quotidiens.",
+      action: "Voir mes alertes",
+      section: "alerts" as const,
+    },
+    {
+      icon: ShieldCheck,
+      title: "Sécurité",
+      description: "Mot de passe, 2FA, passkeys et sessions.",
+      action: "Gérer la sécurité",
+      section: "security" as const,
+    },
+  ];
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
+      <header className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary">
+            {initials(user.firstName, user.lastName, user.email)}
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl font-black tracking-tight">{displayName}</h1>
+            <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+        <Badge variant="secondary" className="w-fit px-3 py-1 text-sm capitalize">
+          {user.role}
+        </Badge>
+      </header>
+
+      <div className="flex flex-col gap-4">
+        <div
+          role="tablist"
+          aria-label="Sections du compte"
+          className="flex w-full gap-1 overflow-x-auto rounded-lg bg-muted p-1"
+        >
+          {SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={section === item.id}
+              className="rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-sm"
+              data-active={section === item.id}
+              onClick={() => changeSection(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+          {canManageApiKeys ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={section === "api"}
+              className="rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-sm"
+              data-active={section === "api"}
+              onClick={() => changeSection("api")}
+            >
+              API
+            </button>
+          ) : null}
+        </div>
+
+        {section === "overview" ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {overviewCards.map((card) => (
+              <Card key={card.title} className="min-w-0 shadow-sm">
+                <CardContent className="flex items-start gap-3 p-5">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                    <card.icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{card.title}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">{card.description}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="mt-2 h-8 px-2"
+                      onClick={() => changeSection(card.section)}
+                    >
+                      {card.action}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : null}
+
+        {section === "profile" ? (
+          <Card className="shadow-sm">
+            <CardHeader>
+              <CardTitle>Profil et préférences</CardTitle>
+              <CardDescription>Votre identité et le mode de recherche par défaut.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-6">
               <ProfileSection
                 form={profile.form}
                 canSubmit={profile.canSubmit}
                 isSubmitting={profile.isSaving}
                 onSubmit={profile.save}
               />
-              <PasswordSection
-                form={password.form}
-                canSubmit={password.canSubmit}
-                isSubmitting={password.isSaving}
-                onSubmit={password.save}
+              <SearchPreferencesSection
+                value={settings.defaultSearchMode}
+                onChange={handleSearchModeChange}
               />
-            </div>
+            </CardContent>
+          </Card>
+        ) : null}
 
-            <Separator />
+        {section === "cv" ? (
+          <Card className="shadow-sm">
+            <CardContent className="p-5 sm:p-6">
+              <CvProfilesSection
+                profiles={cvProfiles.status?.profiles ?? []}
+                isLoading={cvProfiles.isLoading}
+                isUploading={cvProfiles.isUploading}
+                onUpload={cvProfiles.upload}
+                onRename={cvProfiles.rename}
+                onMakeDefault={cvProfiles.makeDefault}
+                onDelete={cvProfiles.remove}
+              />
+              {cvProfiles.error ? (
+                <p role="alert" className="mt-3 text-sm text-destructive">
+                  {cvProfiles.error}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
 
-            <SearchPreferencesSection
-              value={settings.defaultSearchMode}
-              onChange={handleSearchModeChange}
+        {section === "alerts" ? (
+          runtimeConfig.features.jobSearch ? <JobAlertsSection enabled={Boolean(user)} /> : null
+        ) : null}
+
+        {section === "security" ? (
+          <div className="grid gap-4">
+            <Card className="shadow-sm">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <LockKeyhole className="size-4 text-muted-foreground" />
+                  Mot de passe
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PasswordSection
+                  form={password.form}
+                  canSubmit={password.canSubmit}
+                  isSubmitting={password.isSaving}
+                  onSubmit={password.save}
+                />
+              </CardContent>
+            </Card>
+            <TwoFactorSection />
+            <PasskeysSection />
+            <SessionsSection />
+          </div>
+        ) : null}
+
+        {section === "data" ? (
+          <div className="grid gap-4 xl:grid-cols-2">
+            <DataExportSection
+              requests={dataExports.requests}
+              isLoading={dataExports.isLoading}
+              isExporting={dataExports.isGenerating}
+              onCreate={dataExports.generate}
+              onDownload={dataExports.download}
             />
-          </CardContent>
-        </Card>
+            <AccountDeletionSection
+              requests={accountDeletion.requests}
+              isLoading={accountDeletion.isLoading}
+              isSubmitting={accountDeletion.isSubmitting}
+              onSubmit={accountDeletion.submit}
+              onCancel={accountDeletion.cancel}
+            />
+          </div>
+        ) : null}
 
-        {runtimeConfig.features.jobSearch ? <JobAlertsSection enabled={Boolean(user)} /> : null}
-
-        <TwoFactorSection />
-
-        <PasskeysSection />
-
-        {canManageApiKeys ? (
+        {canManageApiKeys && section === "api" ? (
           <ApiKeysSection
             form={apiKeyForm}
             apiKeys={apiKeys.apiKeys}
@@ -220,25 +367,6 @@ export default function AccountPage() {
             onRevoke={apiKeys.revokeApiKey}
           />
         ) : null}
-
-        <SessionsSection />
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <DataExportSection
-            requests={dataExports.requests}
-            isLoading={dataExports.isLoading}
-            isExporting={dataExports.isGenerating}
-            onCreate={dataExports.generate}
-            onDownload={dataExports.download}
-          />
-          <AccountDeletionSection
-            requests={accountDeletion.requests}
-            isLoading={accountDeletion.isLoading}
-            isSubmitting={accountDeletion.isSubmitting}
-            onSubmit={accountDeletion.submit}
-            onCancel={accountDeletion.cancel}
-          />
-        </div>
       </div>
     </div>
   );

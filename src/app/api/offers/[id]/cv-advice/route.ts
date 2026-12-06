@@ -16,6 +16,7 @@ export const maxDuration = 90;
 
 const bodySchema = z.object({
   includeLetter: z.boolean().default(false),
+  profileId: z.number().int().positive().optional(),
 });
 
 export const POST = withSessionHandler(
@@ -48,6 +49,7 @@ export const POST = withSessionHandler(
       const result = await adviseOnOffer({
         userId: user.id,
         offerId,
+        profileId: body.profileId,
         includeLetter: body.includeLetter,
       });
       return NextResponse.json(result);

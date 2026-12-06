@@ -1,7 +1,10 @@
 export interface CvProfileMeta {
+  id: number;
+  label: string;
   fileName: string;
   contentHash: string;
   pages: number;
+  isDefault: boolean;
   updatedAt: string;
 }
 
@@ -19,7 +22,8 @@ export interface CvQuota {
 export interface CvStatus {
   configured: boolean;
   model: string;
-  profile: CvProfileMeta | null;
+  profiles: CvProfileMeta[];
+  defaultProfileId: number | null;
   quota: CvQuota;
 }
 
@@ -37,5 +41,6 @@ export interface CvAdviceResult {
 export interface CvAdviceResponse {
   advice: CvAdviceResult;
   cached: boolean;
+  profileId: number;
   quota: CvQuota;
 }

@@ -42,6 +42,10 @@ vi.mock("sonner", () => ({
   }),
 }));
 
+function openSection(name: string) {
+  fireEvent.click(screen.getByRole("tab", { name }));
+}
+
 describe("AccountPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -117,6 +121,7 @@ describe("AccountPage", () => {
     });
 
     render(<AccountPage />);
+    openSection("Profil");
 
     await waitFor(() => {
       expect(screen.getByLabelText("Prénom")).toHaveValue("Camille");
@@ -147,6 +152,7 @@ describe("AccountPage", () => {
 
   it("enables the profile button after removing a single character", async () => {
     render(<AccountPage />);
+    openSection("Profil");
 
     const submitButton = screen.getByRole("button", { name: "Enregistrer le profil" });
 
@@ -167,6 +173,7 @@ describe("AccountPage", () => {
 
   it("shows a field error when password confirmation does not match", async () => {
     render(<AccountPage />);
+    openSection("Sécurité");
 
     fireEvent.change(screen.getByLabelText("Mot de passe actuel"), {
       target: { value: "oldpassword" },
@@ -184,6 +191,7 @@ describe("AccountPage", () => {
 
   it("renders password form with current password field", async () => {
     render(<AccountPage />);
+    openSection("Sécurité");
 
     expect(screen.getByLabelText("Mot de passe actuel")).toBeInTheDocument();
     expect(screen.getByLabelText("Nouveau mot de passe")).toBeInTheDocument();
@@ -201,6 +209,7 @@ describe("AccountPage", () => {
     });
 
     render(<AccountPage />);
+    openSection("Profil");
 
     await act(async () => {
       fireEvent.click(screen.getByRole("radio", { name: "ET" }));

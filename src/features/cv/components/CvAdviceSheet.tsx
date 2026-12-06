@@ -17,6 +17,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import {
   Sheet,
@@ -51,11 +59,15 @@ function formatDate(value: string): string {
 export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [label, setLabel] = useState("");
+  const [showUpload, setShowUpload] = useState(false);
   const [consent, setConsent] = useState(false);
   const [includeLetter, setIncludeLetter] = useState(false);
 
   const status = advisor.status;
-  const profile = status?.profile ?? null;
+  const profiles = status?.profiles ?? [];
+  const profile =
+    profiles.find((item) => item.id === advisor.selectedProfileId) ?? null;
   const quota = status?.quota;
   const canAnalyze =
     Boolean(profile) &&
@@ -66,10 +78,12 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
 
   const saveProfile = async () => {
     if (!file || !consent) return;
-    const saved = await advisor.upload(file, consent);
+    const saved = await advisor.upload(file, consent, label.trim() || "Mon CV");
     if (saved) {
       toast.success("CV enregistré. Il sera réutilisé pour les prochaines offres.");
       setFile(null);
+      setLabel("");
+      setShowUpload(false);
       setConsent(false);
     }
   };
@@ -112,65 +126,99 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
             <>
               <SheetPanelSection
                 title="Votre CV"
-                description="Un seul CV est conservé par compte, pour éviter de le redéposer à chaque offre."
+                description="Jusqu'à 5 CV par compte. Le CV par défaut est présélectionné."
               >
-                {profile ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{profile.fileName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {profile.pages > 0 ? `${profile.pages} page${profile.pages > 1 ? "s" : ""} · ` : ""}
-                          modifié le {formatDate(profile.updatedAt)}
-                        </p>
+                {profiles.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    <Select
+                      value={profile ? String(profile.id) : ""}
+                      onValueChange={(value) => advisor.selectProfile(Number(value))}
+                    >
+                      <SelectTrigger aria-label="CV à utiliser">
+                        <SelectValue placeholder="Choisir un CV" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {profiles.map((item) => (
+                          <SelectItem key={item.id} value={String(item.id)}>
+                            {item.label}
+                            {item.isDefault ? " (par défaut)" : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    {profile ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <FileText className="size-4 shrink-0 text-muted-foreground" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{profile.label}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {profile.fileName} ·{" "}
+                              {profile.pages > 0
+                                ? `${profile.pages} page${profile.pages > 1 ? "s" : ""} · `
+                                : ""}
+                              {formatDate(profile.updatedAt)}
+                              {profile.isDefault ? " · par défaut" : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label="Supprimer mon CV"
+                                disabled={advisor.isUploading}
+                              >
+                                <Trash2 className="size-4 text-destructive" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Supprimer ce CV ?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Le texte de ce CV et ses conseils seront supprimés. Cette
+                                  action est définitive.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() =>
+                                    void advisor.remove(profile.id).then((ok) => {
+                                      if (ok) toast.success("CV supprimé.");
+                                    })
+                                  }
+                                >
+                                  Supprimer
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1">
+                    ) : null}
+
+                    {profiles.length < 5 ? (
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => inputRef.current?.click()}
+                        className="w-fit"
+                        onClick={() => setShowUpload(true)}
                         disabled={advisor.isUploading}
                       >
-                        Remplacer
+                        <Upload className="size-3.5" />
+                        Ajouter un CV
                       </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label="Supprimer mon CV"
-                            disabled={advisor.isUploading}
-                          >
-                            <Trash2 className="size-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Supprimer votre CV ?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Le texte du CV et les conseils déjà générés seront supprimés. Cette
-                              action est définitive.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => void advisor.remove().then((ok) => {
-                                if (ok) toast.success("CV supprimé.");
-                              })}
-                            >
-                              Supprimer
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
+                    ) : null}
                   </div>
-                ) : (
+                ) : null}
+
+                {!profile || showUpload ? (
                   <div className="space-y-3">
                     <button
                       type="button"
@@ -185,6 +233,17 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                         10 Mo max, 8 pages, PDF avec texte sélectionnable.
                       </span>
                     </button>
+
+                    <div className="space-y-1">
+                      <Label htmlFor="cv-label">Nom du CV</Label>
+                      <Input
+                        id="cv-label"
+                        value={label}
+                        onChange={(event) => setLabel(event.target.value)}
+                        placeholder="Ex. DevOps junior"
+                        maxLength={60}
+                      />
+                    </div>
 
                     <label className="flex items-start gap-2 text-xs text-muted-foreground">
                       <Checkbox
@@ -208,7 +267,7 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                       Enregistrer mon CV
                     </Button>
                   </div>
-                )}
+                ) : null}
 
                 <input
                   ref={inputRef}
@@ -218,6 +277,7 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                   aria-label="Choisir un CV au format PDF"
                   onChange={(event) => {
                     setFile(event.target.files?.[0] ?? null);
+                    setShowUpload(true);
                     setConsent(false);
                   }}
                 />

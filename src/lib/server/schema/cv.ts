@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -24,17 +25,25 @@ export const cvProfiles = pgTable(
     id: bigserial("id", { mode: "number" }).primaryKey(),
     userId: bigint("user_id", { mode: "number" })
       .notNull()
-      .unique()
       .references(() => users.id, { onDelete: "cascade" }),
+    label: text("label").notNull().default("Mon CV"),
     fileName: text("file_name").notNull(),
     contentHash: text("content_hash").notNull(),
     cvText: text("cv_text").notNull(),
     pageCount: integer("page_count").notNull().default(0),
+    isDefault: boolean("is_default").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
     hashIdx: index("cv_profiles_hash_idx").on(table.contentHash),
+    userHashUnique: uniqueIndex("cv_profiles_user_hash_unique").on(
+      table.userId,
+      table.contentHash
+    ),
+    userDefaultUnique: uniqueIndex("cv_profiles_user_default_unique")
+      .on(table.userId)
+      .where(sql`${table.isDefault} = true`),
   })
 );
 
@@ -58,6 +67,9 @@ export const cvAdvices = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     offerId: text("offer_id").notNull(),
+    profileId: bigint("profile_id", { mode: "number" }).references(() => cvProfiles.id, {
+      onDelete: "cascade",
+    }),
     profileHash: text("profile_hash").notNull(),
     result: jsonb("result").$type<CvAdviceResult>().notNull(),
     model: text("model").notNull(),

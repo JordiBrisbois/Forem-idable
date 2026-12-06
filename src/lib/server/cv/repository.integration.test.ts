@@ -3,12 +3,15 @@ import { beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/server/db";
 import { describeWithDatabase, resetDatabase } from "@/lib/server/testFixtures";
 import {
+  CvProfileLimitError,
+  createCvProfile,
   deleteCvProfile,
   getCachedCvAdvice,
-  getCvProfile,
-  getCvQuota,
+  getCvStatus,
+  listCvProfiles,
+  renameCvProfile,
   saveCvAdvice,
-  saveCvProfile,
+  setDefaultCvProfile,
 } from "./repository";
 import type { CvAdviceResult } from "@/lib/server/schema/cv";
 
@@ -22,58 +25,88 @@ const advice: CvAdviceResult = {
   advice: ["Mettre les projets récents en avant"],
 };
 
-describeWithDatabase("CV advice repository (integration)", () => {
+async function user() {
+  const result = await db.query<{ id: number }>(
+    `INSERT INTO users (email, first_name, last_name, role)
+     VALUES ('cv@forem.test','Cv','Test','user') RETURNING id`
+  );
+  return Number(result.rows[0].id);
+}
+
+async function add(userId: number, index: number) {
+  return createCvProfile({
+    userId,
+    label: `CV ${index}`,
+    fileName: `cv-${index}.pdf`,
+    cvText: `Développeur Java, expérience ${index}`,
+    pages: 1,
+  });
+}
+
+describeWithDatabase("multi-CV repository (integration)", () => {
   beforeEach(async () => {
     await resetDatabase();
   });
 
-  it("stores one CV per user and counts usage", async () => {
-    const user = await db.query<{ id: number }>(
-      `INSERT INTO users (email, first_name, last_name, role)
-       VALUES ('cv@forem.test','Cv','Test','user') RETURNING id`
-    );
-    const userId = Number(user.rows[0].id);
+  it("keeps one default, deduplicates hashes and caps at five", async () => {
+    const userId = await user();
+    const first = await add(userId, 1);
+    expect(first.profile.isDefault).toBe(true);
 
-    const first = await saveCvProfile({
+    const duplicate = await createCvProfile({
       userId,
-      fileName: "cv.pdf",
-      cvText: "Développeur Java avec cinq ans d'expérience.",
-      pages: 2,
-    });
-    const second = await saveCvProfile({
-      userId,
-      fileName: "cv-2026.pdf",
-      cvText: "Développeur Java et Spring.",
+      label: "Doublon",
+      fileName: "same.pdf",
+      cvText: "Développeur Java, expérience 1",
       pages: 1,
     });
+    expect(duplicate.duplicate).toBe(true);
+    expect(duplicate.profile.id).toBe(first.profile.id);
+    expect(await listCvProfiles(userId)).toHaveLength(1);
 
-    expect(second.id).toBe(first.id);
-    expect((await getCvProfile(userId))?.fileName).toBe("cv-2026.pdf");
-    expect((await getCvProfile(userId))?.pages).toBe(1);
+    for (let index = 2; index <= 5; index += 1) await add(userId, index);
+    await expect(add(userId, 6)).rejects.toBeInstanceOf(CvProfileLimitError);
+
+    await setDefaultCvProfile(userId, (await listCvProfiles(userId)).at(-1)!.id);
+    const profiles = await listCvProfiles(userId);
+    expect(profiles.filter((profile) => profile.isDefault)).toHaveLength(1);
+
+    await renameCvProfile(userId, profiles[0].id, "Renommé");
+    expect((await listCvProfiles(userId)).some((profile) => profile.label === "Renommé")).toBe(
+      true
+    );
+  });
+
+  it("deletes a CV, its advice and promotes a new default", async () => {
+    const userId = await user();
+    const first = await add(userId, 1);
+    const second = await add(userId, 2);
 
     await saveCvAdvice({
       userId,
       offerId: "123",
-      profileHash: second.contentHash,
+      profileId: first.profile.id,
+      profileHash: `${first.profile.contentHash}:v2`,
       includeLetter: false,
       result: advice,
     });
-    await db.query(`INSERT INTO cv_usage (user_id, offer_id) VALUES ($1, '123')`, [userId]);
 
+    await deleteCvProfile(userId, first.profile.id);
+
+    expect(await listCvProfiles(userId)).toHaveLength(1);
+    expect((await listCvProfiles(userId))[0].id).toBe(second.profile.id);
+    expect((await listCvProfiles(userId))[0].isDefault).toBe(true);
     expect(
       await getCachedCvAdvice({
         userId,
         offerId: "123",
-        profileHash: second.contentHash,
+        profileHash: `${first.profile.contentHash}:v2`,
         includeLetter: false,
       })
-    ).toMatchObject({ matchLevel: "partial" });
+    ).toBeNull();
 
-    const quota = await getCvQuota(userId);
-    expect(quota.daily.used).toBe(1);
-    expect(quota.monthly.used).toBe(1);
-
-    await deleteCvProfile(userId);
-    expect(await getCvProfile(userId)).toBeNull();
+    const status = await getCvStatus(userId);
+    expect(status.defaultProfileId).toBe(second.profile.id);
+    expect(status.profiles).toHaveLength(1);
   });
 });

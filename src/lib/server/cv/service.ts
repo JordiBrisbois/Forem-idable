@@ -3,14 +3,16 @@ import { analyzeCvForOffer, CvAiError, CV_ADVICE_PROMPT_VERSION } from "./ai";
 import { cvAiConfig, isCvAiConfigured } from "./config";
 import { extractCvFromPdf, CvValidationError } from "./pdf";
 import {
+  deleteAllCvProfiles,
   deleteCvProfile,
   getCachedCvAdvice,
-  getCvProfile,
+  getCvProfileById,
   getCvQuota,
   getCvStatus,
+  getDefaultCvProfile,
   recordCvUsage,
   saveCvAdvice,
-  saveCvProfile,
+  createCvProfile,
   type CvStatus,
 } from "./repository";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
@@ -35,7 +37,7 @@ export class CvOfferNotFoundError extends Error {
 
 export class CvProfileRequiredError extends Error {
   constructor() {
-    super("Déposez d'abord votre CV.");
+    super("Choisissez d'abord un CV.");
     this.name = "CvProfileRequiredError";
   }
 }
@@ -43,6 +45,7 @@ export class CvProfileRequiredError extends Error {
 export interface AdviceResponse {
   advice: CvAdviceResult;
   cached: boolean;
+  profileId: number;
   quota: Awaited<ReturnType<typeof getCvQuota>>;
 }
 
@@ -72,10 +75,12 @@ export async function uploadCv(input: {
   userId: number;
   buffer: Uint8Array;
   fileName: string;
+  label: string;
 }): Promise<CvStatus> {
   const extracted = await extractCvFromPdf(input.buffer);
-  await saveCvProfile({
+  await createCvProfile({
     userId: input.userId,
+    label: input.label,
     fileName: input.fileName,
     cvText: extracted.text,
     pages: extracted.pages,
@@ -83,20 +88,27 @@ export async function uploadCv(input: {
   return getAdviceStatus(input.userId);
 }
 
-export async function removeCv(userId: number): Promise<void> {
-  await deleteCvProfile(userId);
+export async function removeCv(userId: number, profileId?: number): Promise<void> {
+  if (profileId) {
+    await deleteCvProfile(userId, profileId);
+    return;
+  }
+  await deleteAllCvProfiles(userId);
 }
 
 export async function adviseOnOffer(input: {
   userId: number;
   offerId: string;
+  profileId?: number;
   includeLetter: boolean;
 }): Promise<AdviceResponse> {
   if (!isCvAiConfigured()) {
     throw new CvAiError("Le conseil CV n'est pas configuré.", "not_configured");
   }
 
-  const profile = await getCvProfile(input.userId);
+  const profile = input.profileId
+    ? await getCvProfileById(input.userId, input.profileId)
+    : await getDefaultCvProfile(input.userId);
   if (!profile) throw new CvProfileRequiredError();
 
   // Bump this with prompt/style changes: old cached advice must not survive a
@@ -110,7 +122,12 @@ export async function adviseOnOffer(input: {
     includeLetter: input.includeLetter,
   });
   if (cached) {
-    return { advice: cached, cached: true, quota: await getCvQuota(input.userId) };
+    return {
+      advice: cached,
+      cached: true,
+      profileId: profile.id,
+      quota: await getCvQuota(input.userId),
+    };
   }
 
   const quota = await getCvQuota(input.userId);
@@ -133,13 +150,20 @@ export async function adviseOnOffer(input: {
   await saveCvAdvice({
     userId: input.userId,
     offerId: input.offerId,
+    profileId: profile.id,
     profileHash: cacheHash,
     includeLetter: input.includeLetter,
     result: advice,
   });
   await recordCvUsage(input.userId, input.offerId);
 
-  return { advice, cached: false, quota: await getCvQuota(input.userId) };
+  return {
+    advice,
+    cached: false,
+    profileId: profile.id,
+    quota: await getCvQuota(input.userId),
+  };
 }
 
 export { CvAiError, CvValidationError };
+export { CvProfileLimitError, CvProfileNotFoundError } from "./repository";
