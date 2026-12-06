@@ -51,6 +51,7 @@ export function AdminAiQuotasSection() {
   const [plans, setPlans] = useState<Record<string, { daily: string; monthly: string }>>({});
   const [groups, setGroups] = useState<Record<number, { daily: string; monthly: string; pool: string }>>({});
   const [overrideEmail, setOverrideEmail] = useState("");
+  const [overridePlan, setOverridePlan] = useState("standard");
   const [overrideDaily, setOverrideDaily] = useState("");
   const [overrideMonthly, setOverrideMonthly] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
@@ -146,12 +147,14 @@ export function AdminAiQuotasSection() {
         await request("PATCH", {
           kind: "user",
           userEmail: overrideEmail.trim(),
+          plan: overridePlan,
           dailyLimit: overrideDaily.trim() === "" ? null : Number(overrideDaily),
           monthlyLimit: overrideMonthly.trim() === "" ? null : Number(overrideMonthly),
           reason: overrideReason.trim(),
         })
       );
       setOverrideEmail("");
+      setOverridePlan("standard");
       setOverrideDaily("");
       setOverrideMonthly("");
       setOverrideReason("");
@@ -347,6 +350,21 @@ export function AdminAiQuotasSection() {
               onChange={(event) => setOverrideEmail(event.target.value)}
               placeholder="beneficiaire@example.com"
             />
+          </div>
+          <div>
+            <Label htmlFor="override-plan">Plan</Label>
+            <select
+              id="override-plan"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+              value={overridePlan}
+              onChange={(event) => setOverridePlan(event.target.value)}
+            >
+              {data.plans.map((plan) => (
+                <option key={plan.plan} value={plan.plan}>
+                  {plan.plan}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <Label htmlFor="override-daily">Limite jour</Label>

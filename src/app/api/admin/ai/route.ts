@@ -164,7 +164,7 @@ export const PATCH = withSessionHandler(
         return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
       }
 
-      if (body.dailyLimit === null && body.monthlyLimit === null) {
+      if (body.dailyLimit == null && body.monthlyLimit == null) {
         await db.query(`DELETE FROM cv_user_overrides WHERE user_id = $1`, [targetId]);
       } else {
         const daily =
