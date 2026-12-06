@@ -7,6 +7,7 @@ import {
   Search,
   ShieldMinus,
   ShieldPlus,
+  Sparkles,
   Trash2,
   UserPen,
 } from "lucide-react";
@@ -79,6 +80,7 @@ interface AdminUsersSectionProps {
     payload: { firstName: string; lastName: string; password?: string }
   ) => Promise<boolean>;
   onDeleteUser: (userId: number) => Promise<boolean>;
+  onSetPlan: (userId: number, plan: "standard" | "premium") => Promise<boolean>;
   onCreateUser: (payload: {
     email: string;
     firstName: string;
@@ -87,6 +89,13 @@ interface AdminUsersSectionProps {
     searchGoal?: SearchGoal;
   }) => Promise<AdminCreatedAccountResponse | null>;
 }
+
+const PLAN_LABELS: Record<string, string> = {
+  standard: "Standard",
+  premium: "Premium",
+  coach: "Coach",
+  admin: "Admin",
+};
 
 const ROLE_LABELS: Record<UserRole, string> = {
   user: "Bénéficiaire",
@@ -104,6 +113,7 @@ export function AdminUsersSection({
   onDemoteCoach,
   onUpdateUser,
   onDeleteUser,
+  onSetPlan,
   onCreateUser,
 }: AdminUsersSectionProps) {
   const [search, setSearch] = useState("");
@@ -232,6 +242,7 @@ export function AdminUsersSection({
             <TableRow>
               <TableHead>Utilisateur</TableHead>
               <TableHead>Rôle</TableHead>
+              <TableHead>Plan</TableHead>
               <TableHead className="hidden lg:table-cell">Classes</TableHead>
               <TableHead className="hidden md:table-cell">Candidatures</TableHead>
               <TableHead className="hidden xl:table-cell">Dernière activité</TableHead>
@@ -241,13 +252,13 @@ export function AdminUsersSection({
           <TableBody>
             {isLoading && users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                   Chargement des utilisateurs…
                 </TableCell>
               </TableRow>
             ) : visible.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-6">
+                <TableCell colSpan={7} className="py-6">
                   <Empty>
                     <EmptyHeader>
                       <EmptyTitle>Aucun utilisateur</EmptyTitle>
@@ -276,6 +287,11 @@ export function AdminUsersSection({
                       }
                     >
                       {ROLE_LABELS[entry.role]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {PLAN_LABELS[entry.aiPlan ?? "standard"] ?? entry.aiPlan ?? "Standard"}
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
@@ -325,6 +341,21 @@ export function AdminUsersSection({
                           <UserPen className="size-4" />
                           Modifier
                         </DropdownMenuItem>
+                        {entry.role === "user" && entry.aiPlan !== "premium" ? (
+                          <DropdownMenuItem
+                            onSelect={() => void onSetPlan(entry.id, "premium")}
+                          >
+                            <Sparkles className="size-4" />
+                            Passer en Premium
+                          </DropdownMenuItem>
+                        ) : null}
+                        {entry.role === "user" && entry.aiPlan === "premium" ? (
+                          <DropdownMenuItem
+                            onSelect={() => void onSetPlan(entry.id, "standard")}
+                          >
+                            Repasser en Standard
+                          </DropdownMenuItem>
+                        ) : null}
                         {entry.role === "user" ? (
                           <DropdownMenuItem
                             onSelect={() => void onPromoteCoach(entry.id)}

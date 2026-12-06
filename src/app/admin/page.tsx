@@ -92,6 +92,15 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadAuditLogs = page.loadAuditLogs;
+
+  useEffect(() => {
+    if (section !== "audit") return;
+    // The audit tab is read-only: refetch on entry so actions performed in
+    // another section appear without a full page reload.
+    void loadAuditLogs();
+  }, [section, loadAuditLogs]);
+
   useToastFeedback(page.feedback, { title: "Administration" });
   useToastFeedback(page.apiKeysFeedback, { title: "Clés API admin" });
   useToastFeedback(page.featuredSearchesFeedback, { title: "Recherches mises en avant" });
@@ -178,6 +187,7 @@ export default function AdminPage() {
           onDemoteCoach={page.demoteCoach}
           onUpdateUser={page.updateUser}
           onDeleteUser={page.deleteUser}
+          onSetPlan={page.setUserPlan}
           onCreateUser={page.createUser}
         />
       ) : null}

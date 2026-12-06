@@ -87,6 +87,7 @@ export async function getCoachDashboard(
       first_name: string;
       last_name: string;
       role: UserRole;
+      ai_plan: string;
       search_goal: string;
       beneficiary_stage: string;
       last_seen_at: string | null;
@@ -97,6 +98,7 @@ export async function getCoachDashboard(
               first_name,
               last_name,
               role,
+              ai_plan,
               search_goal,
               beneficiary_stage,
               last_seen_at,
@@ -287,6 +289,7 @@ export async function getCoachDashboard(
       firstName: row.first_name,
       lastName: row.last_name,
       role: row.role,
+      aiPlan: row.ai_plan,
       searchGoal: row.search_goal as CoachUserSummary["searchGoal"],
       beneficiaryStage: row.beneficiary_stage as CoachUserSummary["beneficiaryStage"],
       groupIds: groupIdsByUser.get(userId) ?? [],

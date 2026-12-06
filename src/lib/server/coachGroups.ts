@@ -169,11 +169,12 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
   );
 
   await markCoachAction(actor.id);
+  // The group no longer exists: linking the audit row to it would violate the
+  // FK. Keep the deleted id in the payload for traceability.
   await recordAuditEvent({
     actorUserId: actor.id,
     action: "group_deleted",
-    groupId,
-    payload: { actorRole: actor.role },
+    payload: { actorRole: actor.role, deletedGroupId: groupId },
   });
   logServerEvent({
     category: "coach",

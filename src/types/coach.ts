@@ -34,6 +34,7 @@ export interface CoachUserSummary {
   firstName: string;
   lastName: string;
   role: UserRole;
+  aiPlan?: string;
   searchGoal: SearchGoal;
   beneficiaryStage: BeneficiaryStage;
   groupIds: number[];

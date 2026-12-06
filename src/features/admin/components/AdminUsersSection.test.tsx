@@ -60,6 +60,7 @@ const actions = {
   onDemoteCoach: vi.fn(async () => true),
   onUpdateUser: vi.fn(async () => true),
   onDeleteUser: vi.fn(async () => true),
+  onSetPlan: vi.fn(async () => true),
   onCreateUser: vi.fn(async () => null),
 };
 

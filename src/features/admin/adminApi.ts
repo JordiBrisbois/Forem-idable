@@ -98,6 +98,13 @@ export function updateAdminUser(
   return patch<{ error?: string; ok?: boolean }>(`/api/admin/users/${userId}`, payload);
 }
 
+export function updateAdminUserPlan(userId: number, plan: "standard" | "premium") {
+  return patch<{ error?: string; ok?: boolean; plan?: string }>(
+    `/api/admin/users/${userId}/plan`,
+    { plan }
+  );
+}
+
 export function deleteAdminUser(userId: number) {
   return del<{ error?: string; ok?: boolean }>(`/api/admin/users/${userId}`);
 }

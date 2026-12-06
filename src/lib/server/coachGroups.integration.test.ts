@@ -8,7 +8,9 @@ import {
   canManageCoachAssignments,
   canManageCoachGroup,
   createCoachGroup,
+  deleteCoachGroup,
   getManagedGroupIdsForCoach,
+  removeCoachFromGroup,
   removeUserFromCoachGroup,
 } from "@/lib/server/coachGroups";
 import {
@@ -98,5 +100,14 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     );
     await expect(addCoachToGroup(groupId, outsider.id, outsider)).rejects.toThrow("Forbidden");
     await expect(archiveCoachGroup(groupId, true, outsider)).rejects.toThrow("Forbidden");
+  });
+
+  it("lets an admin remove themselves as coach and delete the group", async () => {
+    const admin = await createUser({ role: "admin" });
+    const created = await createCoachGroup("Groupe admin", admin);
+    const groupId = Number(created.id);
+
+    await expect(removeCoachFromGroup(groupId, admin.id, admin)).resolves.toBeUndefined();
+    await expect(deleteCoachGroup(groupId, admin)).resolves.toBeUndefined();
   });
 });

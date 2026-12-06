@@ -13,6 +13,7 @@ import {
   fetchAdminDashboard,
   promoteCoachRole,
   updateAdminUser,
+  updateAdminUserPlan,
 } from "@/features/admin/adminApi";
 import type { SearchGoal } from "@/types/preferences";
 
@@ -168,6 +169,31 @@ export function useAdminDashboard() {
     []
   );
 
+  const setUserPlan = useCallback(async (userId: number, plan: "standard" | "premium") => {
+    try {
+      const { response, data } = await updateAdminUserPlan(userId, plan);
+      if (!response.ok) {
+        setFeedback(data.error || "Mise à jour du plan impossible.");
+        return false;
+      }
+      setDashboard((current) =>
+        current
+          ? {
+              ...current,
+              users: current.users.map((entry) =>
+                entry.id === userId ? { ...entry, aiPlan: plan } : entry
+              ),
+            }
+          : current
+      );
+      setFeedback(plan === "premium" ? "Plan premium activé." : "Plan standard rétabli.");
+      return true;
+    } catch {
+      setFeedback("Mise à jour du plan impossible.");
+      return false;
+    }
+  }, []);
+
   const deleteUser = useCallback(async (userId: number) => {
     try {
       const { response, data } = await deleteAdminUser(userId);
@@ -228,6 +254,7 @@ export function useAdminDashboard() {
     promoteCoach,
     demoteCoach,
     updateUser,
+    setUserPlan,
     deleteUser,
     createUser,
   };
