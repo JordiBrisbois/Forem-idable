@@ -36,8 +36,34 @@ import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils
 import { AdminAuditLog } from "@/features/admin/adminApi";
 import { cn } from "@/lib/utils";
 
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  admin_role_changed: "Rôle modifié",
+  admin_coach_created: "Coach créé",
+  admin_user_created: "Bénéficiaire créé",
+  user_profile_updated: "Profil utilisateur modifié",
+  user_deleted: "Utilisateur supprimé",
+  group_created: "Groupe créé",
+  group_deleted: "Groupe supprimé",
+  group_member_added: "Membre ajouté au groupe",
+  group_member_removed: "Membre retiré du groupe",
+  group_coach_assigned: "Coach assigné",
+  group_coach_removed: "Coach retiré",
+  group_archived: "Groupe archivé",
+  group_unarchived: "Groupe réactivé",
+  api_key_revoked: "Clé API révoquée",
+  account_deletion_approved: "Suppression approuvée",
+  account_deletion_rejected: "Suppression refusée",
+  account_deletion_completed: "Suppression finalisée",
+  legal_hold_created: "Legal hold créé",
+  legal_hold_released: "Legal hold levé",
+  disclosure_logged: "Divulgation journalisée",
+  ai_plan_limits_updated: "Limites de plan IA modifiées",
+  ai_group_limits_updated: "Limites de groupe IA modifiées",
+  ai_user_entitlement_updated: "Droits IA utilisateur modifiés",
+};
+
 function formatAuditAction(action: string) {
-  return action.replaceAll("_", " ");
+  return AUDIT_ACTION_LABELS[action] ?? action.replaceAll("_", " ");
 }
 
 function formatAuditPayload(payload: Record<string, unknown>) {

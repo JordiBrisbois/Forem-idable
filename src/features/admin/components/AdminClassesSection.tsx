@@ -114,7 +114,7 @@ export function AdminClassesSection({
       <CardHeader className="border-b border-border/60 px-5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <CardTitle className="text-xl">{labels.classPlural}</CardTitle>
+            <CardTitle className="text-xl">Groupes</CardTitle>
             <CardDescription>
               Créez des {labels.classPlural.toLowerCase()} et ajoutez-y des{" "}
               {labels.beneficiaryPlural.toLowerCase()} et des {labels.coachPlural.toLowerCase()}.

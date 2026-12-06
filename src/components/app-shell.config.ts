@@ -51,7 +51,10 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
   icon: ShieldCheck,
   accent: true,
   children: [
-    { title: "Classes", url: "/admin#classes" },
+    { title: "Vue d'ensemble", url: "/admin#overview" },
+    { title: "Utilisateurs", url: "/admin#utilisateurs" },
+    { title: "Groupes", url: "/admin#classes" },
+    { title: "IA", url: "/admin#ia" },
     { title: "Recherches", url: "/admin#recherches" },
     { title: "Coachs", url: "/admin#coachs" },
     { title: "Clés API", url: "/admin#cles-api" },
