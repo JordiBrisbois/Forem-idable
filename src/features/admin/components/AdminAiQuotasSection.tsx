@@ -368,7 +368,7 @@ export function AdminAiQuotasSection() {
             />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="override-reason">Motif</Label>
+            <Label htmlFor="override-reason">Motif de la dérogation</Label>
             <Input
               id="override-reason"
               value={overrideReason}
