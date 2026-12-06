@@ -40,8 +40,26 @@ test("an admin can create a class from the admin console", async ({ page, contex
     })
   );
 
+  const aiLimits = {
+    plans: [
+      { plan: "standard", dailyLimit: 3, monthlyLimit: 15 },
+      { plan: "premium", dailyLimit: 10, monthlyLimit: 60 },
+    ],
+    groups: [],
+    usage: { daily: 0, monthly: 0, costUsd: 0 },
+    topUsers: [],
+    hardCaps: {
+      dailyPerUser: 50,
+      monthlyPerUser: 500,
+      globalDailyRequests: 1000,
+      globalMonthlyBudgetUsd: 100,
+      maxCvProfiles: 5,
+    },
+  };
+
   // Other admin endpoints are not needed for this flow.
   await page.route("**/api/admin/**", (route) => fulfillJson(route, {}));
+  await page.route("**/api/admin/ai", (route) => fulfillJson(route, aiLimits));
 
   await page.route("**/api/coach/groups", async (route) => {
     if (route.request().method() === "POST") {

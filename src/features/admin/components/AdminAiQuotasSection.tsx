@@ -37,6 +37,9 @@ async function request(method: "GET" | "PATCH", body?: unknown) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? "Requête impossible.");
+  if (!data || !Array.isArray(data.plans) || !data.hardCaps) {
+    throw new Error("Réponse des limites IA invalide.");
+  }
   return data as AiAdminData;
 }
 
@@ -368,7 +371,7 @@ export function AdminAiQuotasSection() {
             />
           </div>
           <div className="sm:col-span-2">
-            <Label htmlFor="override-reason">Motif de la dérogation</Label>
+            <Label htmlFor="override-reason">Raison de la dérogation</Label>
             <Input
               id="override-reason"
               value={overrideReason}
