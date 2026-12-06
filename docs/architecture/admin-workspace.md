@@ -20,13 +20,19 @@ un lien profond ouvre directement la bonne section.
 
 ## Tables
 
-- **Utilisateurs** : recherche, filtre de rôle, classes, candidatures, dernière
-  activité ; création, édition, promotion/rétrogradation coach, suppression.
+- **Utilisateurs** : recherche, filtre de rôle, plan Standard/Premium, classes,
+  candidatures, dernière activité ; création, édition, promotion/rétrogradation
+  coach, changement de plan, suppression.
 - **Groupes** : nom, membres, coachs, manager, statut ; gestion des membres et
   coachs dans un dialogue, archivage et suppression.
 - **Coachs** : classes coachées, classes managées, dernière action ; rétrogradation
   avec récapitulatif des classes perdues.
 - **Audit** : table desktop, cartes mobile, recherche, filtre d’action, pagination.
+
+## Journal
+
+L’onglet Audit se recharge à chaque ouverture : une action faite dans une autre
+section apparaît sans rechargement complet de la page.
 
 ## Audit
 

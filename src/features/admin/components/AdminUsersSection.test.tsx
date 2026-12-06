@@ -71,6 +71,7 @@ describe("AdminUsersSection", () => {
     expect(screen.getByText("Utilisateurs")).toBeVisible();
     expect(screen.getByText("Camille Rousseau")).toBeVisible();
     expect(screen.getByText("Bénéficiaire")).toBeVisible();
+    expect(screen.getAllByText("Standard").length).toBeGreaterThan(0);
     expect(screen.getByText("Promo 2026")).toBeVisible();
     expect(screen.getByText("Ada Coach")).toBeVisible();
 
