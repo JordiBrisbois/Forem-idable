@@ -161,6 +161,7 @@ test("renders the admin page without horizontal overflow on mobile", async ({ pa
   });
 
   await page.goto("/admin");
+  await page.getByRole("tab", { name: "Clés API" }).click();
 
   await expect(page.getByText("Administration", { exact: true })).toBeVisible();
   await expect(page.getByText("coach.long.email@example.com").first()).toBeVisible();

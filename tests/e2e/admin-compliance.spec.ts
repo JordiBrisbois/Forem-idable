@@ -190,9 +190,7 @@ const aiLimits = {
   await page.route("**/api/admin/ai", (route) => route.fulfill({ json: aiLimits }));
 
   await page.goto("/admin");
-  await page.getByRole("tab", { name: "Conformité" }).click();
-
-  await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Suppressions" }).click();
 
   await page.getByRole("button", { name: "Legal hold", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Créer un legal hold" })).toBeVisible();
@@ -205,6 +203,9 @@ const aiLimits = {
     targetId: 41,
     reason: "Gel du compte pendant la revue.",
   });
+
+  await page.getByRole("tab", { name: "Conformité" }).click();
+  await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
 
   await page.locator("#conformite").getByRole("button", { name: "Ajouter", exact: true }).click();
   await page.getByLabel("Type de cible").click();
