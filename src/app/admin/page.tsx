@@ -280,6 +280,17 @@ export default function AdminPage() {
         onOpenChange={setIsCreateCoachOpen}
         onCreated={() => page.loadDashboard()}
       />
+
+      {section !== "conformite" ? (
+        <AdminLegalHoldDialog
+          open={isLegalHoldDialogOpen}
+          onOpenChange={handleLegalHoldDialogOpenChange}
+          isCreating={page.isCreatingLegalHold}
+          userTargets={legalHoldUserTargets}
+          legalHoldDraft={legalHoldDraft}
+          onCreateLegalHold={(payload) => page.createLegalHold(payload)}
+        />
+      ) : null}
     </div>
   );
 }
