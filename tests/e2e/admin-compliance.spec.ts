@@ -197,15 +197,15 @@ const aiLimits = {
   await page.getByLabel("Motif").fill("Gel du compte pendant la revue.");
   await page.getByRole("button", { name: "Créer le legal hold" }).click();
 
+  await page.getByRole("tab", { name: "Conformité" }).click();
+  await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
+
   await expect(page.getByText("ID 41")).toBeVisible();
   expect(createdPayloads[0]).toEqual({
     targetType: "user",
     targetId: 41,
     reason: "Gel du compte pendant la revue.",
   });
-
-  await page.getByRole("tab", { name: "Conformité" }).click();
-  await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
 
   await page.locator("#conformite").getByRole("button", { name: "Ajouter", exact: true }).click();
   await page.getByLabel("Type de cible").click();
