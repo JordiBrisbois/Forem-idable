@@ -4,6 +4,7 @@ import { withSessionHandler } from "@/lib/server/apiHandler";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { cvAiConfig } from "@/lib/server/cv/config";
 import { MAX_CV_PROFILES } from "@/lib/server/cv/repository";
+import { recordAuditEvent } from "@/lib/server/auditLog";
 
 const planSchema = z.object({
   kind: z.literal("plan"),
@@ -23,8 +24,9 @@ const groupSchema = z.object({
 const userSchema = z.object({
   kind: z.literal("user"),
   userEmail: z.email(),
-  dailyLimit: z.number().int().min(1).max(10_000).nullable(),
-  monthlyLimit: z.number().int().min(1).max(100_000).nullable(),
+  plan: z.enum(["standard", "premium", "coach", "admin"]).optional(),
+  dailyLimit: z.number().int().min(1).max(10_000).nullable().optional(),
+  monthlyLimit: z.number().int().min(1).max(100_000).nullable().optional(),
   reason: z.string().trim().max(200).default(""),
 });
 
@@ -126,11 +128,11 @@ export const PATCH = withSessionHandler(
            updated_at = NOW()`,
         [body.plan, daily, monthly]
       );
-      await db.query(
-        `INSERT INTO audit_logs (actor_user_id, action, payload)
-         VALUES ($1, 'ai.plan_limits_updated', $2::jsonb)`,
-        [user.id, JSON.stringify({ plan: body.plan, daily, monthly })]
-      );
+      await recordAuditEvent({
+        actorUserId: user.id,
+        action: "ai_plan_limits_updated",
+        payload: { plan: body.plan, dailyLimit: daily, monthlyLimit: monthly },
+      });
     }
 
     if (body.kind === "group") {
@@ -139,19 +141,16 @@ export const PATCH = withSessionHandler(
          WHERE id = $1`,
         [body.groupId, body.dailyLimit, body.monthlyLimit, body.monthlyPool]
       );
-      await db.query(
-        `INSERT INTO audit_logs (actor_user_id, group_id, action, payload)
-         VALUES ($1, $2, 'ai.group_limits_updated', $3::jsonb)`,
-        [
-          user.id,
-          body.groupId,
-          JSON.stringify({
-            dailyLimit: body.dailyLimit,
-            monthlyLimit: body.monthlyLimit,
-            monthlyPool: body.monthlyPool,
-          }),
-        ]
-      );
+      await recordAuditEvent({
+        actorUserId: user.id,
+        action: "ai_group_limits_updated",
+        groupId: body.groupId,
+        payload: {
+          dailyLimit: body.dailyLimit,
+          monthlyLimit: body.monthlyLimit,
+          monthlyPool: body.monthlyPool,
+        },
+      });
     }
 
     if (body.kind === "user") {
@@ -164,15 +163,19 @@ export const PATCH = withSessionHandler(
         return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
       }
 
+      if (body.plan) {
+        await db.query(`UPDATE users SET ai_plan = $2 WHERE id = $1`, [targetId, body.plan]);
+      }
+
       if (body.dailyLimit == null && body.monthlyLimit == null) {
         await db.query(`DELETE FROM cv_user_overrides WHERE user_id = $1`, [targetId]);
       } else {
         const daily =
-          body.dailyLimit === null
+          body.dailyLimit == null
             ? null
             : Math.min(body.dailyLimit, cvAiConfig.hardDailyPerUser);
         const monthly =
-          body.monthlyLimit === null
+          body.monthlyLimit == null
             ? null
             : Math.min(body.monthlyLimit, cvAiConfig.hardMonthlyPerUser);
         await db.query(
@@ -189,19 +192,17 @@ export const PATCH = withSessionHandler(
           [targetId, daily, monthly, body.reason, user.id]
         );
       }
-      await db.query(
-        `INSERT INTO audit_logs (actor_user_id, target_user_id, action, payload)
-         VALUES ($1, $2, 'ai.user_override_updated', $3::jsonb)`,
-        [
-          user.id,
-          targetId,
-          JSON.stringify({
-            dailyLimit: body.dailyLimit,
-            monthlyLimit: body.monthlyLimit,
-            reason: body.reason,
-          }),
-        ]
-      );
+      await recordAuditEvent({
+        actorUserId: user.id,
+        action: "ai_user_entitlement_updated",
+        targetUserId: targetId,
+        payload: {
+          plan: body.plan ?? null,
+          dailyLimit: body.dailyLimit,
+          monthlyLimit: body.monthlyLimit,
+          reason: body.reason,
+        },
+      });
     }
 
     return NextResponse.json(await loadAdminAi());

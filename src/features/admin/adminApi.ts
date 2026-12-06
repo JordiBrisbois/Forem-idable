@@ -91,6 +91,17 @@ export type AdminLegalHoldTargetOption = {
   description: string | null;
 };
 
+export function updateAdminUser(
+  userId: number,
+  payload: { firstName: string; lastName: string; password?: string }
+) {
+  return patch<{ error?: string; ok?: boolean }>(`/api/admin/users/${userId}`, payload);
+}
+
+export function deleteAdminUser(userId: number) {
+  return del<{ error?: string; ok?: boolean }>(`/api/admin/users/${userId}`);
+}
+
 export function fetchAdminDashboard() {
   return get<{ error?: string; dashboard?: CoachDashboardData }>("/api/coach/dashboard", {
     cache: "no-store",

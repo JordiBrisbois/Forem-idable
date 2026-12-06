@@ -3,7 +3,16 @@
 import { canCoach } from "@/lib/authz";
 
 import { useMemo, useState } from "react";
-import { Archive, ArchiveRestore, GraduationCap, Plus, Trash2, UserPlus, Users } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  GraduationCap,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { UserPickerDialog } from "@/components/coach/UserPickerDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +26,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { useAdminClasses } from "@/features/admin/useAdminClasses";
 import { labels } from "@/features/labels";
@@ -47,6 +71,7 @@ export function AdminClassesSection({
   const [coachGroup, setCoachGroup] = useState<CoachGroupSummary | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<CoachGroupSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CoachGroupSummary | null>(null);
+  const [detailGroup, setDetailGroup] = useState<CoachGroupSummary | null>(null);
 
   const [newMember, setNewMember] = useState({ firstName: "", lastName: "", email: "" });
 
@@ -102,144 +127,223 @@ export function AdminClassesSection({
         </div>
       </CardHeader>
 
-      <CardContent className="px-5 pb-5">
+      <CardContent className="p-0">
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Chargement...</p>
+          <p className="p-5 text-sm text-muted-foreground">Chargement…</p>
         ) : groups.length === 0 ? (
-          <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-            Aucune classe pour l&apos;instant. Créez la première pour commencer.
+          <div className="p-5">
+            <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+              Aucun groupe pour l’instant. Créez le premier pour commencer.
+            </div>
           </div>
         ) : (
-          <div className="grid gap-3 lg:grid-cols-2">
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium">{group.name}</p>
-                    {group.archivedAt ? <Badge variant="outline">Archivée</Badge> : null}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">
-                      <Users data-icon="inline-start" />
-                      {group.members.length}
-                    </Badge>
-                    <Badge variant="secondary">
-                      <GraduationCap data-icon="inline-start" />
-                      {group.coaches.length}
-                    </Badge>
-                  </div>
-                </div>
-
-                {group.members.length > 0 ? (
-                  <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {labels.beneficiaryPlural}
-                    </p>
-                    <ul className="flex flex-col gap-1">
-                      {group.members.map((member) => (
-                        <li
-                          key={member.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-2 py-1"
-                        >
-                          <span className="min-w-0 truncate text-xs">{memberLabel(member)}</span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => void classes.removeMember(group.id, member.id)}
-                          >
-                            Retirer
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                {group.coaches.length > 0 ? (
-                  <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-muted-foreground">
-                      {labels.coachPlural}
-                    </p>
-                    <ul className="flex flex-col gap-1">
-                      {group.coaches.map((coach) => (
-                        <li
-                          key={coach.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-2 py-1"
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-xs">{memberLabel(coach)}</span>
-                            {group.managerCoachId === coach.id ? (
-                              <Badge variant="outline">Manager</Badge>
-                            ) : null}
-                          </span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 px-2 text-xs"
-                            onClick={() => void classes.removeCoach(group.id, coach.id)}
-                          >
-                            Retirer
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setMemberGroup(group)}
-                  >
-                    <UserPlus data-icon="inline-start" />
-                    Ajouter un {labels.beneficiarySingular.toLowerCase()}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setCoachGroup(group)}
-                  >
-                    <GraduationCap data-icon="inline-start" />
-                    Assigner un coach
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setArchiveTarget(group)}
-                  >
-                    {group.archivedAt ? (
-                      <ArchiveRestore data-icon="inline-start" />
-                    ) : (
-                      <Archive data-icon="inline-start" />
-                    )}
-                    {group.archivedAt ? "Réactiver" : "Archiver"}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setDeleteTarget(group)}
-                  >
-                    <Trash2 data-icon="inline-start" />
-                    Supprimer
-                  </Button>
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Groupe</TableHead>
+                  <TableHead>Membres</TableHead>
+                  <TableHead className="hidden md:table-cell">Coachs</TableHead>
+                  <TableHead className="hidden lg:table-cell">Manager</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead className="w-12 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {groups.map((group) => {
+                  const manager = group.coaches.find((coach) => coach.id === group.managerCoachId);
+                  return (
+                    <TableRow key={group.id}>
+                      <TableCell>
+                        <p className="font-medium">{group.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Créé le {new Date(group.createdAt).toLocaleDateString("fr-BE")}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          <Users className="size-3" />
+                          {group.members.length}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <Badge variant="secondary">
+                          <GraduationCap className="size-3" />
+                          {group.coaches.length}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell text-sm">
+                        {manager ? memberLabel(manager) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {group.archivedAt ? (
+                          <Badge variant="outline">Archivé</Badge>
+                        ) : (
+                          <Badge variant="success">Actif</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Actions pour ${group.name}`}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setDetailGroup(group)}>
+                              Gérer le groupe
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setMemberGroup(group)}>
+                              <UserPlus className="size-4" />
+                              Ajouter un membre
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setCoachGroup(group)}>
+                              <GraduationCap className="size-4" />
+                              Assigner un coach
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => setArchiveTarget(group)}>
+                              {group.archivedAt ? (
+                                <ArchiveRestore className="size-4" />
+                              ) : (
+                                <Archive className="size-4" />
+                              )}
+                              {group.archivedAt ? "Réactiver" : "Archiver"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() => setDeleteTarget(group)}
+                            >
+                              <Trash2 className="size-4" />
+                              Supprimer
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
         )}
       </CardContent>
+
+      <Dialog
+        open={Boolean(detailGroup)}
+        onOpenChange={(open) => !open && setDetailGroup(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{detailGroup?.name}</DialogTitle>
+            <DialogDescription>
+              Membres, coachs et actions du groupe.
+            </DialogDescription>
+          </DialogHeader>
+          {detailGroup ? (
+            <div className="flex max-h-[55vh] flex-col gap-4 overflow-y-auto pr-1">
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-sm font-medium">
+                    Membres ({detailGroup.members.length})
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setMemberGroup(detailGroup);
+                      setDetailGroup(null);
+                    }}
+                  >
+                    <UserPlus className="size-3.5" />
+                    Ajouter
+                  </Button>
+                </div>
+                {detailGroup.members.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucun membre.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {detailGroup.members.map((member) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                      >
+                        <span className="min-w-0 truncate text-sm">{memberLabel(member)}</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => void classes.removeMember(detailGroup.id, member.id)}
+                        >
+                          Retirer
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-sm font-medium">Coachs ({detailGroup.coaches.length})</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setCoachGroup(detailGroup);
+                      setDetailGroup(null);
+                    }}
+                  >
+                    <GraduationCap className="size-3.5" />
+                    Assigner
+                  </Button>
+                </div>
+                {detailGroup.coaches.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucun coach.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {detailGroup.coaches.map((coach) => (
+                      <li
+                        key={coach.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm">{memberLabel(coach)}</span>
+                          {detailGroup.managerCoachId === coach.id ? (
+                            <Badge variant="outline">Manager</Badge>
+                          ) : null}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => void classes.removeCoach(detailGroup.id, coach.id)}
+                        >
+                          Retirer
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : null}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDetailGroup(null)}>
+              Fermer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Create class */}
       <Dialog

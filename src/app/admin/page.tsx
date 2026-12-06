@@ -1,18 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  BookLock,
-  FileWarning,
-  History,
-  KeyRound,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { useToastFeedback } from "@/hooks/useToastFeedback";
 import { CoachAdminSection } from "@/features/coach/components/CoachAdminSection";
 import { useAdminPageState } from "@/features/admin/useAdminPageState";
@@ -24,105 +13,29 @@ import { AdminComplianceSection } from "@/features/admin/components/AdminComplia
 import { AdminFeaturedSearchesSection } from "@/features/admin/components/AdminFeaturedSearchesSection";
 import { AdminAuditLogsSection } from "@/features/admin/components/AdminAuditLogsSection";
 import { AdminAiQuotasSection } from "@/features/admin/components/AdminAiQuotasSection";
+import { AdminUsersSection } from "@/features/admin/components/AdminUsersSection";
+import {
+  AdminSectionNav,
+  type AdminSectionId,
+  ADMIN_SECTIONS,
+} from "@/features/admin/components/AdminSectionNav";
+import { AdminOverviewSection } from "@/features/admin/components/AdminOverviewSection";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
 import { isMfaSatisfied } from "@/lib/auth/permissions";
 
-function SummaryCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-}: {
-  title: string;
-  value: number;
-  description: string;
-  icon: typeof Users;
-}) {
-  return (
-    <Card className="border-border/60 py-0">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 px-5 py-4">
-        <div className="flex flex-col gap-1">
-          <CardDescription>{title}</CardDescription>
-          <CardTitle className="text-3xl font-black tracking-tight">{value}</CardTitle>
-        </div>
-        <div className="rounded-full border border-border/60 bg-muted/30 p-3">
-          <Icon className="text-primary" />
-        </div>
-      </CardHeader>
-      <CardContent className="px-5 pb-5 pt-0 text-sm text-muted-foreground">
-        {description}
-      </CardContent>
-    </Card>
-  );
+function isAdminSection(value: string): value is AdminSectionId {
+  return ADMIN_SECTIONS.some((section) => section.id === value);
 }
-
-const ADMIN_SECTIONS = [
-  { id: "ia", label: "IA", icon: Sparkles },
-  { id: "classes", label: "Classes", icon: Users },
-  { id: "coachs", label: "Coachs", icon: Users },
-  { id: "recherches", label: "Recherches", icon: Search },
-  { id: "cles-api", label: "Clés API", icon: KeyRound },
-  { id: "suppression-comptes", label: "Suppressions", icon: FileWarning },
-  { id: "conformite", label: "Conformité", icon: BookLock },
-  { id: "audit", label: "Audit", icon: History },
-] as const;
 
 function AdminPageSkeleton() {
   return (
-    <div className="mx-auto flex min-w-0 max-w-6xl flex-col gap-6">
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-8 w-20" />
-              <Skeleton className="h-8 w-56" />
-            </div>
-            <Skeleton className="h-10 w-64" />
-            <Skeleton className="h-4 w-full max-w-3xl" />
-          </div>
-          <div className="grid w-full gap-2 sm:grid-cols-2 lg:w-auto lg:min-w-[360px]">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="rounded-2xl border bg-card p-5 shadow-sm">
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-9 w-16" />
-              <Skeleton className="h-4 w-full" />
-            </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-7 w-56" />
-            <Skeleton className="h-4 w-full max-w-2xl" />
-          </div>
-          <Skeleton className="h-10 w-40" />
-        </div>
-        <div className="mt-6 grid gap-3 lg:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="rounded-xl border p-4">
-              <div className="flex flex-col gap-2">
-                <Skeleton className="h-5 w-44" />
-                <Skeleton className="h-4 w-56" />
-                <Skeleton className="h-4 w-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
     </div>
   );
 }
@@ -131,6 +44,7 @@ export default function AdminPage() {
   const page = useAdminPageState();
   const [isLegalHoldDialogOpen, setIsLegalHoldDialogOpen] = useState(false);
   const [isCreateCoachOpen, setIsCreateCoachOpen] = useState(false);
+  const [section, setSection] = useState<AdminSectionId>("overview");
   const [legalHoldDraft, setLegalHoldDraft] = useState<{
     targetType: "user" | "conversation" | "application";
     targetId: number | null;
@@ -151,17 +65,30 @@ export default function AdminPage() {
 
   const handleLegalHoldDialogOpenChange = useCallback((open: boolean) => {
     setIsLegalHoldDialogOpen(open);
-    if (!open) {
-      setLegalHoldDraft(null);
-    }
+    if (!open) setLegalHoldDraft(null);
   }, []);
 
   const openUserLegalHoldDialog = useCallback((userId: number) => {
-    setLegalHoldDraft({
-      targetType: "user",
-      targetId: userId,
-    });
+    setLegalHoldDraft({ targetType: "user", targetId: userId });
     setIsLegalHoldDialogOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const applyHash = () => {
+      const hash = window.location.hash.replace("#", "");
+      if (isAdminSection(hash)) setSection(hash);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
+
+  const changeSection = useCallback((next: AdminSectionId) => {
+    setSection(next);
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", `#${next}`);
+    }
   }, []);
 
   useToastFeedback(page.feedback, { title: "Administration" });
@@ -172,9 +99,7 @@ export default function AdminPage() {
   useToastFeedback(page.disclosureLogsFeedback, { title: "Disclosure logs" });
   useToastFeedback(page.auditLogsFeedback, { title: "Audit logs" });
 
-  if (isInitialPageLoading) {
-    return <AdminPageSkeleton />;
-  }
+  if (isInitialPageLoading) return <AdminPageSkeleton />;
 
   if (
     page.user &&
@@ -187,99 +112,100 @@ export default function AdminPage() {
 
   if (!page.user || !page.isAuthorized) {
     return (
-      <Card className="mx-auto max-w-3xl gap-0 py-0">
+      <Card className="mx-auto max-w-3xl">
         <CardContent className="p-8">
           <h1 className="text-2xl font-black tracking-tight">Accès réservé</h1>
           <p className="mt-2 text-muted-foreground">
-            Cette page est réservée aux comptes `admin`.
+            Cette page est réservée aux comptes admin.
           </p>
         </CardContent>
       </Card>
     );
   }
 
+  const users = page.dashboard?.users ?? [];
+  const groups = page.dashboard?.groups ?? [];
+  const counts = {
+    users: users.length,
+    beneficiaries: users.filter((entry) => entry.role === "user").length,
+    coaches: users.filter((entry) => entry.role === "coach" || entry.role === "admin").length,
+    groups: groups.filter((group) => !group.archivedAt).length,
+    pendingDeletions: page.deletionRequests.filter((entry) => entry.status === "pending").length,
+    activeKeys: page.apiKeyStats.active,
+    legalHolds: page.legalHolds.length,
+  };
+
   return (
-    <div className="mx-auto flex min-w-0 max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
-      <Card className="overflow-hidden border-border/60 bg-card py-0">
-        <CardHeader className="gap-5 border-b border-border/60 px-6 py-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">admin</Badge>
-                <Badge variant="outline" className="h-auto max-w-full whitespace-normal py-1 text-left">
-                  Pilotage des rôles et des accès API
-                </Badge>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <CardTitle className="text-2xl font-black tracking-tight sm:text-3xl">
-                  Administration
-                </CardTitle>
-                <CardDescription className="max-w-3xl text-sm text-muted-foreground sm:text-base">
-                  Espace dédié aux opérations sensibles: gestion des coachs, visibilité globale
-                  des clés Bearer et révocation centralisée sans surcharger l&apos;espace `/coach`.
-                </CardDescription>
-              </div>
-            </div>
-
-            <div className="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-3 lg:w-auto lg:min-w-[420px]">
-              {ADMIN_SECTIONS.map(({ id, label, icon: Icon }) => (
-                <Button key={id} asChild variant="outline" className="justify-between bg-card/80">
-                  <a href={`#${id}`}>
-                    <span className="inline-flex items-center gap-2">
-                      <Icon data-icon="inline-start" />
-                      {label}
-                    </span>
-                    <ArrowRight data-icon="inline-end" />
-                  </a>
-                </Button>
-              ))}
-            </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 animate-in fade-in duration-500">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <ShieldCheck className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black tracking-tight">Administration</h1>
+            <p className="text-sm text-muted-foreground">
+              Comptes, groupes, quotas IA et conformité.
+            </p>
           </div>
-        </CardHeader>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary">admin</Badge>
+          <span className="text-xs text-muted-foreground">{page.user.email}</span>
+        </div>
+      </header>
 
-        <CardContent className="px-6 py-4">
-          <p className="text-sm text-muted-foreground">
-            Le suivi opérationnel reste disponible dans{" "}
-            <Link href="/coach" className="text-primary hover:underline">
-              l&apos;espace coach
-            </Link>
-            . Cette page concentre uniquement les fonctions d&apos;administration.
-          </p>
-        </CardContent>
-      </Card>
+      <AdminSectionNav section={section} onChange={changeSection} />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard
-          title="Coachs actifs"
-          value={page.managedCoaches.length}
-          description="Comptes actuellement promus au rôle coach."
-          icon={Users}
-        />
-        <SummaryCard
-          title="Suppressions en attente"
-          value={page.deletionRequests.filter((entry) => entry.status === "pending").length}
-          description="Demandes nécessitant encore une décision admin."
-          icon={FileWarning}
-        />
-        <SummaryCard
-          title="Clés actives"
-          value={page.apiKeyStats.active}
-          description="Clés Bearer non révoquées et encore valides."
-          icon={KeyRound}
-        />
-        <SummaryCard
-          title="Legal holds"
-          value={page.legalHolds.length}
-          description="Gels actifs bloquant une suppression ou une purge."
-          icon={ShieldCheck}
-        />
-      </div>
+      <div id={section} className="flex flex-col gap-4">
 
-      <div id="ia">
-        <AdminAiQuotasSection />
-      </div>
+      {section === "overview" ? (
+        <AdminOverviewSection
+          counts={counts}
+          auditLogs={page.auditLogs}
+          onNavigate={changeSection}
+        />
+      ) : null}
 
-      <div id="recherches">
+      {section === "utilisateurs" ? (
+        <AdminUsersSection
+          users={users}
+          isLoading={page.isLoading}
+          currentUserId={page.user.id}
+          onRefresh={() => page.loadDashboard()}
+          onPromoteCoach={page.promoteCoach}
+          onDemoteCoach={page.demoteCoach}
+          onUpdateUser={page.updateUser}
+          onDeleteUser={page.deleteUser}
+          onCreateUser={page.createUser}
+        />
+      ) : null}
+
+      {section === "classes" ? (
+        <AdminClassesSection
+          groups={groups}
+          users={users}
+          isLoading={page.isLoading}
+          onRefresh={() => page.loadDashboard()}
+        />
+      ) : null}
+
+      {section === "coachs" ? (
+        <CoachAdminSection
+          coaches={page.managedCoaches}
+          groups={groups}
+          promotableUsers={page.promotableUsers}
+          isPromoteCoachOpen={page.isPromoteCoachOpen}
+          onPromoteCoachOpenChange={page.setIsPromoteCoachOpen}
+          onPromoteCoach={(userId) => void page.promoteCoach(userId)}
+          onDemoteCoach={(userId) => void page.demoteCoach(userId)}
+          onOpenCreateCoach={() => setIsCreateCoachOpen(true)}
+        />
+      ) : null}
+
+      {section === "ia" ? <AdminAiQuotasSection /> : null}
+
+      {section === "recherches" ? (
         <AdminFeaturedSearchesSection
           featuredSearches={page.featuredSearches}
           isLoading={page.isFeaturedSearchesLoading}
@@ -291,48 +217,22 @@ export default function AdminPage() {
           onUpdate={(id, payload) => page.updateFeaturedSearch(id, payload)}
           onDelete={(id) => page.deleteFeaturedSearch(id)}
         />
-      </div>
+      ) : null}
 
-      <div id="classes">
-        <AdminClassesSection
-          groups={page.dashboard?.groups ?? []}
-          users={page.dashboard?.users ?? []}
-          isLoading={page.isLoading}
-          onRefresh={() => void page.loadDashboard()}
+      {section === "cles-api" ? (
+        <AdminApiKeysSection
+          apiKeys={page.apiKeys}
+          isLoading={page.isApiKeysLoading}
+          isRevoking={page.isRevokingApiKey}
+          revokeTarget={page.revokeTarget}
+          onRefresh={() => void page.loadApiKeys()}
+          onRevokeRequest={page.setRevokeTarget}
+          onRevokeConfirm={() => void page.revokeApiKey()}
+          onRevokeDialogOpenChange={(open) => !open && page.setRevokeTarget(null)}
         />
-      </div>
+      ) : null}
 
-      <div id="coachs">
-        <CoachAdminSection
-          coaches={page.managedCoaches}
-          groups={page.dashboard?.groups ?? []}
-          promotableUsers={page.promotableUsers}
-          isPromoteCoachOpen={page.isPromoteCoachOpen}
-          onPromoteCoachOpenChange={page.setIsPromoteCoachOpen}
-          onPromoteCoach={(userId) => void page.promoteCoach(userId)}
-          onDemoteCoach={(userId) => void page.demoteCoach(userId)}
-          onOpenCreateCoach={() => setIsCreateCoachOpen(true)}
-        />
-      </div>
-
-      <AdminCreateCoachDialog
-        open={isCreateCoachOpen}
-        onOpenChange={setIsCreateCoachOpen}
-        onCreated={() => page.loadDashboard()}
-      />
-
-      <AdminApiKeysSection
-        apiKeys={page.apiKeys}
-        isLoading={page.isApiKeysLoading}
-        isRevoking={page.isRevokingApiKey}
-        revokeTarget={page.revokeTarget}
-        onRefresh={() => void page.loadApiKeys()}
-        onRevokeRequest={page.setRevokeTarget}
-        onRevokeConfirm={() => void page.revokeApiKey()}
-        onRevokeDialogOpenChange={(open) => !open && page.setRevokeTarget(null)}
-      />
-
-      <div id="suppression-comptes">
+      {section === "suppression-comptes" ? (
         <AdminAccountDeletionRequestsSection
           requests={page.deletionRequests}
           isLoading={page.isDeletionRequestsLoading}
@@ -341,9 +241,9 @@ export default function AdminPage() {
           onRequestLegalHold={(user) => openUserLegalHoldDialog(user.id)}
           onReview={(input) => page.reviewDeletionRequest(input)}
         />
-      </div>
+      ) : null}
 
-      <div id="conformite">
+      {section === "conformite" ? (
         <AdminComplianceSection
           userTargets={legalHoldUserTargets}
           legalHolds={page.legalHolds}
@@ -362,12 +262,22 @@ export default function AdminPage() {
           onReleaseLegalHold={(id) => page.releaseLegalHold(id)}
           onCreateDisclosureLog={(payload) => page.createDisclosureLog(payload)}
         />
+      ) : null}
+
+      {section === "audit" ? (
+        <AdminAuditLogsSection
+          auditLogs={page.auditLogs}
+          isLoading={page.isAuditLogsLoading}
+          onRefresh={() => void page.loadAuditLogs()}
+        />
+      ) : null}
+
       </div>
 
-      <AdminAuditLogsSection
-        auditLogs={page.auditLogs}
-        isLoading={page.isAuditLogsLoading}
-        onRefresh={() => void page.loadAuditLogs()}
+      <AdminCreateCoachDialog
+        open={isCreateCoachOpen}
+        onOpenChange={setIsCreateCoachOpen}
+        onCreated={() => page.loadDashboard()}
       />
     </div>
   );

@@ -6,7 +6,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { updateUserRoleInDashboard } from "@/features/coach/dashboardState";
 import { CoachDashboardData } from "@/types/coach";
-import { demoteCoachRole, fetchAdminDashboard, promoteCoachRole } from "@/features/admin/adminApi";
+import {
+  createBeneficiaryAccount,
+  deleteAdminUser,
+  demoteCoachRole,
+  fetchAdminDashboard,
+  promoteCoachRole,
+  updateAdminUser,
+} from "@/features/admin/adminApi";
+import type { SearchGoal } from "@/types/preferences";
 
 export function useAdminDashboard() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -127,6 +135,84 @@ export function useAdminDashboard() {
     [dashboard]
   );
 
+  const updateUser = useCallback(
+    async (
+      userId: number,
+      payload: { firstName: string; lastName: string; password?: string }
+    ) => {
+      try {
+        const { response, data } = await updateAdminUser(userId, payload);
+        if (!response.ok) {
+          setFeedback(data.error || "Mise à jour impossible.");
+          return false;
+        }
+        setDashboard((current) =>
+          current
+            ? {
+                ...current,
+                users: current.users.map((entry) =>
+                  entry.id === userId
+                    ? { ...entry, firstName: payload.firstName, lastName: payload.lastName }
+                    : entry
+                ),
+              }
+            : current
+        );
+        setFeedback("Utilisateur mis à jour.");
+        return true;
+      } catch {
+        setFeedback("Mise à jour impossible.");
+        return false;
+      }
+    },
+    []
+  );
+
+  const deleteUser = useCallback(async (userId: number) => {
+    try {
+      const { response, data } = await deleteAdminUser(userId);
+      if (!response.ok) {
+        setFeedback(data.error || "Suppression impossible.");
+        return false;
+      }
+      setDashboard((current) =>
+        current
+          ? { ...current, users: current.users.filter((entry) => entry.id !== userId) }
+          : current
+      );
+      setFeedback("Utilisateur supprimé.");
+      return true;
+    } catch {
+      setFeedback("Suppression impossible.");
+      return false;
+    }
+  }, []);
+
+  const createUser = useCallback(
+    async (payload: {
+      email: string;
+      firstName: string;
+      lastName: string;
+      password?: string;
+      searchGoal?: SearchGoal;
+    }) => {
+      try {
+        const { response, data } = await createBeneficiaryAccount(payload);
+        if (!response.ok || !data.user) {
+          setFeedback(data.error || "Création impossible.");
+          return null;
+        }
+        await loadDashboard();
+        setFeedback("Bénéficiaire créé.");
+        return data;
+      } catch {
+        setFeedback("Création impossible.");
+        return null;
+      }
+    },
+    [loadDashboard]
+  );
+
   return {
     user,
     isAuthLoading,
@@ -141,5 +227,8 @@ export function useAdminDashboard() {
     loadDashboard,
     promoteCoach,
     demoteCoach,
+    updateUser,
+    deleteUser,
+    createUser,
   };
 }

@@ -71,6 +71,7 @@ test("an admin can create a class from the admin console", async ({ page, contex
   });
 
   await page.goto("/admin");
+  await page.getByRole("tab", { name: "Groupes" }).click();
 
   await page.getByRole("button", { name: "Créer une classe" }).click();
   await page.getByLabel("Nom de la classe").fill("Promo 2026");

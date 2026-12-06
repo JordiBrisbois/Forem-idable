@@ -190,6 +190,7 @@ const aiLimits = {
   await page.route("**/api/admin/ai", (route) => route.fulfill({ json: aiLimits }));
 
   await page.goto("/admin");
+  await page.getByRole("tab", { name: "Conformité" }).click();
 
   await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
 

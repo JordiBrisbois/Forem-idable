@@ -46,7 +46,10 @@ export type AuditAction =
   | "auth_setup_completed"
   | "auth_mfa_satisfied_by_passkey"
   | "auth_trusted_device_used"
-  | "auth_trusted_device_revoked";
+  | "auth_trusted_device_revoked"
+  | "ai_plan_limits_updated"
+  | "ai_group_limits_updated"
+  | "ai_user_entitlement_updated";
 
 export type AdminAuditLogSummary = {
   id: number;

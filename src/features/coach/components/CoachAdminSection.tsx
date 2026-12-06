@@ -1,13 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ShieldPlus, ShieldX } from "lucide-react";
+import { MoreHorizontal, ShieldPlus, ShieldX } from "lucide-react";
 import { UserPickerDialog } from "@/components/coach/UserPickerDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import {
   Dialog,
@@ -114,73 +128,84 @@ export function CoachAdminSection({
             />
           </Field>
         </FieldGroup>
-        <div className="grid gap-3 lg:grid-cols-2">
-          {filteredCoaches.length > 0 ? (
-            visibleCoaches.map((entry) => {
-              const coachedGroups = groups
-                .filter((group) => group.coaches.some((coach) => coach.id === entry.id))
-                .map((group) => group.name);
-              const managedGroups = groups
-                .filter((group) => group.managerCoachId === entry.id)
-                .map((group) => group.name);
+        <div className="overflow-x-auto rounded-xl border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Coach</TableHead>
+                <TableHead className="hidden md:table-cell">Classes coachées</TableHead>
+                <TableHead className="hidden lg:table-cell">Manager</TableHead>
+                <TableHead className="hidden xl:table-cell">Dernière action</TableHead>
+                <TableHead className="w-12 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visibleCoaches.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                    Aucun coach pour l’instant.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                visibleCoaches.map((entry) => {
+                  const coachedGroups = groups
+                    .filter((group) => group.coaches.some((coach) => coach.id === entry.id))
+                    .map((group) => group.name);
+                  const managedGroups = groups
+                    .filter((group) => group.managerCoachId === entry.id)
+                    .map((group) => group.name);
 
-              return (
-                <div
-                  key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3 transition-colors hover:border-primary/30 hover:bg-muted/30"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium">{getCoachUserDisplayName(entry)}</p>
-                      <Badge variant="secondary">coach</Badge>
-                    </div>
-                    <p className="break-all text-xs text-muted-foreground">
-                      {entry.email}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Badge variant="outline">
-                        {coachedGroups.length > 0
-                          ? `${coachedGroups.length} classe${coachedGroups.length > 1 ? "s" : ""} coachée${coachedGroups.length > 1 ? "s" : ""}`
-                          : "Aucune classe coachée"}
-                      </Badge>
-                      {managedGroups.length > 0 ? (
-                        <Badge variant="outline">
-                          {managedGroups.length} classe{managedGroups.length > 1 ? "s" : ""} managée{managedGroups.length > 1 ? "s" : ""}
-                        </Badge>
-                      ) : null}
-                      <Badge variant="outline">
-                        Connexion: {formatCoachDate(entry.lastSeenAt, true)}
-                      </Badge>
-                      <Badge variant="outline">
-                        Action: {formatCoachDate(entry.lastCoachActionAt, true)}
-                      </Badge>
-                    </div>
-                    {(coachedGroups.length > 0 || managedGroups.length > 0) ? (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {coachedGroups.length > 0 ? `Coaché: ${coachedGroups.join(" • ")}` : null}
-                        {coachedGroups.length > 0 && managedGroups.length > 0 ? " • " : null}
-                        {managedGroups.length > 0 ? `Manager: ${managedGroups.join(" • ")}` : null}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDemotionTargetId(entry.id)}
-                  >
-                    <ShieldX data-icon="inline-start" />
-                    Rétrograder
-                  </Button>
-                </div>
-              );
-            })
-          ) : (
-            <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              Aucun coach pour l&apos;instant.
-            </div>
-          )}
+                  return (
+                    <TableRow key={entry.id}>
+                      <TableCell>
+                        <p className="font-medium">{getCoachUserDisplayName(entry)}</p>
+                        <p className="text-xs text-muted-foreground">{entry.email}</p>
+                        <Badge variant="secondary" className="mt-1">coach</Badge>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {coachedGroups.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {coachedGroups.map((name) => (
+                              <Badge key={name} variant="outline">{name}</Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Aucune</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
+                        {managedGroups.length > 0 ? managedGroups.join(" • ") : "—"}
+                      </TableCell>
+                      <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">
+                        {formatCoachDate(entry.lastCoachActionAt, true)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Actions pour ${getCoachUserDisplayName(entry)}`}
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setDemotionTargetId(entry.id)}>
+                              <ShieldX className="size-4" />
+                              Rétrograder
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
         </div>
-
         {filteredCoaches.length > 0 ? (
           <div className="mt-4">
               <LocalPagination
