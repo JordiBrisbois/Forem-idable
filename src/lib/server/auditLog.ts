@@ -49,7 +49,11 @@ export type AuditAction =
   | "auth_trusted_device_revoked"
   | "ai_plan_limits_updated"
   | "ai_group_limits_updated"
-  | "ai_user_entitlement_updated";
+  | "ai_user_entitlement_updated"
+  | "coach_export_generated"
+  | "coaching_settings_updated"
+  | "program_created"
+  | "program_updated";
 
 export type AdminAuditLogSummary = {
   id: number;

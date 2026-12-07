@@ -56,6 +56,7 @@ function StatCell({
         {label}
       </p>
       <p className={`text-sm font-semibold ${textStyles}`}>{value}</p>
+      <span className="sr-only">{value} {label.toLowerCase()}</span>
     </div>
   );
 }

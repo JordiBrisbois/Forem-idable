@@ -15,6 +15,7 @@ import {
 
 export type AdminSectionId =
   | "overview"
+  | "coaching"
   | "utilisateurs"
   | "classes"
   | "coachs"
@@ -31,6 +32,7 @@ export const ADMIN_SECTIONS: Array<{
   icon: typeof Users;
 }> = [
   { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard },
+  { id: "coaching", label: "Coaching", icon: UserCog },
   { id: "utilisateurs", label: "Utilisateurs", icon: UsersRound },
   { id: "classes", label: "Groupes", icon: Users },
   { id: "coachs", label: "Coachs", icon: UserCog },

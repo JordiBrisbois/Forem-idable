@@ -218,6 +218,13 @@
       "when": 1796581542740,
       "tag": "0030_ai_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796683803795,
+      "tag": "0031_coaching_workspace",
+      "breakpoints": true
     }
   ]
 }

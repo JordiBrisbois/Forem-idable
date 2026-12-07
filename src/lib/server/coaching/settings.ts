@@ -1,0 +1,141 @@
+import "server-only";
+import { db, ensureDatabase } from "@/lib/server/db";
+
+export interface InstanceSettings {
+  id: number;
+  name: string;
+  locale: string;
+  timezone: string;
+  vocabulary: Record<string, string>;
+  modules: Record<string, boolean>;
+}
+
+export interface ProgramRecord {
+  id: number;
+  name: string;
+  description: string;
+  status: "active" | "archived";
+  createdAt: string;
+}
+
+export async function getInstanceSettings(): Promise<InstanceSettings> {
+  await ensureDatabase();
+  const result = await db.query<{
+    id: number;
+    name: string;
+    locale: string;
+    timezone: string;
+    vocabulary: Record<string, string>;
+    modules: Record<string, boolean>;
+  }>(`SELECT id, name, locale, timezone, vocabulary, modules FROM instance_settings WHERE id = 1`);
+  const row = result.rows[0];
+  return {
+    id: row?.id ?? 1,
+    name: row?.name ?? "Forem-idable",
+    locale: row?.locale ?? "fr-BE",
+    timezone: row?.timezone ?? "Europe/Brussels",
+    vocabulary: row?.vocabulary ?? {},
+    modules: row?.modules ?? {},
+  };
+}
+
+export async function updateInstanceSettings(input: {
+  name: string;
+  locale: string;
+  timezone: string;
+  vocabulary: Record<string, string>;
+}): Promise<InstanceSettings> {
+  await ensureDatabase();
+  await db.query(
+    `INSERT INTO instance_settings (id, name, locale, timezone, vocabulary, updated_at)
+     VALUES (1, $1, $2, $3, $4::jsonb, NOW())
+     ON CONFLICT (id) DO UPDATE SET
+       name = EXCLUDED.name,
+       locale = EXCLUDED.locale,
+       timezone = EXCLUDED.timezone,
+       vocabulary = EXCLUDED.vocabulary,
+       updated_at = NOW()`,
+    [input.name, input.locale, input.timezone, JSON.stringify(input.vocabulary)]
+  );
+  return getInstanceSettings();
+}
+
+export async function listPrograms(): Promise<ProgramRecord[]> {
+  await ensureDatabase();
+  const result = await db.query<{
+    id: number;
+    name: string;
+    description: string;
+    status: "active" | "archived";
+    created_at: string;
+  }>(`SELECT id, name, description, status, created_at FROM programs ORDER BY status, name`);
+  return result.rows.map((row) => ({
+    id: Number(row.id),
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+  }));
+}
+
+export async function createProgram(input: {
+  name: string;
+  description: string;
+  actorId: number;
+}): Promise<ProgramRecord> {
+  await ensureDatabase();
+  const result = await db.query<{
+    id: number;
+    name: string;
+    description: string;
+    status: "active" | "archived";
+    created_at: string;
+  }>(
+    `INSERT INTO programs (name, description, status, created_by)
+     VALUES ($1, $2, 'active', $3)
+     RETURNING id, name, description, status, created_at`,
+    [input.name, input.description, input.actorId]
+  );
+  const row = result.rows[0];
+  return {
+    id: Number(row.id),
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export async function updateProgram(input: {
+  id: number;
+  name?: string;
+  description?: string;
+  status?: "active" | "archived";
+}): Promise<ProgramRecord> {
+  await ensureDatabase();
+  const result = await db.query<{
+    id: number;
+    name: string;
+    description: string;
+    status: "active" | "archived";
+    created_at: string;
+  }>(
+    `UPDATE programs SET
+       name = COALESCE($2, name),
+       description = COALESCE($3, description),
+       status = COALESCE($4, status),
+       updated_at = NOW()
+     WHERE id = $1
+     RETURNING id, name, description, status, created_at`,
+    [input.id, input.name ?? null, input.description ?? null, input.status ?? null]
+  );
+  const row = result.rows[0];
+  if (!row) throw new Error("ProgramNotFound");
+  return {
+    id: Number(row.id),
+    name: row.name,
+    description: row.description,
+    status: row.status,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}

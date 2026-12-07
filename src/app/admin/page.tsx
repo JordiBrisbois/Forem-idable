@@ -14,6 +14,7 @@ import { AdminLegalHoldDialog } from "@/features/admin/components/AdminLegalHold
 import { AdminFeaturedSearchesSection } from "@/features/admin/components/AdminFeaturedSearchesSection";
 import { AdminAuditLogsSection } from "@/features/admin/components/AdminAuditLogsSection";
 import { AdminAiQuotasSection } from "@/features/admin/components/AdminAiQuotasSection";
+import { AdminCoachingSection } from "@/features/admin/components/AdminCoachingSection";
 import { AdminUsersSection } from "@/features/admin/components/AdminUsersSection";
 import {
   AdminSectionNav,
@@ -177,7 +178,7 @@ export default function AdminPage() {
         />
       ) : null}
 
-      {section === "utilisateurs" ? (
+      {section === "coaching" ? <AdminCoachingSection /> : null}\n\n      {section === "utilisateurs" ? (
         <AdminUsersSection
           users={users}
           isLoading={page.isLoading}

@@ -1,103 +1,85 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Download, FolderPlus, MessageSquare, Users } from "lucide-react";
 import { canCoach, isAdmin } from "@/lib/authz";
-
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
 import { isMfaSatisfied } from "@/lib/auth/permissions";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CoachDialogs } from "@/features/coach/components/CoachDialogs";
 import { CoachImportApplicationsDialog } from "@/features/coach/components/CoachImportApplicationsDialog";
-import { CoachPageContent } from "@/features/coach/components/CoachPageContent";
-import { CoachPageHeader } from "@/features/coach/components/CoachPageHeader";
-import { CoachSummaryCards } from "@/features/coach/components/CoachSummaryCards";
 import { CoachUserStageDialog } from "@/features/coach/components/CoachUserStageDialog";
 import { CoachUserSheet } from "@/features/coach/components/CoachUserSheet";
+import { CoachSectionNav, type CoachSectionId, COACH_SECTIONS } from "@/features/coach/components/CoachSectionNav";
+import { CoachOverviewSection } from "@/features/coach/components/CoachOverviewSection";
+import { CoachParticipantsTable } from "@/features/coach/components/CoachParticipantsTable";
+import { CoachCohortsTable } from "@/features/coach/components/CoachCohortsTable";
+import { CoachExportsSection } from "@/features/coach/components/CoachExportsSection";
+import { CoachCalendarSection } from "@/features/coach/components/CoachCalendarSection";
 import { useCoachPageState } from "@/features/coach/useCoachPageState";
+import { useCoachingVocabulary } from "@/features/coach/hooks/useCoachingVocabulary";
 import { useToastFeedback } from "@/hooks/useToastFeedback";
+
+function isCoachSection(value: string | null): value is CoachSectionId {
+  return COACH_SECTIONS.some((section) => section.id === value);
+}
 
 function CoachPageSkeleton() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <section className="rounded-2xl border bg-card p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-8 w-20" />
-              <Skeleton className="h-8 w-48" />
-            </div>
-            <Skeleton className="h-10 w-72" />
-            <Skeleton className="h-4 w-full max-w-3xl" />
-          </div>
-          <div className="grid w-full gap-2 sm:grid-cols-3 lg:w-auto lg:min-w-[420px]">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        </div>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div key={index} className="rounded-2xl border bg-card p-5 shadow-sm">
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-9 w-16" />
-              <Skeleton className="h-4 w-full" />
-            </div>
-          </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-10 w-full" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Skeleton key={index} className="h-28 rounded-2xl" />
         ))}
-      </section>
-
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_360px]">
-        <div className="rounded-2xl border bg-card p-6 shadow-sm">
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-7 w-44" />
-            <Skeleton className="h-4 w-full max-w-xl" />
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="rounded-xl border p-4">
-                <div className="flex flex-col gap-3">
-                  <Skeleton className="h-5 w-40" />
-                  <Skeleton className="h-4 w-full" />
-                  <div className="flex flex-wrap gap-2">
-                    <Skeleton className="h-7 w-24" />
-                    <Skeleton className="h-7 w-28" />
-                    <Skeleton className="h-7 w-20" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border bg-card p-6 shadow-sm">
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-7 w-32" />
-            <Skeleton className="h-4 w-full" />
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="rounded-xl border p-4">
-                <div className="flex flex-col gap-2">
-                  <Skeleton className="h-5 w-36" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      </div>
+      <Skeleton className="h-72 w-full rounded-2xl" />
     </div>
   );
 }
 
 export default function CoachPage() {
   const page = useCoachPageState();
+  const { vocabulary } = useCoachingVocabulary();
+  const [section, setSection] = useState<CoachSectionId>("overview");
 
-  useToastFeedback(page.feedback, { title: "Espace coach" });
+  useToastFeedback(page.feedback, { title: "Espace coaching" });
   useToastFeedback(page.apiKeysFeedback, { title: "Clés API coach" });
 
-  if (page.isAuthLoading || page.isLoading) {
-    return <CoachPageSkeleton />;
-  }
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("section");
+    if (isCoachSection(requested)) {
+      // Deep-link, runs once on mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSection(requested);
+    }
+  }, []);
+
+  const changeSection = (next: CoachSectionId) => {
+    setSection(next);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("section", next);
+      window.history.replaceState({}, "", url);
+    }
+  };
+
+  const downloadCohort = (groupId: number) => {
+    const link = document.createElement("a");
+    link.href = `/api/coach/exports?format=xlsx&cohortId=${groupId}`;
+    link.download = "";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  if (page.isAuthLoading || page.isLoading) return <CoachPageSkeleton />;
 
   if (
     page.user &&
@@ -108,45 +90,140 @@ export default function CoachPage() {
     return <TwoFactorRequiredCard />;
   }
 
-  if (
-    !page.user ||
-    !canCoach(page.user.role)
-  ) {
+  if (!page.user || !canCoach(page.user.role)) {
     return (
-      <Card className="mx-auto max-w-3xl gap-0 py-0">
+      <Card className="mx-auto max-w-3xl">
         <CardContent className="p-8">
           <h1 className="text-2xl font-black tracking-tight">Accès réservé</h1>
           <p className="mt-2 text-muted-foreground">
-            Cette page est réservée aux comptes `coach` et `admin`.
+            Cet espace est réservé aux comptes coach et admin.
           </p>
         </CardContent>
       </Card>
     );
   }
 
+  const users = page.dashboard?.users ?? [];
+  const groups = page.dashboard?.groups ?? [];
+
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
-      <CoachPageHeader
-        role={page.user.role}
-        undoLabel={page.undoAction?.label ?? null}
-        onUndo={() => void page.undoLastAction()}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 animate-in fade-in duration-500">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Users className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-black tracking-tight">Espace coaching</h1>
+            <p className="text-sm text-muted-foreground">
+              Participants, cohortes et suivi quotidien.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="capitalize">
+            {page.user.role}
+          </Badge>
+          <Button type="button" variant="outline" onClick={() => changeSection("exports")} className="gap-2">
+            <Download className="size-4" />
+            Exporter
+          </Button>
+          <Button type="button" onClick={() => page.setIsCreateGroupOpen(true)} className="gap-2">
+            <FolderPlus className="size-4" />
+            Créer une cohorte
+          </Button>
+        </div>
+      </header>
+
+      {page.undoAction ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
+          <span>{page.undoAction.label}</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => void page.undoLastAction()}>
+            Annuler
+          </Button>
+        </div>
+      ) : null}
+
+      <CoachSectionNav
+        section={section}
+        onChange={changeSection}
+        labels={{ participants: vocabulary.participantPlural, cohorts: vocabulary.cohortPlural }}
       />
 
-      <CoachSummaryCards
-        userCount={page.followedUserCount}
-        totalApplications={page.totalApplications}
-        totalInterviews={page.totalInterviews}
-        totalDue={page.totalDue}
-        totalAccepted={page.totalAccepted}
-        totalRejected={page.totalRejected}
-        stageCounts={page.stageCounts}
-      />
+      <div id={section} className="flex flex-col gap-4">
+        {section === "overview" ? (
+          <CoachOverviewSection
+            users={users}
+            groups={groups}
+            prioritySections={page.prioritySections}
+            onOpenUser={(userId, jobId) => page.openUserFromActivity(userId, jobId ?? null)}
+            onNavigate={changeSection}
+          />
+        ) : null}
 
-      <CoachPageContent
-        page={page}
-        currentUserId={page.user.id}
-        currentUserRole={page.user.role}
-      />
+        {section === "participants" ? (
+          <Card className="border-border/60 shadow-sm">
+            <CardHeader className="border-b">
+              <CardTitle className="text-base">{vocabulary.participantPlural}</CardTitle>
+              <CardDescription>
+                Tous les participants de votre périmètre. Ouvrez une fiche pour le suivi.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-4">
+              <CoachParticipantsTable
+                users={users}
+                onOpenUser={(userId) => page.setSelectedUserId(userId)}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {section === "cohorts" ? (
+          <Card className="border-border/60 shadow-sm">
+            <CardContent className="p-4">
+              <CoachCohortsTable
+                groups={groups}
+                onCreate={() => page.setIsCreateGroupOpen(true)}
+                onExport={downloadCohort}
+                onAddMember={page.setMemberPickerGroupId}
+                onAddCoach={page.setCoachPickerGroupId}
+                onCopyCalendar={(groupId, name) => void page.copyGroupCalendarUrl(groupId, name)}
+                onArchive={(groupId, archived) => void page.archiveGroup(groupId, archived)}
+                onDelete={(groupId, name) => page.setRemoveGroup({ groupId, groupName: name })}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {section === "messages" ? (
+          <Card className="border-border/60 shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageSquare className="size-4 text-primary" />
+                Messages
+              </CardTitle>
+              <CardDescription>
+                Les messages restent centralisés dans la messagerie, avec le contexte des cohortes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild>
+                <Link href="/messages">Ouvrir la messagerie</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {section === "calendar" ? (
+          <CoachCalendarSection
+            users={users}
+            onOpenUser={(userId) => page.setSelectedUserId(userId)}
+            onCopyCalendar={() => void page.copyAllGroupsCalendarUrl()}
+          />
+        ) : null}
+
+        {section === "exports" ? <CoachExportsSection groups={groups} /> : null}
+      </div>
 
       <CoachUserSheet
         key={`${page.selectedUser?.id ?? "none"}:${page.activityTargetJobId ?? "base"}`}
@@ -202,16 +279,12 @@ export default function CoachPage() {
 
       <CoachImportApplicationsDialog
         open={Boolean(page.importTargetUser)}
-        userLabel={page.importTargetUser ? page.importTargetUser.email : "ce bénéficiaire"}
+        userLabel={page.importTargetUser ? page.importTargetUser.email : "ce participant"}
         isImporting={page.isImportingApplications}
         onOpenChange={page.closeImportDialog}
         onImport={(rows, dateFormat) => {
           if (!page.importTargetUser) return Promise.resolve(null);
-          return page.importApplicationsForUser(
-            page.importTargetUser.id,
-            dateFormat,
-            rows
-          );
+          return page.importApplicationsForUser(page.importTargetUser.id, dateFormat, rows);
         }}
       />
     </div>
