@@ -115,7 +115,11 @@ export async function markCoachAction(userId: number) {
   );
 }
 
-export async function createCoachGroup(name: string, actor: CoachCapableUser) {
+export async function createCoachGroup(
+  name: string,
+  actor: CoachCapableUser,
+  programId?: number | null
+) {
   await ensureDatabase();
   const trimmed = name.trim();
   if (!trimmed) {
@@ -123,10 +127,10 @@ export async function createCoachGroup(name: string, actor: CoachCapableUser) {
   }
 
   const result = await db.query<{ id: number }>(
-    `INSERT INTO coach_groups (name, created_by, manager_coach_user_id)
-     VALUES ($1, $2, $3)
+    `INSERT INTO coach_groups (name, created_by, manager_coach_user_id, program_id)
+     VALUES ($1, $2, $3, $4)
      RETURNING id`,
-    [trimmed, actor.id, canCoach(actor.role) ? actor.id : null]
+    [trimmed, actor.id, canCoach(actor.role) ? actor.id : null, programId ?? null]
   );
 
   if (canCoach(actor.role)) {

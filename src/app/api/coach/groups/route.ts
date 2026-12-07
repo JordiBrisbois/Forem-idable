@@ -9,7 +9,7 @@ export const POST = withSessionHandler(
     body: coachGroupCreateSchema,
     fallbackMessage: "Création de classe impossible.",
   },
-  async ({ user, body }) => NextResponse.json({ group: await createCoachGroup(body.name, user) })
+  async ({ user, body }) => NextResponse.json({ group: await createCoachGroup(body.name, user, body.programId) })
 );
 
 export const DELETE = withSessionHandler(

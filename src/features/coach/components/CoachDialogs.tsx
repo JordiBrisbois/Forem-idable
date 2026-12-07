@@ -19,7 +19,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         groupName={page.groupName}
         onOpenChange={page.setIsCreateGroupOpen}
         onGroupNameChange={page.setGroupName}
-        onCreateGroup={() => void page.createGroup()}
+        onCreateGroup={(programId) => void page.createGroup(programId)}
       />
 
       <UserPickerDialog

@@ -353,6 +353,7 @@ export const coachImportRequestSchema = z
 export const coachGroupCreateSchema = z
   .object({
     name: z.string().trim().min(1, "Nom de classe requis.").max(200, "Nom de classe trop long."),
+    programId: z.number().int().positive().optional(),
   })
   .strict();
 

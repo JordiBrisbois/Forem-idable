@@ -60,6 +60,10 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   ai_plan_limits_updated: "Limites de plan IA modifiées",
   ai_group_limits_updated: "Limites de groupe IA modifiées",
   ai_user_entitlement_updated: "Droits IA utilisateur modifiés",
+  coach_export_generated: "Export coaching généré",
+  coaching_settings_updated: "Paramètres coaching modifiés",
+  program_created: "Programme créé",
+  program_updated: "Programme modifié",
 };
 
 function formatAuditAction(action: string) {

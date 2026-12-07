@@ -2,8 +2,11 @@ import { post, patch, put, del } from "@/lib/api/client";
 import { SearchGoal } from "@/types/preferences";
 import { BeneficiaryStage } from "@/types/beneficiaryStage";
 
-export function createCoachGroup(name: string) {
-  return post<{ group?: { id: number }; error?: string }>("/api/coach/groups", { name });
+export function createCoachGroup(name: string, programId?: number) {
+  return post<{ group?: { id: number }; error?: string }>("/api/coach/groups", {
+    name,
+    ...(programId ? { programId } : {}),
+  });
 }
 
 export function addCoachGroupMember(groupId: number, userId: number) {

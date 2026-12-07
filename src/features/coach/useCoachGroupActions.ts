@@ -59,7 +59,7 @@ export function useCoachGroupActions(input: {
   setGroupManagerLocally: (groupId: number, coachId: number) => void;
   setIsDeletingGroup: Dispatch<SetStateAction<boolean>>;
 }) {
-  const createGroup = useCallback(async () => {
+  const createGroup = useCallback(async (programId?: number) => {
     const trimmedGroupName = input.groupName.trim();
     if (!trimmedGroupName) return;
 
@@ -93,7 +93,7 @@ export function useCoachGroupActions(input: {
     });
 
     try {
-      const { data } = await createCoachGroup(trimmedGroupName);
+      const { data } = await createCoachGroup(trimmedGroupName, programId);
 
       if (data.group?.id) {
         input.replaceGroupIdLocally(temporaryGroupId, data.group.id);
