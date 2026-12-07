@@ -35,8 +35,11 @@ interface AuthFlowProps {
 export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact }: AuthFlowProps) {
   const router = useRouter();
   const { refresh } = useAuth();
+  const registrationEnabled = runtimeConfig.features.publicRegistration;
 
-  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [mode, setMode] = useState<AuthMode>(
+    initialMode === "signup" && !registrationEnabled ? "signin" : initialMode
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -63,6 +66,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
   }, []);
 
   const switchMode = (next: AuthMode) => {
+    if (next === "signup" && !registrationEnabled) return;
     setMode(next);
     onModeChange?.(next);
     setError(null);
@@ -336,16 +340,18 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
         </Button>
       </form>
 
-      <p className="text-center text-sm text-muted-foreground">
-        {mode === "signin" ? "Pas encore de compte ?" : "Vous avez déjà un compte ?"}{" "}
-        <button
-          type="button"
-          className="font-medium text-foreground underline-offset-2 hover:underline"
-          onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
-        >
-          {mode === "signin" ? "Créer un compte" : "Se connecter"}
-        </button>
-      </p>
+      {registrationEnabled ? (
+        <p className="text-center text-sm text-muted-foreground">
+          {mode === "signin" ? "Pas encore de compte ?" : "Vous avez déjà un compte ?"}{" "}
+          <button
+            type="button"
+            className="font-medium text-foreground underline-offset-2 hover:underline"
+            onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
+          >
+            {mode === "signin" ? "Créer un compte" : "Se connecter"}
+          </button>
+        </p>
+      ) : null}
 
       <ForgotPasswordDialog open={isForgotOpen} onOpenChange={setIsForgotOpen} />
     </div>
