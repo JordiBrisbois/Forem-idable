@@ -30,6 +30,7 @@ interface CoachUserSheetHeaderProps {
   onEdit: () => void;
   onDeleteUser: () => void;
   onOpenStageChange: () => void;
+  showFullPageLink?: boolean;
 }
 
 export function CoachUserSheetHeader({
@@ -44,6 +45,7 @@ export function CoachUserSheetHeader({
   onEdit,
   onDeleteUser,
   onOpenStageChange,
+  showFullPageLink = true,
 }: CoachUserSheetHeaderProps) {
   return (
     <div className="border-b bg-muted/30 p-5 pr-12">
@@ -73,12 +75,14 @@ export function CoachUserSheetHeader({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/coach/participants/${user.id}`}>
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Fiche complète
-            </Link>
-          </Button>
+          {showFullPageLink ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/coach/participants/${user.id}`}>
+                <ExternalLink className="mr-2 h-4 w-4" />
+                Fiche complète
+              </Link>
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"

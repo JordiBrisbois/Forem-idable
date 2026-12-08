@@ -71,6 +71,7 @@ export default function CoachParticipantPage() {
             onEdit={page.openSelectedUserEditor}
             onDeleteUser={page.openSelectedUserDeletion}
             onOpenStageChange={page.openSelectedUserStageChange}
+            showFullPageLink={false}
             onSavePrivateCoachNote={(userId, jobId, content) =>
               page.savePrivateCoachNote(userId, jobId, content)
             }

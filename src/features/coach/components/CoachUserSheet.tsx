@@ -28,6 +28,7 @@ interface CoachUserSheetProps {
   onEdit: () => void;
   onDeleteUser: () => void;
   onOpenStageChange: () => void;
+  showFullPageLink?: boolean;
   onSavePrivateCoachNote: (userId: number, jobId: string, content: string) => Promise<boolean>;
   onCreateSharedCoachNote: (userId: number, jobId: string, content: string) => Promise<boolean>;
   onUpdateSharedCoachNote: (
@@ -61,6 +62,7 @@ export function CoachUserSheet({
   onEdit,
   onDeleteUser,
   onOpenStageChange,
+  showFullPageLink = true,
   onSavePrivateCoachNote,
   onCreateSharedCoachNote,
   onUpdateSharedCoachNote,
@@ -87,6 +89,7 @@ export function CoachUserSheet({
             onEdit={onEdit}
             onDeleteUser={onDeleteUser}
             onOpenStageChange={onOpenStageChange}
+            showFullPageLink={showFullPageLink}
             onSavePrivateCoachNote={onSavePrivateCoachNote}
             onCreateSharedCoachNote={onCreateSharedCoachNote}
             onUpdateSharedCoachNote={onUpdateSharedCoachNote}
@@ -119,6 +122,7 @@ export function CoachUserSheetBody({
   onEdit,
   onDeleteUser,
   onOpenStageChange,
+  showFullPageLink = true,
   onSavePrivateCoachNote,
   onCreateSharedCoachNote,
   onUpdateSharedCoachNote,
@@ -188,6 +192,7 @@ export function CoachUserSheetBody({
         onEdit={onEdit}
         onDeleteUser={onDeleteUser}
         onOpenStageChange={onOpenStageChange}
+        showFullPageLink={showFullPageLink}
       />
 
       <SheetPanelBody className="space-y-4">
