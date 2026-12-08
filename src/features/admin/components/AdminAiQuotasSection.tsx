@@ -284,14 +284,14 @@ export function AdminAiQuotasSection() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Limites par groupe</CardTitle>
+          <CardTitle className="text-base">Limites par cohorte</CardTitle>
           <CardDescription>
-            Le pool mensuel partagé empêche qu&apos;une classe consomme tout le budget.
+            Le pool mensuel partagé empêche qu&apos;une cohorte consomme tout le budget.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {data.groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun groupe actif.</p>
+            <p className="text-sm text-muted-foreground">Aucune cohorte active.</p>
           ) : (
             data.groups.map((group) => (
               <div key={group.id} className="grid gap-2 sm:grid-cols-[1fr_90px_90px_90px_auto] sm:items-end">
@@ -336,7 +336,7 @@ export function AdminAiQuotasSection() {
         <CardHeader>
           <CardTitle className="text-base">Dérogation utilisateur</CardTitle>
           <CardDescription>
-            Prioritaire sur le plan et les groupes, plafonnée par l&apos;environnement, expire
+            Prioritaire sur le plan et les cohortes, plafonnée par l&apos;environnement, expire
             après 30 jours.
           </CardDescription>
         </CardHeader>

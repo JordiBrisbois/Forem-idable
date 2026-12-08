@@ -42,14 +42,16 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   admin_user_created: "Bénéficiaire créé",
   user_profile_updated: "Profil utilisateur modifié",
   user_deleted: "Utilisateur supprimé",
-  group_created: "Groupe créé",
-  group_deleted: "Groupe supprimé",
-  group_member_added: "Membre ajouté au groupe",
-  group_member_removed: "Membre retiré du groupe",
+  group_created: "Cohorte créée",
+  group_updated: "Cohorte modifiée",
+  group_deleted: "Cohorte supprimée",
+  group_member_added: "Membre ajouté à la cohorte",
+  group_member_removed: "Membre retiré de la cohorte",
   group_coach_assigned: "Coach assigné",
   group_coach_removed: "Coach retiré",
-  group_archived: "Groupe archivé",
-  group_unarchived: "Groupe réactivé",
+  group_manager_changed: "Manager de cohorte modifié",
+  group_archived: "Cohorte archivée",
+  group_unarchived: "Cohorte réactivée",
   api_key_revoked: "Clé API révoquée",
   account_deletion_approved: "Suppression approuvée",
   account_deletion_rejected: "Suppression refusée",
@@ -58,7 +60,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   legal_hold_released: "Legal hold levé",
   disclosure_logged: "Divulgation journalisée",
   ai_plan_limits_updated: "Limites de plan IA modifiées",
-  ai_group_limits_updated: "Limites de groupe IA modifiées",
+  ai_group_limits_updated: "Limites de cohorte IA modifiées",
   ai_user_entitlement_updated: "Droits IA utilisateur modifiés",
   coach_export_generated: "Export coaching généré",
   coaching_settings_updated: "Paramètres coaching modifiés",
@@ -143,7 +145,7 @@ function AuditLogMobileCard({ entry }: { entry: AdminAuditLog }) {
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Classe
+              Cohorte
             </span>
             <span title={entry.group?.name}>
               {entry.group ? `${truncateGroupName(entry.group.name)} (#${entry.group.id})` : "N/A"}
@@ -235,7 +237,7 @@ export function AdminAuditLogsSection({
               Audit logs
             </CardTitle>
             <CardDescription>
-              Historique récent des actions sensibles tracées en base: rôles, classes, API keys,
+              Historique récent des actions sensibles tracées en base: rôles, cohortes, API keys,
               conformité et opérations coach/admin.
             </CardDescription>
           </div>
@@ -258,7 +260,7 @@ export function AdminAuditLogsSection({
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Action, utilisateur, classe, payload..."
+              placeholder="Action, utilisateur, cohorte, payload..."
             />
           </Field>
           <Field>
@@ -340,7 +342,7 @@ export function AdminAuditLogsSection({
                     <TableHead>Action</TableHead>
                     <TableHead>Acteur</TableHead>
                     <TableHead>Cible</TableHead>
-                    <TableHead>Classe</TableHead>
+                    <TableHead>Cohorte</TableHead>
                     <TableHead>Payload</TableHead>
                   </TableRow>
                 </TableHeader>

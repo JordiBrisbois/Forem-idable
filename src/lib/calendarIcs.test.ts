@@ -41,6 +41,7 @@ describe("buildCalendarIcsFeed", () => {
     expect(content).toContain("SUMMARY:Entretien - Ada Lovelace - ACME");
     expect(content).toContain("DESCRIPTION:Beneficiaire: Ada Lovelace");
     expect(content).toContain("Email: beneficiaire@example.com");
+    expect(content).toContain("Cohortes: Groupe A | Groupe B");
     expect(content).toContain("Details: Visio RH");
     expect(content).toContain("LOCATION:Namur");
   });

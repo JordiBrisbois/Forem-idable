@@ -34,7 +34,7 @@ export function normalizeConversationPreview(row: ConversationSummaryRow): Conve
     groupId: toNumericId(row.group_id),
     title:
       row.type === "group"
-        ? row.group_name || "Classe"
+        ? row.group_name || "Cohorte"
         : getDisplayName({
             firstName: row.other_user_first_name || "",
             lastName: row.other_user_last_name || "",

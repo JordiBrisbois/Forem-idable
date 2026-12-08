@@ -96,7 +96,7 @@ export function AdminUsersSection({
         <div>
           <h2 className="text-xl font-semibold">Utilisateurs</h2>
           <p className="text-sm text-muted-foreground">
-            {users.length} comptes · rôles, classes et activité.
+            {users.length} comptes · rôles, cohortes et activité.
           </p>
         </div>
         <Button type="button" onClick={() => setCreateOpen(true)} className="gap-2">
@@ -111,7 +111,7 @@ export function AdminUsersSection({
           <Input
             value={directory.search}
             onChange={(event) => directory.setSearch(event.target.value)}
-            placeholder="Nom, email ou classe..."
+            placeholder="Nom, email ou cohorte..."
             className="pl-9"
             aria-label="Rechercher un utilisateur"
           />

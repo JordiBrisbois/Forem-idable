@@ -52,7 +52,7 @@ export function DirectMessageDialog({
         <DialogHeader>
           <DialogTitle>Nouveau message privé</DialogTitle>
           <DialogDescription>
-            Choisis une personne liée à l&apos;une de tes classes.
+            Choisis une personne liée à l&apos;une de tes cohortes.
           </DialogDescription>
         </DialogHeader>
 
@@ -147,7 +147,7 @@ export function DirectMessageDialog({
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="secondary">{contact.relationLabel}</Badge>
                           <Badge variant="outline">
-                            {contact.sharedGroupCount} classe
+                            {contact.sharedGroupCount} cohorte
                             {contact.sharedGroupCount > 1 ? "s" : ""} partagée
                             {contact.sharedGroupCount > 1 ? "s" : ""}
                           </Badge>

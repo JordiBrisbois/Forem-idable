@@ -17,7 +17,7 @@ import { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
 
 const EMPTY_MEMBER = { firstName: "", lastName: "", email: "" };
 
-interface AdminClassMemberDialogProps {
+interface AdminCohortMemberDialogProps {
   group: CoachGroupSummary | null;
   beneficiaries: CoachUserSummary[];
   isCreatingBeneficiary: boolean;
@@ -29,14 +29,14 @@ interface AdminClassMemberDialogProps {
   ) => Promise<boolean>;
 }
 
-export function AdminClassMemberDialog({
+export function AdminCohortMemberDialog({
   group,
   beneficiaries,
   isCreatingBeneficiary,
   onOpenChange,
   onAddExisting,
   onCreateAndAdd,
-}: AdminClassMemberDialogProps) {
+}: AdminCohortMemberDialogProps) {
   const [newMember, setNewMember] = useState(EMPTY_MEMBER);
 
   const memberCandidates = useMemo(() => {
@@ -62,7 +62,7 @@ export function AdminClassMemberDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Ajouter un {labels.beneficiarySingular.toLowerCase()}</DialogTitle>
-          <DialogDescription>{group ? `Classe : ${group.name}` : null}</DialogDescription>
+          <DialogDescription>{group ? `Cohorte : ${group.name}` : null}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">

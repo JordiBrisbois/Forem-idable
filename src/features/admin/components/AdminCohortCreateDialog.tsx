@@ -13,42 +13,42 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
-interface AdminClassCreateDialogProps {
+interface AdminCohortCreateDialogProps {
   open: boolean;
   isCreating: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (name: string) => Promise<boolean>;
 }
 
-export function AdminClassCreateDialog({
+export function AdminCohortCreateDialog({
   open,
   isCreating,
   onOpenChange,
   onCreate,
-}: AdminClassCreateDialogProps) {
-  const [newClassName, setNewClassName] = useState("");
+}: AdminCohortCreateDialogProps) {
+  const [newCohortName, setNewCohortName] = useState("");
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (!next) setNewClassName("");
+        if (!next) setNewCohortName("");
       }}
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Créer une classe</DialogTitle>
+          <DialogTitle>Créer une cohorte</DialogTitle>
           <DialogDescription>
-            Donnez un nom à la classe (par ex. « Promotion 2026 »).
+            Donnez un nom à la cohorte (par ex. « Promotion 2026 »).
           </DialogDescription>
         </DialogHeader>
         <Field>
-          <FieldLabel htmlFor="admin-new-class-name">Nom de la classe</FieldLabel>
+          <FieldLabel htmlFor="admin-new-cohort-name">Nom de la cohorte</FieldLabel>
           <Input
-            id="admin-new-class-name"
-            value={newClassName}
-            onChange={(event) => setNewClassName(event.target.value)}
+            id="admin-new-cohort-name"
+            value={newCohortName}
+            onChange={(event) => setNewCohortName(event.target.value)}
           />
         </Field>
         <DialogFooter>
@@ -57,9 +57,9 @@ export function AdminClassCreateDialog({
           </Button>
           <Button
             type="button"
-            disabled={newClassName.trim().length === 0 || isCreating}
+            disabled={newCohortName.trim().length === 0 || isCreating}
             onClick={async () => {
-              const ok = await onCreate(newClassName.trim());
+              const ok = await onCreate(newCohortName.trim());
               if (ok) onOpenChange(false);
             }}
           >

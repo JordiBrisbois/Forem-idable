@@ -49,7 +49,7 @@ export default function AboutPage() {
       <ContentPageHeader
         badges={[{ label: "Open Source", variant: "outline" }]}
         title="À propos"
-        description={`${projectLabel} est une plateforme d'accompagnement : gestion des coachs et des classes, suivi des candidatures, et un module optionnel de recherche d'offres.`}
+        description={`${projectLabel} est une plateforme d'accompagnement : gestion des coachs et des cohortes, suivi des candidatures, et un module optionnel de recherche d'offres.`}
       />
 
       <ContentSectionCard
@@ -58,7 +58,7 @@ export default function AboutPage() {
         contentClassName="flex flex-col gap-4"
       >
         <p className="text-sm leading-6 text-muted-foreground">
-          {projectLabel} réunit dans un même espace la gestion des coachs, des classes et des
+          {projectLabel} réunit dans un même espace la gestion des coachs, des cohortes et des
           bénéficiaires, le suivi des candidatures, la messagerie et — si le module est activé —
           la recherche d&apos;offres. Instance auto-hébergée : chaque établissement personnalise et
           utilise la sienne.

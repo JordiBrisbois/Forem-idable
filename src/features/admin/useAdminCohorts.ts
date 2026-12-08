@@ -19,12 +19,12 @@ interface ApiResult {
   data: { error?: string };
 }
 
-interface UseAdminClassesOptions {
+interface UseAdminCohortsOptions {
   refresh: () => Promise<void> | void;
 }
 
-export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
-  const [isCreatingClass, setIsCreatingClass] = useState(false);
+export function useAdminCohorts({ refresh }: UseAdminCohortsOptions) {
+  const [isCreatingCohort, setIsCreatingCohort] = useState(false);
   const [isCreatingBeneficiary, setIsCreatingBeneficiary] = useState(false);
 
   const runAction = useCallback(
@@ -46,11 +46,11 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
     [refresh]
   );
 
-  const createClass = useCallback(
+  const createCohort = useCallback(
     async (name: string) => {
-      setIsCreatingClass(true);
-      const ok = await runAction(() => createCoachGroup(name), "Classe créée.");
-      setIsCreatingClass(false);
+      setIsCreatingCohort(true);
+      const ok = await runAction(() => createCoachGroup(name), "Cohorte créée.");
+      setIsCreatingCohort(false);
       return ok;
     },
     [runAction]
@@ -58,7 +58,7 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
 
   const addMember = useCallback(
     async (groupId: number, userId: number) =>
-      runAction(() => addCoachGroupMember(groupId, userId), "Bénéficiaire ajouté à la classe."),
+      runAction(() => addCoachGroupMember(groupId, userId), "Bénéficiaire ajouté à la cohorte."),
     [runAction]
   );
 
@@ -66,14 +66,14 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
     async (groupId: number, userId: number) =>
       runAction(
         () => removeCoachGroupMember(groupId, userId),
-        "Bénéficiaire retiré de la classe."
+        "Bénéficiaire retiré de la cohorte."
       ),
     [runAction]
   );
 
   const assignCoach = useCallback(
     async (groupId: number, coachUserId: number) =>
-      runAction(() => addCoachGroupCoach(groupId, coachUserId), "Coach assigné à la classe."),
+      runAction(() => addCoachGroupCoach(groupId, coachUserId), "Coach assigné à la cohorte."),
     [runAction]
   );
 
@@ -81,22 +81,22 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
     async (groupId: number, coachUserId: number) =>
       runAction(
         () => removeCoachGroupCoach(groupId, coachUserId),
-        "Coach retiré de la classe."
+        "Coach retiré de la cohorte."
       ),
     [runAction]
   );
 
-  const deleteClass = useCallback(
+  const deleteCohort = useCallback(
     async (groupId: number) =>
-      runAction(() => deleteCoachGroup(groupId), "Classe supprimée."),
+      runAction(() => deleteCoachGroup(groupId), "Cohorte supprimée."),
     [runAction]
   );
 
-  const archiveClass = useCallback(
+  const archiveCohort = useCallback(
     async (groupId: number, archived: boolean) =>
       runAction(
         () => archiveCoachGroup(groupId, archived),
-        archived ? "Classe archivée." : "Classe réactivée."
+        archived ? "Cohorte archivée." : "Cohorte réactivée."
       ),
     [runAction]
   );
@@ -117,11 +117,11 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
 
         const addResult = await addCoachGroupMember(groupId, data.user.id);
         if (!addResult.response.ok) {
-          toast.error(addResult.data.error || "Bénéficiaire créé mais non ajouté à la classe.");
+          toast.error(addResult.data.error || "Bénéficiaire créé mais non ajouté à la cohorte.");
           return false;
         }
 
-        toast.success("Bénéficiaire créé et ajouté à la classe.");
+        toast.success("Bénéficiaire créé et ajouté à la cohorte.");
         await refresh();
         return true;
       } catch {
@@ -135,15 +135,15 @@ export function useAdminClasses({ refresh }: UseAdminClassesOptions) {
   );
 
   return {
-    isCreatingClass,
+    isCreatingCohort,
     isCreatingBeneficiary,
-    createClass,
+    createCohort,
     addMember,
     removeMember,
     assignCoach,
     removeCoach,
-    deleteClass,
-    archiveClass,
+    deleteCohort,
+    archiveCohort,
     createAndAddBeneficiary,
   };
 }

@@ -27,9 +27,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CoachGroupSummary } from "@/types/coach";
-import { groupMemberLabel } from "@/features/admin/components/adminClassUtils";
+import { groupMemberLabel } from "@/features/admin/components/adminCohortUtils";
 
-interface AdminClassesTableProps {
+interface AdminCohortsTableProps {
   groups: CoachGroupSummary[];
   onOpenDetail: (group: CoachGroupSummary) => void;
   onOpenMember: (group: CoachGroupSummary) => void;
@@ -38,20 +38,20 @@ interface AdminClassesTableProps {
   onOpenDelete: (group: CoachGroupSummary) => void;
 }
 
-export function AdminClassesTable({
+export function AdminCohortsTable({
   groups,
   onOpenDetail,
   onOpenMember,
   onOpenCoach,
   onOpenArchive,
   onOpenDelete,
-}: AdminClassesTableProps) {
+}: AdminCohortsTableProps) {
   return (
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Groupe</TableHead>
+            <TableHead>Cohorte</TableHead>
             <TableHead>Membres</TableHead>
             <TableHead className="hidden md:table-cell">Coachs</TableHead>
             <TableHead className="hidden lg:table-cell">Manager</TableHead>
@@ -67,7 +67,7 @@ export function AdminClassesTable({
                 <TableCell>
                   <p className="font-medium">{group.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Créé le {new Date(group.createdAt).toLocaleDateString("fr-BE")}
+                    Créée le {new Date(group.createdAt).toLocaleDateString("fr-BE")}
                   </p>
                 </TableCell>
                 <TableCell>
@@ -87,9 +87,9 @@ export function AdminClassesTable({
                 </TableCell>
                 <TableCell>
                   {group.archivedAt ? (
-                    <Badge variant="outline">Archivé</Badge>
+                    <Badge variant="outline">Archivée</Badge>
                   ) : (
-                    <Badge variant="success">Actif</Badge>
+                    <Badge variant="success">Active</Badge>
                   )}
                 </TableCell>
                 <TableCell className="text-right">
@@ -106,7 +106,7 @@ export function AdminClassesTable({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => onOpenDetail(group)}>
-                        Gérer le groupe
+                        Gérer la cohorte
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onOpenMember(group)}>
                         <UserPlus className="size-4" />

@@ -17,7 +17,7 @@ export type AdminSectionId =
   | "overview"
   | "coaching"
   | "utilisateurs"
-  | "classes"
+  | "cohortes"
   | "coachs"
   | "ia"
   | "recherches"
@@ -34,7 +34,7 @@ export const ADMIN_SECTIONS: Array<{
   { id: "overview", label: "Vue d'ensemble", icon: LayoutDashboard },
   { id: "coaching", label: "Coaching", icon: UserCog },
   { id: "utilisateurs", label: "Utilisateurs", icon: UsersRound },
-  { id: "classes", label: "Groupes", icon: Users },
+  { id: "cohortes", label: "Cohortes", icon: Users },
   { id: "coachs", label: "Coachs", icon: UserCog },
   { id: "ia", label: "IA", icon: Sparkles },
   { id: "recherches", label: "Recherches", icon: Search },

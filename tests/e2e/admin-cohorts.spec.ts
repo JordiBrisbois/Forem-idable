@@ -5,7 +5,7 @@ function fulfillJson(route: Route, json: unknown, status = 200) {
   return route.fulfill({ status, json });
 }
 
-test("an admin can create a class from the admin console", async ({ page, context, baseURL }) => {
+test("an admin can create a cohort from the admin console", async ({ page, context, baseURL }) => {
   let createdName: string | null = null;
 
   // The middleware only checks the presence of the session cookie.
@@ -71,10 +71,10 @@ test("an admin can create a class from the admin console", async ({ page, contex
   });
 
   await page.goto("/admin");
-  await page.getByRole("tab", { name: "Groupes" }).click();
+  await page.getByRole("tab", { name: "Cohortes" }).click();
 
-  await page.getByRole("button", { name: "Créer une classe" }).click();
-  await page.getByLabel("Nom de la classe").fill("Promo 2026");
+  await page.getByRole("button", { name: "Créer une cohorte" }).click();
+  await page.getByLabel("Nom de la cohorte").fill("Promo 2026");
   await page.getByRole("button", { name: "Créer", exact: true }).click();
 
   await expect.poll(() => createdName).toBe("Promo 2026");

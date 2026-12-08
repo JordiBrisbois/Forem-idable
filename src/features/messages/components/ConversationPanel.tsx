@@ -138,7 +138,7 @@ export function ConversationPanel({
               {!isMobile && selectedConversation ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">
-                    {selectedConversation.type === "group" ? "Classe" : "Privé"}
+                    {selectedConversation.type === "group" ? "Cohorte" : "Privé"}
                   </Badge>
                   <Badge variant="outline">
                     {selectedConversation.participantCount} participant

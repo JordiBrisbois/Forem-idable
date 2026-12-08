@@ -12,9 +12,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { CoachGroupSummary } from "@/types/coach";
-import { groupMemberLabel } from "@/features/admin/components/adminClassUtils";
+import { groupMemberLabel } from "@/features/admin/components/adminCohortUtils";
 
-interface AdminClassDetailDialogProps {
+interface AdminCohortDetailDialogProps {
   group: CoachGroupSummary | null;
   onOpenChange: (open: boolean) => void;
   onAddMember: (group: CoachGroupSummary) => void;
@@ -23,20 +23,20 @@ interface AdminClassDetailDialogProps {
   onRemoveCoach: (groupId: number, coachId: number) => void;
 }
 
-export function AdminClassDetailDialog({
+export function AdminCohortDetailDialog({
   group,
   onOpenChange,
   onAddMember,
   onAssignCoach,
   onRemoveMember,
   onRemoveCoach,
-}: AdminClassDetailDialogProps) {
+}: AdminCohortDetailDialogProps) {
   return (
     <Dialog open={Boolean(group)} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{group?.name}</DialogTitle>
-          <DialogDescription>Membres, coachs et actions du groupe.</DialogDescription>
+          <DialogDescription>Membres, coachs et actions de la cohorte.</DialogDescription>
         </DialogHeader>
         {group ? (
           <div className="flex max-h-[55vh] flex-col gap-4 overflow-y-auto pr-1">

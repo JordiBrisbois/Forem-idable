@@ -1,6 +1,6 @@
 export const labels = {
-  classSingular: "Classe",
-  classPlural: "Classes",
+  cohortSingular: "Cohorte",
+  cohortPlural: "Cohortes",
   beneficiarySingular: "Bénéficiaire",
   beneficiaryPlural: "Bénéficiaires",
   coachSingular: "Coach",

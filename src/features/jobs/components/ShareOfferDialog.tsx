@@ -153,7 +153,7 @@ export function ShareOfferDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Partager une offre"
-      description="Choisis une conversation de classe ou une personne autorisée."
+      description="Choisis une conversation de cohorte ou une personne autorisée."
       className="sm:max-w-2xl"
     >
       <CommandInput placeholder="Rechercher une conversation ou une personne..." value={query} onValueChange={setQuery} />
@@ -167,7 +167,7 @@ export function ShareOfferDialog({
         </CommandEmpty>
 
         {!isLoading && filteredGroupConversations.length > 0 ? (
-          <CommandGroup heading="Conversations de classe">
+          <CommandGroup heading="Conversations de cohorte">
             {filteredGroupConversations.map((conversation) => (
               <CommandItem
                 key={`group-${conversation.id}`}
@@ -186,7 +186,7 @@ export function ShareOfferDialog({
                     </span>
                   ) : null}
                 </div>
-                <CommandShortcut>Classe</CommandShortcut>
+                <CommandShortcut>Cohorte</CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>

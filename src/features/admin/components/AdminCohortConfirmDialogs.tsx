@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { CoachGroupSummary } from "@/types/coach";
 
-interface AdminClassConfirmDialogsProps {
+interface AdminCohortConfirmDialogsProps {
   archiveTarget: CoachGroupSummary | null;
   deleteTarget: CoachGroupSummary | null;
   onArchiveTargetChange: (group: CoachGroupSummary | null) => void;
@@ -20,14 +20,14 @@ interface AdminClassConfirmDialogsProps {
   onDelete: (groupId: number) => Promise<boolean>;
 }
 
-export function AdminClassConfirmDialogs({
+export function AdminCohortConfirmDialogs({
   archiveTarget,
   deleteTarget,
   onArchiveTargetChange,
   onDeleteTargetChange,
   onArchive,
   onDelete,
-}: AdminClassConfirmDialogsProps) {
+}: AdminCohortConfirmDialogsProps) {
   return (
     <>
       <Dialog
@@ -37,12 +37,12 @@ export function AdminClassConfirmDialogs({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {archiveTarget?.archivedAt ? "Réactiver la classe ?" : "Archiver la classe ?"}
+              {archiveTarget?.archivedAt ? "Réactiver la cohorte ?" : "Archiver la cohorte ?"}
             </DialogTitle>
             <DialogDescription>
               {archiveTarget?.archivedAt
-                ? "La classe redeviendra visible et opérationnelle."
-                : "La classe sera masquée sans être supprimée. Vous pourrez la réactiver plus tard."}
+                ? "La cohorte redeviendra visible et opérationnelle."
+                : "La cohorte sera masquée sans être supprimée. Vous pourrez la réactiver plus tard."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -70,10 +70,10 @@ export function AdminClassConfirmDialogs({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Supprimer la classe ?</DialogTitle>
+            <DialogTitle>Supprimer la cohorte ?</DialogTitle>
             <DialogDescription>
               {deleteTarget
-                ? `« ${deleteTarget.name} » sera supprimée définitivement, avec ses rattachements (membres, coachs, messagerie de classe).`
+                ? `« ${deleteTarget.name} » sera supprimée définitivement, avec ses rattachements (membres, coachs, messagerie de cohorte).`
                 : null}
             </DialogDescription>
           </DialogHeader>

@@ -102,7 +102,7 @@ export default function SetupPage() {
         </CardTitle>
         <CardDescription>
           Créez le compte administrateur de cette instance. Vous pourrez ensuite créer des
-          coachs, des classes et y ajouter des personnes.
+          coachs, des cohortes et y ajouter des personnes.
         </CardDescription>
       </CardHeader>
       <CardContent className="px-6 pb-6">

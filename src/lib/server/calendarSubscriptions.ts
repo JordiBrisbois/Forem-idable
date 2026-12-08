@@ -53,12 +53,12 @@ async function resolveSubscriptionTarget(input: {
   }
 
   if (!groupId || groupId <= 0) {
-    throw new ValidationError("Classe invalide.");
+    throw new ValidationError("Cohorte invalide.");
   }
 
   const group = await getGroupById(groupId);
   if (!group) {
-    throw new NotFoundError("Classe introuvable.");
+    throw new NotFoundError("Cohorte introuvable.");
   }
 
   return {
@@ -282,7 +282,7 @@ export async function listCalendarFeedRowsForGroup(groupId: number): Promise<{
   });
 
   return {
-    calendarName: `${runtimeConfig.app.name} - Classe ${target.groupName}`,
+    calendarName: `${runtimeConfig.app.name} - Cohorte ${target.groupName}`,
     rows,
   };
 }
@@ -329,7 +329,7 @@ export async function listCalendarFeedRowsForAllGroups(actorId: number): Promise
   const actorScope = await resolveCalendarActorScope(actorId);
   if (actorScope.managedGroupIds && actorScope.managedGroupIds.length === 0) {
     return {
-      calendarName: `${runtimeConfig.app.name} - Mes classes beneficiaires`,
+      calendarName: `${runtimeConfig.app.name} - Mes cohortes beneficiaires`,
       rows: [],
     };
   }
@@ -378,8 +378,8 @@ export async function listCalendarFeedRowsForAllGroups(actorId: number): Promise
   return {
     calendarName:
       isAdmin(actorScope.role)
-        ? `${runtimeConfig.app.name} - Toutes les classes beneficiaires`
-        : `${runtimeConfig.app.name} - Mes classes beneficiaires`,
+        ? `${runtimeConfig.app.name} - Toutes les cohortes beneficiaires`
+        : `${runtimeConfig.app.name} - Mes cohortes beneficiaires`,
     rows,
   };
 }

@@ -7,7 +7,7 @@ import { CoachAdminSection } from "@/features/coach/components/CoachAdminSection
 import { useAdminPageState } from "@/features/admin/useAdminPageState";
 import { AdminAccountDeletionRequestsSection } from "@/features/admin/components/AdminAccountDeletionRequestsSection";
 import { AdminApiKeysSection } from "@/features/admin/components/AdminApiKeysSection";
-import { AdminClassesSection } from "@/features/admin/components/AdminClassesSection";
+import { AdminCohortsSection } from "@/features/admin/components/AdminCohortsSection";
 import { AdminCreateCoachDialog } from "@/features/admin/components/AdminCreateCoachDialog";
 import { AdminComplianceSection } from "@/features/admin/components/AdminComplianceSection";
 import { AdminLegalHoldDialog } from "@/features/admin/components/AdminLegalHoldDialog";
@@ -156,7 +156,7 @@ export default function AdminPage() {
           <div className="min-w-0">
             <h1 className="text-2xl font-black tracking-tight">Administration</h1>
             <p className="text-sm text-muted-foreground">
-              Comptes, groupes, quotas IA et conformité.
+              Comptes, cohortes, quotas IA et conformité.
             </p>
           </div>
         </div>
@@ -193,8 +193,8 @@ export default function AdminPage() {
         />
       ) : null}
 
-      {section === "classes" ? (
-        <AdminClassesSection
+      {section === "cohortes" ? (
+        <AdminCohortsSection
           groups={groups}
           users={users}
           isLoading={page.isLoading}

@@ -18,13 +18,13 @@ function sessionCookieHeader() {
   return state.cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
-test("an admin can create a class and see it on the dashboard (real backend)", async ({
+test("an admin can create a cohort and see it on the dashboard (real backend)", async ({
   request,
 }) => {
   const cookie = sessionCookieHeader();
   const authHeaders = { origin: E2E_BASE_URL, cookie };
 
-  const name = `Classe E2E ${Date.now()}`;
+  const name = `Cohorte E2E ${Date.now()}`;
 
   const created = await request.post("/api/coach/groups", {
     data: { name },

@@ -57,7 +57,7 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
     { title: "Vue d'ensemble", url: "/admin#overview" },
     { title: "Coaching", url: "/admin#coaching" },
     { title: "Utilisateurs", url: "/admin#utilisateurs" },
-    { title: "Groupes", url: "/admin#classes" },
+    { title: "Cohortes", url: "/admin#cohortes" },
     { title: "IA", url: "/admin#ia" },
     { title: "Recherches", url: "/admin#recherches" },
     { title: "Coachs", url: "/admin#coachs" },

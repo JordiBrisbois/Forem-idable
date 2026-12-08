@@ -79,7 +79,7 @@ export function AdminUsersTable({
             <TableHead>Utilisateur</TableHead>
             <TableHead>Rôle</TableHead>
             <TableHead>Plan</TableHead>
-            <TableHead className="hidden lg:table-cell">Classes</TableHead>
+            <TableHead className="hidden lg:table-cell">Cohortes</TableHead>
             <TableHead className="hidden md:table-cell">Candidatures</TableHead>
             <TableHead className="hidden xl:table-cell">Dernière activité</TableHead>
             <TableHead className="w-12 text-right">Actions</TableHead>

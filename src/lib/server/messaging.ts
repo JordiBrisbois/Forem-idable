@@ -375,7 +375,7 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
     email: row.email,
     role: row.role,
     sharedGroupCount: row.shared_group_count,
-    relationLabel: `${row.shared_group_count} classe${row.shared_group_count > 1 ? "s" : ""} commune${row.shared_group_count > 1 ? "s" : ""}`,
+    relationLabel: `${row.shared_group_count} cohorte${row.shared_group_count > 1 ? "s" : ""} commune${row.shared_group_count > 1 ? "s" : ""}`,
   }));
 }
 

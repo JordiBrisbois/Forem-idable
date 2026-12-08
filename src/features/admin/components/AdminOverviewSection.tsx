@@ -77,12 +77,12 @@ export function AdminOverviewSection({
     {
       id: "utilisateurs",
       label: "Utilisateurs",
-      description: "Rôles, profils, classes et activité.",
+      description: "Rôles, profils, cohortes et activité.",
       icon: UsersRound,
     },
     {
-      id: "classes",
-      label: "Groupes",
+      id: "cohortes",
+      label: "Cohortes",
       description: "Membres, coachs, limites IA et pools.",
       icon: Users,
     },
@@ -110,9 +110,9 @@ export function AdminOverviewSection({
           icon={UserRound}
         />
         <Stat
-          title="Groupes actifs"
+          title="Cohortes actives"
           value={counts.groups}
-          description="Classes et promotions suivies."
+          description="Cohortes et promotions suivies."
           icon={Users}
         />
         <Stat
