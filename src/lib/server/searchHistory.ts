@@ -18,23 +18,28 @@ export async function listSearchHistoryForUser(userId: number) {
 }
 
 async function persistSearchHistory(userId: number, history: SearchHistoryEntry[]) {
-  await db.query("BEGIN");
+  // A transaction must run on one connection: issuing BEGIN/COMMIT through the
+  // pool does not guarantee the statements share a client.
+  const client = await db.connect();
 
   try {
-    await db.query("DELETE FROM user_search_history WHERE user_id = $1", [userId]);
+    await client.query("BEGIN");
+    await client.query("DELETE FROM user_search_history WHERE user_id = $1", [userId]);
 
     for (const [position, entry] of history.entries()) {
-      await db.query(
+      await client.query(
         `INSERT INTO user_search_history (user_id, entry_id, position, entry)
          VALUES ($1, $2, $3, $4::jsonb)`,
         [userId, entry.id, position, JSON.stringify(entry)]
       );
     }
 
-    await db.query("COMMIT");
+    await client.query("COMMIT");
   } catch (error) {
-    await db.query("ROLLBACK");
+    await client.query("ROLLBACK");
     throw error;
+  } finally {
+    client.release();
   }
 }
 

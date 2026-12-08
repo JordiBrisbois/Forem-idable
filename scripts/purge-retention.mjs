@@ -1,33 +1,45 @@
+#!/usr/bin/env node
+/**
+ * Data-retention maintenance pass.
+ *
+ * Purges expired Better Auth sessions/verifications and the application tables
+ * governed by the retention windows. Runs inside a single transaction so a
+ * failure never leaves a half-purged database.
+ *
+ * Usage: node scripts/purge-retention.mjs
+ */
+import { pathToFileURL } from "node:url";
 import { Pool } from "pg";
-
-const connectionString = process.env.DATABASE_URL?.trim() || "";
-
-if (!connectionString) {
-  console.error("DATABASE_URL is not configured.");
-  process.exit(1);
-}
-
-const pool = new Pool({ connectionString });
 
 function days(raw, fallback) {
   const value = Number(raw);
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-const passwordResetRetentionDays = days(process.env.PASSWORD_RESET_RETENTION_DAYS, 7);
-const searchHistoryRetentionDays = days(process.env.SEARCH_HISTORY_RETENTION_DAYS, 365);
-const dataExportRetentionDays = days(process.env.DATA_EXPORT_RETENTION_DAYS, 7);
-const messageRetentionMonths = days(process.env.MESSAGE_RETENTION_MONTHS, 18);
-const auditLogRetentionMonths = days(process.env.AUDIT_LOG_RETENTION_MONTHS, 24);
+export function resolveRetentionConfig(env = process.env) {
+  return {
+    passwordResetRetentionDays: days(env.PASSWORD_RESET_RETENTION_DAYS, 7),
+    searchHistoryRetentionDays: days(env.SEARCH_HISTORY_RETENTION_DAYS, 365),
+    dataExportRetentionDays: days(env.DATA_EXPORT_RETENTION_DAYS, 7),
+    messageRetentionMonths: days(env.MESSAGE_RETENTION_MONTHS, 18),
+    auditLogRetentionMonths: days(env.AUDIT_LOG_RETENTION_MONTHS, 24),
+  };
+}
 
 async function deleteCount(client, query, params = []) {
   const result = await client.query(query, params);
   return result.rowCount ?? 0;
 }
 
-async function main() {
+/**
+ * Runs every retention delete on the given client inside one transaction.
+ * Exported so the integration suite can exercise the real SQL against a
+ * migrated database instead of a copy of the queries.
+ */
+export async function runRetentionPurge(client, config = resolveRetentionConfig()) {
   const summary = {
-    expiredSessions: 0,
+    expiredAuthSessions: 0,
+    expiredAuthVerifications: 0,
     stalePasswordResetTokens: 0,
     staleSearchHistory: 0,
     expiredDataExports: 0,
@@ -35,13 +47,17 @@ async function main() {
     expiredAuditLogs: 0,
   };
 
-  const client = await pool.connect();
+  await client.query("BEGIN");
   try {
-    await client.query("BEGIN");
-
-    summary.expiredSessions = await deleteCount(
+    summary.expiredAuthSessions = await deleteCount(
       client,
-      `DELETE FROM sessions
+      `DELETE FROM auth_sessions
+       WHERE expires_at < NOW()`
+    );
+
+    summary.expiredAuthVerifications = await deleteCount(
+      client,
+      `DELETE FROM auth_verifications
        WHERE expires_at < NOW()`
     );
 
@@ -50,14 +66,14 @@ async function main() {
       `DELETE FROM password_reset_tokens
        WHERE expires_at < NOW() - ($1::text || ' days')::interval
           OR (used_at IS NOT NULL AND used_at < NOW() - ($1::text || ' days')::interval)`,
-      [String(passwordResetRetentionDays)]
+      [String(config.passwordResetRetentionDays)]
     );
 
     summary.staleSearchHistory = await deleteCount(
       client,
       `DELETE FROM user_search_history
        WHERE created_at < NOW() - ($1::text || ' days')::interval`,
-      [String(searchHistoryRetentionDays)]
+      [String(config.searchHistoryRetentionDays)]
     );
 
     summary.expiredDataExports = await deleteCount(
@@ -65,7 +81,7 @@ async function main() {
       `DELETE FROM data_export_requests
        WHERE COALESCE(expires_at, created_at + ($1::text || ' days')::interval)
              < NOW()`,
-      [String(dataExportRetentionDays)]
+      [String(config.dataExportRetentionDays)]
     );
 
     summary.expiredMessageContent = await deleteCount(
@@ -80,7 +96,7 @@ async function main() {
        )
        AND deleted_at IS NULL
        AND content IS NOT NULL`,
-      [String(messageRetentionMonths)]
+      [String(config.messageRetentionMonths)]
     );
 
     summary.expiredAuditLogs = await deleteCount(
@@ -95,30 +111,55 @@ async function main() {
             SELECT target_id FROM legal_holds
             WHERE target_type = 'user' AND released_at IS NULL
           )`,
-      [String(auditLogRetentionMonths)]
+      [String(config.auditLogRetentionMonths)]
     );
 
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
-  } finally {
-    client.release();
   }
 
-  console.log(JSON.stringify({
-    ts: new Date().toISOString(),
-    category: "maintenance",
-    action: "purge_retention",
-    summary,
-  }));
+  return summary;
 }
 
-main()
-  .catch((error) => {
+async function main() {
+  const connectionString = process.env.DATABASE_URL?.trim() || "";
+
+  if (!connectionString) {
+    console.error("DATABASE_URL is not configured.");
+    process.exitCode = 1;
+    return;
+  }
+
+  const pool = new Pool({ connectionString });
+  try {
+    const client = await pool.connect();
+    try {
+      const summary = await runRetentionPurge(client, resolveRetentionConfig());
+      console.log(
+        JSON.stringify({
+          ts: new Date().toISOString(),
+          category: "maintenance",
+          action: "purge_retention",
+          summary,
+        })
+      );
+    } finally {
+      client.release();
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
+const directEntry = process.argv[1];
+const isDirectRun =
+  Boolean(directEntry) && import.meta.url === pathToFileURL(directEntry).href;
+
+if (isDirectRun) {
+  main().catch((error) => {
     console.error(error);
     process.exitCode = 1;
-  })
-  .finally(async () => {
-    await pool.end();
   });
+}

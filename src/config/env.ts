@@ -24,7 +24,18 @@ const booleanFlag = z.preprocess((value) => {
   return value.trim().toLowerCase() === "true";
 }, z.boolean().optional());
 
-export const serverEnvSchema = z.object({
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const BETTER_AUTH_SECRET_MIN_LENGTH = 32;
+
+const baseServerEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   DATABASE_URL: z.string().min(1, "DATABASE_URL est requis (connexion PostgreSQL)"),
@@ -33,13 +44,20 @@ export const serverEnvSchema = z.object({
   DB_SSL_CA_BASE64: optionalString,
   DB_SLOW_QUERY_MS: optionalNumber,
 
+  /** Public origin used by CSRF checks, Better Auth and email links. */
+  APP_BASE_URL: optionalString,
+
   REDIS_URL: optionalString,
+  RATE_LIMIT_MEMORY_MAX_ENTRIES: optionalNumber,
   SERVER_TIMING_LOGS: optionalString,
   SERVER_AUDIT_LOGS: optionalString,
 
   AUDIT_HASH_SECRET: z
     .string()
     .min(8, "AUDIT_HASH_SECRET est requis (min 8 caractères, idéalement 32 octets hex)"),
+
+  /** Signing secret for Better Auth session tokens (required, 32+ chars, in production). */
+  BETTER_AUTH_SECRET: optionalString,
 
   SCOUT_WORKER_ENABLED: optionalString,
 
@@ -67,6 +85,44 @@ export const serverEnvSchema = z.object({
   DATA_EXPORT_RETENTION_DAYS: optionalNumber,
   MESSAGE_RETENTION_MONTHS: optionalNumber,
   AUDIT_LOG_RETENTION_MONTHS: optionalNumber,
+});
+
+/**
+ * Production-only requirements are enforced here rather than in each consumer so
+ * a misconfigured deployment fails at boot with one readable error instead of
+ * throwing lazily on the first auth request.
+ */
+export const serverEnvSchema = baseServerEnvSchema.superRefine((env, ctx) => {
+  if (env.APP_BASE_URL && !isHttpUrl(env.APP_BASE_URL)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["APP_BASE_URL"],
+      message: "APP_BASE_URL doit être une URL absolue http(s)",
+    });
+  }
+
+  if (env.NODE_ENV !== "production") {
+    return;
+  }
+
+  if (!env.APP_BASE_URL) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["APP_BASE_URL"],
+      message: "APP_BASE_URL est requis en production (origine publique de l'application)",
+    });
+  }
+
+  if (
+    !env.BETTER_AUTH_SECRET ||
+    env.BETTER_AUTH_SECRET.length < BETTER_AUTH_SECRET_MIN_LENGTH
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["BETTER_AUTH_SECRET"],
+      message: `BETTER_AUTH_SECRET est requis en production (${BETTER_AUTH_SECRET_MIN_LENGTH} caractères minimum)`,
+    });
+  }
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

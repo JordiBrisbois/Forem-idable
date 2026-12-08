@@ -217,6 +217,8 @@ jobs:
           docker run --detach --name forem-ci --publish 3000:3000 \
             --env DATABASE_URL='postgres://postgres:postgres@localhost:5432/app' \
             --env AUDIT_HASH_SECRET='ci-audit-secret' \
+            --env APP_BASE_URL='http://127.0.0.1:3000' \
+            --env BETTER_AUTH_SECRET='ci-better-auth-secret-32-characters-minimum' \
             forem-idable:ci
 
           for second in $(seq 1 45); do

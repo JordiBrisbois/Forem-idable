@@ -145,4 +145,40 @@ describe("checkRateLimit", () => {
     expect(first.allowed).toBe(true);
     expect(second.allowed).toBe(false);
   });
+
+  it("bounds the in-memory store when Redis is absent", async () => {
+    vi.stubEnv("REDIS_URL", "");
+    vi.stubEnv("RATE_LIMIT_MEMORY_MAX_ENTRIES", "3");
+    const { checkRateLimit } = await import("@/lib/server/rateLimit");
+
+    for (const identifier of ["a", "b", "c", "d", "e"]) {
+      await checkRateLimit({
+        scope: "test",
+        limit: 5,
+        windowMs: 60_000,
+        identifier,
+      });
+    }
+
+    expect(globalThis.__foremIdableRateLimitStore?.size).toBeLessThanOrEqual(3);
+  });
+
+  it("sweeps expired entries when the store is touched", async () => {
+    vi.stubEnv("REDIS_URL", "");
+    const { checkRateLimit } = await import("@/lib/server/rateLimit");
+    const store = globalThis.__foremIdableRateLimitStore;
+    expect(store).toBeDefined();
+
+    store?.set("rate-limit:test:stale", { count: 1, resetAt: Date.now() - 1_000 });
+
+    await checkRateLimit({
+      scope: "test",
+      limit: 5,
+      windowMs: 60_000,
+      identifier: "fresh",
+    });
+
+    expect(store?.has("rate-limit:test:stale")).toBe(false);
+    expect(store?.size).toBe(1);
+  });
 });

@@ -37,8 +37,47 @@ if (!globalThis.__foremIdableRateLimitStore) {
   globalThis.__foremIdableRateLimitStore = memoryStore;
 }
 
+const DEFAULT_MEMORY_STORE_MAX_ENTRIES = 10_000;
+const MEMORY_STORE_SWEEP_INTERVAL_MS = 60_000;
+
+function readMemoryStoreMaxEntries() {
+  const raw = Number(process.env.RATE_LIMIT_MEMORY_MAX_ENTRIES);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : DEFAULT_MEMORY_STORE_MAX_ENTRIES;
+}
+
+const memoryStoreMaxEntries = readMemoryStoreMaxEntries();
+let lastMemoryStoreSweepAt = 0;
+
 function getNow() {
   return Date.now();
+}
+
+/** Drops every bucket whose window has elapsed. */
+function sweepExpiredBuckets(now: number) {
+  for (const [key, bucket] of memoryStore) {
+    if (bucket.resetAt <= now) {
+      memoryStore.delete(key);
+    }
+  }
+}
+
+/**
+ * Keeps the in-memory fallback bounded when Redis is absent. Without this, a
+ * stream of distinct IPs/identifiers would grow the map without limit (memory
+ * DoS). Expired buckets are swept periodically, then the least-recently-used
+ * ones are evicted once the cap is reached.
+ */
+function makeRoomInMemoryStore(now: number) {
+  if (now - lastMemoryStoreSweepAt >= MEMORY_STORE_SWEEP_INTERVAL_MS) {
+    sweepExpiredBuckets(now);
+    lastMemoryStoreSweepAt = now;
+  }
+
+  while (memoryStore.size >= memoryStoreMaxEntries) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryStore.delete(oldestKey);
+  }
 }
 
 function hashIdentifier(value: string) {
@@ -98,6 +137,7 @@ function applyMemoryRateLimit(input: {
   const existing = memoryStore.get(input.key);
 
   if (!existing || existing.resetAt <= now) {
+    makeRoomInMemoryStore(now);
     memoryStore.set(input.key, {
       count: 1,
       resetAt: now + input.windowMs,
@@ -119,6 +159,8 @@ function applyMemoryRateLimit(input: {
   }
 
   existing.count += 1;
+  // Re-insert to keep Map insertion order as access order (LRU eviction).
+  memoryStore.delete(input.key);
   memoryStore.set(input.key, existing);
 
   return {

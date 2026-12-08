@@ -15,7 +15,8 @@ Cette note documente le périmètre de la conformité implémentée dans le proj
 
 ## Rétention minimale
 
-- `sessions`: suppression des sessions expirées (durée de vie: 7 jours avec extension glissante)
+- `auth_sessions` (Better Auth): suppression des sessions expirées (durée de vie: 7 jours avec extension glissante)
+- `auth_verifications` (Better Auth): suppression des jetons de vérification expirés
 - `password_reset_tokens`: suppression des jetons expirés ou utilisés au-delà de la fenêtre de rétention
 - `user_search_history`: purge basée sur l'ancienneté
 - `data_export_requests`: purge des exports expirés
