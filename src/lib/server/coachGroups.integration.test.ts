@@ -156,10 +156,12 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
       createdBy: manager,
       managerCoachUserId: manager.id,
     });
+    // The manager is always on the coach roster too, as createCoachGroup does.
+    await addGroupCoach(groupId, manager.id);
     await addGroupCoach(groupId, assignedCoach.id);
 
     // A plain assigned coach may now designate the manager.
-    await expect(setCoachGroupManager(groupId, assignedCoach.id, manager)).resolves.toBeUndefined();
+    await expect(setCoachGroupManager(groupId, manager.id, assignedCoach)).resolves.toBeUndefined();
 
     const outsider = await createUser({ role: "coach" });
     await expect(setCoachGroupManager(groupId, outsider.id, outsider)).rejects.toThrow(
