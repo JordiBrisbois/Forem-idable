@@ -77,7 +77,6 @@ describe("stats page", () => {
     ).toBeVisible();
     expect(screen.getByText("Offres ouvertes")).toBeVisible();
     expect(screen.getByText("Types de contrat")).toBeVisible();
-    expect(screen.getByText("Secteurs qui recrutent")).toBeVisible();
     expect(screen.getByText("Familles de métiers qui recrutent")).toBeVisible();
     expect(screen.getByText("Langues demandées, par région")).toBeVisible();
     expect(screen.getByText("Qui publie le plus d'offres")).toBeVisible();

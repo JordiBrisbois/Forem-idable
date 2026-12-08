@@ -23,7 +23,6 @@ import {
 } from "@/lib/server/stats/repository";
 import {
   capitalizeLabel,
-  formatSectorLabel,
   formatStatPercent,
   toChartData,
   topEntries,
@@ -106,12 +105,6 @@ export default async function StatsPage({
 
   const week = sumLast(history, 7);
   const total = snapshot.totalOffers;
-  const sectorEntries = topEntries(snapshot.bySector, 10).map((entry) => ({
-    key: entry.key,
-    label: formatSectorLabel(entry.key),
-    value: entry.count,
-    href: `/?secteur=${encodeURIComponent(entry.key)}`,
-  }));
   const jobFamilyEntries = topEntries(snapshot.byJobFamily ?? {}, 12).map((entry) => ({
     key: entry.key,
     label: JOB_FAMILY_LABEL_BY_ID.get(entry.key) ?? capitalizeLabel(entry.key),
@@ -132,8 +125,8 @@ export default async function StatsPage({
           {total !== null
             ? `${total.toLocaleString("fr-BE")} offres du Forem actuellement dans notre miroir, `
             : "Les offres du Forem actuellement dans notre miroir, "}
-          analysées par contrat, région, secteur et langue demandée. Données agrégées, sans
-          information personnelle.
+          analysées par contrat, région, famille de métiers et langue demandée. Données
+          agrégées, sans information personnelle.
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Badge variant="outline">
@@ -250,46 +243,29 @@ export default async function StatsPage({
         </CardContent>
       </Card>
 
-      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <Card className="min-w-0 shadow-sm">
-          <CardHeader>
-            <CardTitle>Secteurs qui recrutent</CardTitle>
-            <CardDescription>
-              Dix secteurs les plus cités. Une offre peut mentionner plusieurs secteurs.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <StatsRankedList data={sectorEntries} total={total} />
-            <p className="text-xs text-muted-foreground">
-              Cliquez sur un secteur pour ouvrir les offres correspondantes.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="min-w-0 shadow-sm">
-          <CardHeader>
-            <CardTitle>Communes les plus actives</CardTitle>
-            <CardDescription>
-              {formatStatPercent(
-                toChartData(snapshot.byCommune, 15).reduce((sum, entry) => sum + entry.value, 0),
-                total
-              )}{" "}
-              des offres sont concentrées dans ces quinze communes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <StatsBarChart
-              data={toChartData(snapshot.byCommune, 10).map((entry) => ({
-                ...entry,
-                name: capitalizeLabel(entry.name),
-              }))}
-              label="Offres"
-              color="var(--chart-4)"
-              height={300}
-            />
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="min-w-0 shadow-sm">
+        <CardHeader>
+          <CardTitle>Communes les plus actives</CardTitle>
+          <CardDescription>
+            {formatStatPercent(
+              toChartData(snapshot.byCommune, 15).reduce((sum, entry) => sum + entry.value, 0),
+              total
+            )}{" "}
+            des offres sont concentrées dans ces quinze communes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StatsBarChart
+            data={toChartData(snapshot.byCommune, 10).map((entry) => ({
+              ...entry,
+              name: capitalizeLabel(entry.name),
+            }))}
+            label="Offres"
+            color="var(--chart-4)"
+            height={300}
+          />
+        </CardContent>
+      </Card>
 
       <Card className="min-w-0 shadow-sm">
         <CardHeader>
