@@ -52,6 +52,7 @@ const ADMIN_NAV_ITEM: AppSidebarNavItem = {
   accent: true,
   children: [
     { title: "Vue d'ensemble", url: "/admin#overview" },
+    { title: "Coaching", url: "/admin#coaching" },
     { title: "Utilisateurs", url: "/admin#utilisateurs" },
     { title: "Groupes", url: "/admin#classes" },
     { title: "IA", url: "/admin#ia" },
