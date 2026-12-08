@@ -100,12 +100,12 @@ export function CoachUserSheet({
   );
 }
 
-interface CoachUserSheetBodyProps
+export interface CoachUserSheetBodyProps
   extends Omit<CoachUserSheetProps, "open" | "onOpenChange" | "user"> {
   user: CoachUserSummary;
 }
 
-function CoachUserSheetBody({
+export function CoachUserSheetBody({
   currentUserId,
   isAdmin,
   canEditUser,

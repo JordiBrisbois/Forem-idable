@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, FileKey2, FilePenLine, FileSpreadsheet, GitBranch, MoreHorizontal, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Download, ExternalLink, FileKey2, FilePenLine, FileSpreadsheet, GitBranch, MoreHorizontal, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,6 +78,12 @@ export function CoachUserSheetHeader({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/coach/participants/${user.id}`}>
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Fiche complète
+            </Link>
+          </Button>
           <Button
             type="button"
             size="sm"
