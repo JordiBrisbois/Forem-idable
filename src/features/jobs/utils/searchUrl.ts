@@ -1,4 +1,4 @@
-import { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import { CONTRACT_TYPES, ContractType } from "@/lib/contractType";
 import {
   DEFAULT_SEARCH_VIEW,

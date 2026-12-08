@@ -116,8 +116,9 @@ aussi émis dans les logs structurés (`observability`) avec catégorie `securit
 4. Variables : `BETTER_AUTH_SECRET` (≥ 32 caractères), `BETTER_AUTH_URL`.
 5. Mise en ligne, vérification : connexion admin existante, activation 2FA,
    déconnexion des autres appareils, reset de mot de passe.
-6. Nettoyage ultérieur : suppression de `password_hash` et de l'ancienne table
-   `sessions`.
+6. Nettoyage : les anciennes tables `sessions` et `password_reset_tokens` sont
+   supprimées par la migration `0033_drop_legacy_auth_tables.sql` ;
+   `users.password_hash` reste à retirer dans un lot ultérieur.
 
 ## 7. Tests
 

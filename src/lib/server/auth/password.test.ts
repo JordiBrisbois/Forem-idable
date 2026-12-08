@@ -1,6 +1,19 @@
+import { scrypt as scryptCallback } from "node:crypto";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { hashPassword } from "better-auth/crypto";
-import { hashLegacyPassword, verifyPasswordCompat } from "./password";
+import { verifyPasswordCompat } from "./password";
+
+const scrypt = promisify(scryptCallback);
+
+/** Reproduces the pre-Better-Auth hash so the compatibility path stays covered. */
+async function legacyHash(
+  password: string,
+  salt = "0123456789abcdef0123456789abcdef"
+): Promise<string> {
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  return `${salt}:${derived.toString("hex")}`;
+}
 
 describe("password compatibility", () => {
   it("accepts a Better Auth hash", async () => {
@@ -13,7 +26,7 @@ describe("password compatibility", () => {
   });
 
   it("accepts the legacy scrypt format", async () => {
-    const hash = await hashLegacyPassword("legacy-password");
+    const hash = await legacyHash("legacy-password");
 
     await expect(verifyPasswordCompat({ hash, password: "legacy-password" })).resolves.toBe(true);
     await expect(verifyPasswordCompat({ hash, password: "nope" })).resolves.toBe(false);

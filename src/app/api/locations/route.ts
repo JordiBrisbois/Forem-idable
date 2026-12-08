@@ -3,24 +3,9 @@ import { appendOdwbApiKey } from "@/lib/odwbApiKey";
 import { getLocationsCacheStore } from "@/lib/server/cache";
 import { cachedResource, type LoaderResult } from "@/lib/server/cache/cached";
 import { reserveOdwbCall } from "@/lib/server/cache/budget";
+import { logServerEvent } from "@/lib/server/observability";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-
-type LocationCategory =
-  | "Pays"
-  | "Régions"
-  | "Provinces"
-  | "Arrondissements"
-  | "Communes"
-  | "Localités";
-
-interface LocationEntry {
-  id: string;
-  name: string;
-  type: LocationCategory;
-  code?: string;
-  level?: number;
-  postalCode?: string;
-}
+import type { LocationCategory, LocationEntry } from "@/types/location";
 
 interface ForemLocationRaw {
   serviceOrigin?: string;
@@ -319,7 +304,12 @@ export async function GET(request: NextRequest) {
       result.budgetRemaining
     );
   } catch (error) {
-    console.error("Locations API error:", error);
+    logServerEvent({
+      category: "locations",
+      action: "locations_api_error",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
     return NextResponse.json({ entries: [], total: 0, source: "error" }, { status: 500 });
   }
 }

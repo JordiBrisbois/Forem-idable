@@ -18,7 +18,6 @@ function days(raw, fallback) {
 
 export function resolveRetentionConfig(env = process.env) {
   return {
-    passwordResetRetentionDays: days(env.PASSWORD_RESET_RETENTION_DAYS, 7),
     searchHistoryRetentionDays: days(env.SEARCH_HISTORY_RETENTION_DAYS, 365),
     dataExportRetentionDays: days(env.DATA_EXPORT_RETENTION_DAYS, 7),
     messageRetentionMonths: days(env.MESSAGE_RETENTION_MONTHS, 18),
@@ -40,7 +39,6 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
   const summary = {
     expiredAuthSessions: 0,
     expiredAuthVerifications: 0,
-    stalePasswordResetTokens: 0,
     staleSearchHistory: 0,
     expiredDataExports: 0,
     expiredMessageContent: 0,
@@ -59,14 +57,6 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
       client,
       `DELETE FROM auth_verifications
        WHERE expires_at < NOW()`
-    );
-
-    summary.stalePasswordResetTokens = await deleteCount(
-      client,
-      `DELETE FROM password_reset_tokens
-       WHERE expires_at < NOW() - ($1::text || ' days')::interval
-          OR (used_at IS NOT NULL AND used_at < NOW() - ($1::text || ' days')::interval)`,
-      [String(config.passwordResetRetentionDays)]
     );
 
     summary.staleSearchHistory = await deleteCount(

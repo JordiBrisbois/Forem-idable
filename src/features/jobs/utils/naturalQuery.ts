@@ -1,5 +1,4 @@
 import { type ContractType } from "@/lib/contractType";
-import { locationCache, type LocationEntry } from "@/services/location/locationCache";
 
 const CONTRACT_ALIASES: Record<string, ContractType> = {
   cdi: "CDI",
@@ -55,22 +54,20 @@ function normalize(value: string): string {
 
 export interface ParsedNaturalQuery {
   keywords: string[];
-  locations: LocationEntry[];
   contractTypes: ContractType[];
 }
 
 /**
  * Extracts structured criteria from the keyword chips.
  *
- * "développeur namur cdi" becomes keywords:["développeur"], location Namur,
- * contract CDI. Only exact/prefix location names are promoted, so a job word
- * is never mistaken for a city; unknown tokens stay as keywords.
+ * "développeur namur cdi" becomes keywords:["développeur","namur"] and contract
+ * CDI. Place names stay keywords on purpose: the mirror's full-text search
+ * already matches location labels, so location filtering is owned by the server.
+ * Structured locations come from the autocomplete instead.
  */
 export function parseNaturalQuery(keywords: string[]): ParsedNaturalQuery {
   const remaining: string[] = [];
-  const locations: LocationEntry[] = [];
   const contractTypes: ContractType[] = [];
-  const seenLocations = new Set<string>();
   const seenContracts = new Set<ContractType>();
 
   for (const keyword of keywords) {
@@ -88,21 +85,8 @@ export function parseNaturalQuery(keywords: string[]): ParsedNaturalQuery {
 
     if (STOPWORDS.has(normalized)) continue;
 
-    const exactMatch = locationCache
-      .search(normalized)
-      .find((entry) => normalize(entry.name) === normalized)
-      ?? locationCache
-        .search(normalized)
-        .find((entry) => normalize(entry.name).startsWith(normalized));
-
-    if (exactMatch && !seenLocations.has(exactMatch.id)) {
-      seenLocations.add(exactMatch.id);
-      locations.push(exactMatch);
-      continue;
-    }
-
     remaining.push(keyword);
   }
 
-  return { keywords: remaining, locations, contractTypes };
+  return { keywords: remaining, contractTypes };
 }

@@ -235,7 +235,6 @@ export async function checkRateLimit(input: {
       }
       return result;
     } catch (error) {
-      console.error("Redis rate limit error", error);
       logServerEvent({
         category: "redis",
         action: "rate-limit-fallback",

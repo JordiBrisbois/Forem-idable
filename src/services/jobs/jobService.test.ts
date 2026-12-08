@@ -75,10 +75,10 @@ describe("jobService.searchJobs", () => {
     expect(adzunaSearch).not.toHaveBeenCalled();
   });
 
-  it("filters by normalized contract type", async () => {
+  it("does not re-filter by contract type (the server owns filtering)", async () => {
     const { jobs } = await jobService.searchJobs({ contractTypes: ["STAGE"] });
 
-    expect(jobs.map((job) => job.id)).toEqual(["stage-1"]);
+    expect(jobs.map((job) => job.id)).toEqual(["stage-1", "cdi-1", "adzuna-1"]);
   });
 
   it("survives a failing secondary source", async () => {

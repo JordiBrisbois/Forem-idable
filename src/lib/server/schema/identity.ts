@@ -29,44 +29,6 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Session tokens with hashed storage, expiry, and cascade on user deletion. */
-export const sessions = pgTable(
-  "sessions",
-  {
-    tokenHash: text("token_hash").primaryKey(),
-    userId: bigint("user_id", { mode: "number" })
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => ({
-    userIdIdx: index("sessions_user_id_idx").on(table.userId),
-    expiresAtIdx: index("sessions_expires_at_idx").on(table.expiresAt),
-  })
-);
-
-/** Tracked job applications with follow-up scheduling, interview details, and soft-delete (archive). */
-
-export const passwordResetTokens = pgTable(
-  "password_reset_tokens",
-  {
-    tokenHash: text("token_hash").primaryKey(),
-    userId: bigint("user_id", { mode: "number" })
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    usedAt: timestamp("used_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => ({
-    userIdIdx: index("password_reset_tokens_user_id_idx").on(table.userId),
-    expiresAtIdx: index("password_reset_tokens_expires_at_idx").on(table.expiresAt),
-  })
-);
-
-/** ICS calendar feed subscriptions for coach groups and global calendars. */
-
 export const authAccounts = pgTable(
   "auth_accounts",
   {

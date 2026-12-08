@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
+import { logServerEvent } from "@/lib/server/observability";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
 import { getOfferJob } from "@/lib/server/offers/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -40,7 +41,12 @@ export async function GET(
       { headers: { "cache-control": "public, max-age=300" } }
     );
   } catch (error) {
-    console.error("Offer details route error:", error);
+    logServerEvent({
+      category: "offers",
+      action: "detail_route_error",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
     return NextResponse.json(EMPTY);
   }
 }

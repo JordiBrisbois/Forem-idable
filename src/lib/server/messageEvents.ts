@@ -144,7 +144,6 @@ async function ensureRedisSubscription(userId: number) {
     return true;
   } catch (error) {
     subscriptionCounts.delete(userId);
-    console.error("Redis message events subscribe error", error);
     logServerEvent({
       category: "redis",
       action: "message-events-subscribe-fallback",
@@ -180,7 +179,6 @@ async function releaseRedisSubscription(userId: number) {
   try {
     await clients.subscriber.unsubscribe(buildUserChannel(userId));
   } catch (error) {
-    console.error("Redis message events unsubscribe error", error);
     logServerEvent({
       category: "redis",
       action: "message-events-unsubscribe-error",
@@ -229,7 +227,6 @@ export async function publishMessageEvent(userIds: number[], event: MessageStrea
       );
       return;
     } catch (error) {
-      console.error("Redis message events publish error", error);
       logServerEvent({
         category: "redis",
         action: "message-events-publish-fallback",

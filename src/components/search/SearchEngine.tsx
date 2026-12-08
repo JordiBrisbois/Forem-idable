@@ -9,7 +9,7 @@ import { KeywordComposer, BooleanModeToggle } from "./KeywordComposer";
 import { SearchHints } from "./SearchHints";
 import { useKeywordParser } from "./useKeywordParser";
 import { runtimeConfig } from "@/config/runtime";
-import { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import { BooleanMode, SearchQuery } from "@/types/search";
 import { FeaturedSearch } from "@/types/featuredSearch";
 import { SearchGoal } from "@/types/preferences";
@@ -71,19 +71,14 @@ export function SearchEngine({
 
   const triggerSearch = () => {
     const parsed = parseNaturalQuery(flushPendingInput());
-    const locations = [...selectedLocations];
-    for (const location of parsed.locations) {
-      if (!locations.some((entry) => entry.id === location.id)) locations.push(location);
-    }
     const contracts = Array.from(new Set([...contractTypes, ...parsed.contractTypes]));
 
     setKeywords(parsed.keywords);
-    setSelectedLocations(locations);
     setContractTypes(contracts);
 
     onSearch({
       keywords: parsed.keywords,
-      locations,
+      locations: selectedLocations,
       booleanMode,
       goal,
       contractTypes: contracts,

@@ -25,7 +25,7 @@ describe("SearchEngine", () => {
     expect((input as HTMLInputElement).value).toBe("");
   });
 
-  it("turns a natural query into a location and a contract", () => {
+  it("turns a natural query into a contract while keeping the place as a keyword", () => {
     const onSearch = vi.fn();
 
     render(<SearchEngine onSearch={onSearch} />);
@@ -36,9 +36,11 @@ describe("SearchEngine", () => {
 
     expect(onSearch).toHaveBeenCalledWith(
       expect.objectContaining({
-        keywords: ["developpeur"],
+        // Place names are matched by the server's full-text search, so they stay
+        // keywords instead of being resolved into a client-side location filter.
+        keywords: ["developpeur", "namur"],
         contractTypes: ["CDI"],
-        locations: [expect.objectContaining({ name: "Namur" })],
+        locations: [],
       })
     );
   });

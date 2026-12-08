@@ -1,5 +1,5 @@
 import type { ContractType } from "@/lib/contractType";
-import type { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import type { SearchGoal } from "@/types/preferences";
 import type { NearPoint, SearchSort } from "@/types/search";
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { logServerEvent } from "@/lib/server/observability";
 import { JobApplication } from "@/types/application";
 
 const jobSourceSchema = z.enum(["forem", "linkedin", "indeed", "adzuna"]);
@@ -108,13 +109,18 @@ export function safeParseStoredJobApplication(value: unknown, context: string) {
   const parsed = jobApplicationSchema.safeParse(value);
   if (!parsed.success) {
     const metadata = extractStoredApplicationLogMetadata(value, context);
-    console.warn("Skipping invalid stored application payload", {
-      ...metadata,
-      issues: parsed.error.issues.map((issue) => ({
-        path: issue.path.join(".") || "<root>",
-        code: issue.code,
-        message: issue.message,
-      })),
+    logServerEvent({
+      category: "applications",
+      action: "invalid_stored_payload",
+      level: "warn",
+      meta: {
+        ...metadata,
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path.join(".") || "<root>",
+          code: issue.code,
+          message: issue.message,
+        })),
+      },
     });
     return null;
   }

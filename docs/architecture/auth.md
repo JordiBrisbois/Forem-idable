@@ -15,8 +15,14 @@ permissions et l'audit.
 | `auth_passkeys` | clés WebAuthn : clé publique, credential, appareil, sauvegarde |
 
 `users.password_hash` n'est plus lu par le code applicatif : il ne sert qu'à la
-migration et sera supprimé. Les tables `sessions` (ancienne) et `password_reset_tokens`
-sont également obsolètes.
+migration et sera supprimé. Les anciennes tables `sessions` et
+`password_reset_tokens` ont été supprimées par la migration
+`0033_drop_legacy_auth_tables.sql` (déjà vides côté API).
+
+`verifyPasswordCompat` conserve un repli scrypt `r=8` pour les comptes dont le
+hash a été copié depuis `users.password_hash` lors de la migration et qui n'ont
+pas encore changé de mot de passe. Ce repli est transitoire : il pourra être
+retiré une fois tous les comptes réinitialisés.
 
 ## Flux
 
@@ -122,8 +128,10 @@ sinon, en dernier recours, supprimer la ligne `auth_two_factor` et remettre
 `two_factor_enabled = false` en base, puis redémarrer la session de l'utilisateur.
 
 **Après la migration** : les anciennes sessions sont supprimées, tout le monde se
-reconnecte. Les hash historiques restent valides. Supprimer ensuite
-`users.password_hash`, la table `sessions` et `password_reset_tokens`.
+reconnecte. Les hash historiques restent valides (repli scrypt de
+`verifyPasswordCompat`). Les tables `sessions` et `password_reset_tokens` sont
+supprimées par la migration `0033` ; `users.password_hash` reste à retirer dans
+un lot ultérieur.
 
 ## Tests
 

@@ -22,7 +22,12 @@ import {
     CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
-import { CATEGORIES_ORDER, locationCache, LocationEntry, LocationCategory } from "@/services/location/locationCache";
+import { fetchLocations } from "@/services/api/locationsClient";
+import {
+    CATEGORIES_ORDER,
+    type LocationCategory,
+    type LocationEntry,
+} from "@/types/location";
 
 export function LocationAutocomplete({
     values,
@@ -41,18 +46,22 @@ export function LocationAutocomplete({
 
     React.useEffect(() => {
         let mounted = true;
-        const load = async () => {
-            setIsLoading(true);
-            const data = await locationCache.getHierarchy();
-            if (mounted) {
-                setLocations(data);
-                setIsLoading(false);
-            }
-        };
+        const controller = new AbortController();
 
-        void load();
+        fetchLocations(controller.signal)
+            .then((data) => {
+                if (mounted) setLocations(data);
+            })
+            .catch(() => {
+                // The server owns the hierarchy; on failure the list stays empty.
+            })
+            .finally(() => {
+                if (mounted) setIsLoading(false);
+            });
+
         return () => {
             mounted = false;
+            controller.abort();
         };
     }, []);
 

@@ -8,7 +8,6 @@ export const STORAGE_KEYS = {
   settings: `${storageNamespace}_settings`,
   searchHistory: `${storageNamespace}_search_history_v1`,
   analyticsConsent: `${storageNamespace}_analytics_consent_v1`,
-  locationsCache: `${storageNamespace}_locations_cache_v1`,
   theme: "theme",
 } as const;
 

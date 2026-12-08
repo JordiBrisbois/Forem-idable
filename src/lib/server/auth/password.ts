@@ -12,6 +12,12 @@ const scrypt = promisify(scryptCallback);
  * The verifier therefore tries the Better Auth parameters first, then the legacy
  * ones. New passwords are written by Better Auth; old hashes keep working until
  * the account is reset.
+ *
+ * This legacy branch is transitional: ADR-0013 copied `users.password_hash` into
+ * `auth_accounts` (provider `credential`) during the migration, so any account
+ * that has not reset its password still holds an `r=8` hash. Once every account
+ * has rotated its password, the legacy fallback and the `scrypt` import below can
+ * be removed.
  */
 export async function verifyPasswordCompat(data: {
   hash: string;
@@ -35,13 +41,4 @@ export async function verifyPasswordCompat(data: {
   } catch {
     return false;
   }
-}
-
-/** Legacy scrypt hashing, kept for the migration script and its tests. */
-export async function hashLegacyPassword(
-  password: string,
-  salt = "0123456789abcdef0123456789abcdef"
-): Promise<string> {
-  const derived = (await scrypt(password, salt, 64)) as Buffer;
-  return `${salt}:${derived.toString("hex")}`;
 }

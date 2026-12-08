@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Job } from "@/types/job";
 import { JobSearchParams } from "@/services/jobs/searchParams";
-import { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import { serverConfig } from "@/config/runtime.server";
 import { getCurrentUser } from "@/lib/server/auth";
+import { logServerEvent } from "@/lib/server/observability";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 
@@ -183,7 +184,12 @@ async function fetchAdzunaPage(options: {
 
   const parsed = adzunaApiResponseSchema.safeParse(await response.json());
   if (!parsed.success) {
-    console.error("Adzuna payload validation failed", parsed.error.flatten());
+    logServerEvent({
+      category: "external",
+      action: "adzuna_payload_invalid",
+      level: "warn",
+      meta: { issues: parsed.error.issues.map((issue) => issue.message) },
+    });
     return { count: 0, results: [] };
   }
 
@@ -280,7 +286,12 @@ export async function POST(request: NextRequest) {
       enabled: true,
     });
   } catch (error) {
-    console.error("Adzuna provider error:", error);
+    logServerEvent({
+      category: "external",
+      action: "adzuna_provider_error",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
     return NextResponse.json({ jobs: [], total: 0, enabled: true }, { status: 500 });
   }
 }

@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { logServerEvent } from "@/lib/server/observability";
 import {
   parseStoredJobApplication,
   safeParseStoredJobApplication,
 } from "@/lib/server/applicationSchemas";
+
+vi.mock("@/lib/server/observability", () => ({ logServerEvent: vi.fn() }));
+
+const logServerEventMock = vi.mocked(logServerEvent);
 
 describe("applicationSchemas", () => {
   afterEach(() => {
@@ -34,26 +39,30 @@ describe("applicationSchemas", () => {
   });
 
   it("returns null in safe mode for an invalid payload", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    logServerEventMock.mockClear();
 
     expect(safeParseStoredJobApplication({ bad: true }, "invalid")).toBeNull();
-    expect(warnSpy).toHaveBeenCalledWith(
-      "Skipping invalid stored application payload",
+    expect(logServerEventMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        context: "invalid",
-        userId: null,
-        jobId: null,
-        issues: expect.arrayContaining([
-          expect.objectContaining({
-            path: "job",
-          }),
-        ]),
+        category: "applications",
+        action: "invalid_stored_payload",
+        level: "warn",
+        meta: expect.objectContaining({
+          context: "invalid",
+          userId: null,
+          jobId: null,
+          issues: expect.arrayContaining([
+            expect.objectContaining({
+              path: "job",
+            }),
+          ]),
+        }),
       })
     );
   });
 
   it("includes user and job identifiers in safe-parse warnings when available", () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    logServerEventMock.mockClear();
 
     expect(
       safeParseStoredJobApplication(
@@ -66,12 +75,16 @@ describe("applicationSchemas", () => {
       )
     ).toBeNull();
 
-    expect(warnSpy).toHaveBeenCalledWith(
-      "Skipping invalid stored application payload",
+    expect(logServerEventMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        context: "user:1:position:0",
-        userId: "1",
-        jobId: "manual-42",
+        category: "applications",
+        action: "invalid_stored_payload",
+        level: "warn",
+        meta: expect.objectContaining({
+          context: "user:1:position:0",
+          userId: "1",
+          jobId: "manual-42",
+        }),
       })
     );
   });

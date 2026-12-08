@@ -1,10 +1,22 @@
+import { scrypt as scryptCallback } from "node:crypto";
+import { promisify } from "node:util";
 import { beforeEach, expect, it } from "vitest";
 import { getAuth, resetAuthForTests } from "./auth/betterAuth";
 import { revokeTrustedDevices } from "./auth/trustedDevices";
-import { hashLegacyPassword } from "./auth/password";
 import { createUser, getUserPasswordHash, setUserPassword, verifyPassword } from "./auth";
 import { db } from "./db";
 import { describeWithDatabase, resetDatabase } from "./testFixtures";
+
+const scrypt = promisify(scryptCallback);
+
+/** Reproduces the pre-Better-Auth hash so the compatibility path stays covered. */
+async function legacyHash(
+  password: string,
+  salt = "0123456789abcdef0123456789abcdef"
+): Promise<string> {
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  return `${salt}:${derived.toString("hex")}`;
+}
 
 describeWithDatabase("Better Auth integration", () => {
   beforeEach(async () => {
@@ -40,7 +52,7 @@ describeWithDatabase("Better Auth integration", () => {
     });
 
     await db.query(`UPDATE auth_accounts SET password = $1 WHERE user_id = $2`, [
-      await hashLegacyPassword("Old-Password-8"),
+      await legacyHash("Old-Password-8"),
       created.id,
     ]);
 

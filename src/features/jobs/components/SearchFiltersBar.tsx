@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useOfferFacets, type OfferFacetValue } from "@/features/jobs/hooks/useOfferFacets";
 import { formatFreshness, useMirrorStatus } from "@/features/jobs/hooks/useMirrorStatus";
-import type { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import type { NearPoint, SearchFilters, SearchSort } from "@/types/search";
 
 interface SearchFiltersBarProps {

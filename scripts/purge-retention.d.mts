@@ -1,7 +1,6 @@
 import type { PoolClient } from "pg";
 
 export interface RetentionConfig {
-  passwordResetRetentionDays: number;
   searchHistoryRetentionDays: number;
   dataExportRetentionDays: number;
   messageRetentionMonths: number;
@@ -11,7 +10,6 @@ export interface RetentionConfig {
 export interface RetentionSummary {
   expiredAuthSessions: number;
   expiredAuthVerifications: number;
-  stalePasswordResetTokens: number;
   staleSearchHistory: number;
   expiredDataExports: number;
   expiredMessageContent: number;

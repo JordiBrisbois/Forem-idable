@@ -1,6 +1,6 @@
 import { and, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { ContractType } from "@/lib/contractType";
-import type { LocationCategory } from "@/services/location/locationCache";
+import type { LocationCategory } from "@/types/location";
 import { foremOffers } from "@/lib/server/schema";
 import { normalizeSearchText, searchTokens } from "./text";
 import { expandSearchToken } from "./taxonomy";

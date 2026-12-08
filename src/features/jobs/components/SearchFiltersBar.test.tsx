@@ -25,7 +25,7 @@ vi.mock("@/features/jobs/hooks/useMirrorStatus", () => ({
 }));
 
 import { SearchFiltersBar } from "./SearchFiltersBar";
-import type { LocationEntry } from "@/services/location/locationCache";
+import type { LocationEntry } from "@/types/location";
 import { DEFAULT_SEARCH_VIEW } from "@/types/search";
 
 const namur: LocationEntry = { id: "namur", name: "Namur", type: "Communes", postalCode: "5000" };

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isValidForemOfferId } from "@/lib/forem";
+import { logServerEvent } from "@/lib/server/observability";
 import { getOfferJob } from "@/lib/server/offers/repository";
 import { Job } from "@/types/job";
 import {
@@ -163,7 +164,12 @@ export async function resolveSharedJobMetadata(content: string): Promise<{
       },
     });
   } catch (error) {
-    console.error("Unable to resolve Forem offer preview for messaging", error);
+    logServerEvent({
+      category: "messages",
+      action: "offer_preview_failed",
+      level: "warn",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
     return sharedJobMetadataSchema.parse({
       type: "text",
       metadata: {},
