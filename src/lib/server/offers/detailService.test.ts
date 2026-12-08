@@ -15,6 +15,7 @@ vi.mock("@/lib/server/offers/repository", () => ({
 import {
   getOfferDetail,
   resetOfferDetailServiceForTests,
+  setOfferDetailQueueLimitForTests,
 } from "@/lib/server/offers/detailService";
 
 const remote = {
@@ -107,5 +108,28 @@ describe("getOfferDetail", () => {
     getPayload.mockResolvedValue(null);
 
     expect(await getOfferDetail("1")).toBeNull();
+  });
+
+  it("falls back immediately instead of queuing past the wait cap", async () => {
+    const pending: Array<(response: Response) => void> = [];
+    const fetchMock = vi.fn(
+      () => new Promise<Response>((resolve) => pending.push(resolve))
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    setOfferDetailQueueLimitForTests(0);
+
+    const first = getOfferDetail("a");
+    const second = getOfferDetail("b");
+    // Let both calls take the two concurrency slots and park on fetch.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Third call finds the queue full: it must not call the upstream and must
+    // resolve fast with the mirror fallback (null here).
+    expect(await getOfferDetail("c")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    pending.forEach((resolve) => resolve(new Response("nope", { status: 404 })));
+    await Promise.allSettled([first, second]);
   });
 });

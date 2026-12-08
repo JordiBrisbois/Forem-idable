@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendOdwbApiKey } from "@/lib/odwbApiKey";
+import { getLocationsCacheStore } from "@/lib/server/cache";
+import { cachedResource, type LoaderResult } from "@/lib/server/cache/cached";
 import { reserveOdwbCall } from "@/lib/server/cache/budget";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 
@@ -30,13 +32,18 @@ interface ForemLocationRaw {
   codeNuts?: string;
 }
 
+interface LocationsPayload {
+  entries: LocationEntry[];
+  source: string;
+}
+
 const FOREM_NOMENCLATURE_URL =
   "https://www.leforem.be/recherche-offres/api/Nomenclature/Localisations";
 const ODWB_RECORDS_URL =
   "https://www.odwb.be/api/explore/v2.1/catalog/datasets/offres-d-emploi-forem/records?select=lieuxtravailregion,lieuxtravaillocalite,lieuxtravailcodepostal&limit=5000";
-const SERVER_CACHE_TTL_MS = 60 * 60 * 1000;
-
-let serverCache: { ts: number; entries: LocationEntry[]; source: string } | null = null;
+const LOCATIONS_CACHE_KEY = "locations:v1";
+const LOCATIONS_TTL_MS = 60 * 60 * 1000;
+const LOCATIONS_STALE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function mapLevelToCategory(level: number): LocationCategory | null {
   switch (level) {
@@ -194,6 +201,79 @@ function mapOdwbFallback(data: OdwbResponse): LocationEntry[] {
   return dedupeAndSort(entries);
 }
 
+/**
+ * Loads the reference from the Forem nomenclature first, then falls back to the
+ * ODWB offers snapshot. The ODWB call is guarded by the shared budget, and the
+ * result is cached through the layered store so a fleet of instances shares it.
+ */
+async function loadLocations(): Promise<LoaderResult<LocationsPayload>> {
+  // Preferred source: Forem nomenclature hierarchy
+  const foremResponse = await fetch(FOREM_NOMENCLATURE_URL, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60 * 60 * 24 },
+  });
+
+  if (foremResponse.ok) {
+    const raw = (await foremResponse.json()) as ForemLocationRaw[];
+    const entries = mapForemNomenclature(raw);
+    if (entries.length > 0) {
+      return { ok: true, value: { entries, source: "forem-nomenclature" } };
+    }
+  }
+
+  // Fallback source: ODWB offers snapshot (guarded by the shared ODWB budget).
+  const budget = await reserveOdwbCall();
+  if (!budget.allowed) {
+    return { ok: false, status: 429, reason: "budget", budgetRemaining: budget.remaining };
+  }
+
+  const odwbResponse = await fetch(appendOdwbApiKey(new URL(ODWB_RECORDS_URL)).toString(), {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60 * 60 * 12 },
+  });
+
+  if (!odwbResponse.ok) {
+    return { ok: false, status: 502, reason: "upstream", budgetRemaining: budget.remaining };
+  }
+
+  const entries = mapOdwbFallback((await odwbResponse.json()) as OdwbResponse);
+  if (entries.length === 0) {
+    return { ok: false, status: 502, reason: "upstream", budgetRemaining: budget.remaining };
+  }
+
+  return {
+    ok: true,
+    value: { entries, source: "odwb-fallback" },
+    budgetRemaining: budget.remaining,
+  };
+}
+
+function cacheHeaders(cacheSource: string, budgetRemaining?: number) {
+  const headers: Record<string, string> = { "x-cache": cacheSource };
+  if (typeof budgetRemaining === "number") {
+    headers["x-odwb-budget-remaining"] = String(budgetRemaining);
+  }
+  return headers;
+}
+
+function paginate(
+  entries: LocationEntry[],
+  offset: number,
+  limit: number,
+  source: string,
+  cacheSource: string,
+  budgetRemaining?: number
+) {
+  return NextResponse.json(
+    {
+      entries: entries.slice(offset, offset + limit),
+      total: entries.length,
+      source,
+    },
+    { headers: cacheHeaders(cacheSource, budgetRemaining) }
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
     const rateLimit = await checkRateLimit({
@@ -212,56 +292,32 @@ export async function GET(request: NextRequest) {
     const limitParam = Math.min(Math.max(Number(url.searchParams.get("limit")) || 200, 1), 200);
     const offsetParam = Math.max(Number(url.searchParams.get("offset")) || 0, 0);
 
-    if (serverCache && Date.now() - serverCache.ts < SERVER_CACHE_TTL_MS) {
-      const total = serverCache.entries.length;
-      const paginated = serverCache.entries.slice(offsetParam, offsetParam + limitParam);
-      return NextResponse.json({
-        entries: paginated,
-        total,
-        source: `${serverCache.source}-memory-cache`,
-      });
+    const result = await cachedResource<LocationsPayload>(
+      getLocationsCacheStore(),
+      LOCATIONS_CACHE_KEY,
+      { ttlMs: LOCATIONS_TTL_MS, staleTtlMs: LOCATIONS_STALE_TTL_MS },
+      loadLocations
+    );
+
+    if (!result.ok) {
+      const isBudget = result.reason === "budget";
+      return NextResponse.json(
+        { entries: [], total: 0, source: isBudget ? "budget" : "none" },
+        {
+          status: isBudget ? 200 : result.status || 502,
+          headers: cacheHeaders(isBudget ? "budget" : "miss", result.budgetRemaining),
+        }
+      );
     }
 
-    // Preferred source: Forem nomenclature hierarchy
-    const foremResponse = await fetch(FOREM_NOMENCLATURE_URL, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 60 * 60 * 24 },
-    });
-
-    if (foremResponse.ok) {
-      const raw = (await foremResponse.json()) as ForemLocationRaw[];
-      const entries = mapForemNomenclature(raw);
-      if (entries.length > 0) {
-        serverCache = { ts: Date.now(), entries, source: "forem-nomenclature" };
-        const total = entries.length;
-        const paginated = entries.slice(offsetParam, offsetParam + limitParam);
-        return NextResponse.json({ entries: paginated, total, source: "forem-nomenclature" });
-      }
-    }
-
-    // Fallback source: ODWB offers snapshot (guarded by the shared ODWB budget).
-    const budget = await reserveOdwbCall();
-    if (!budget.allowed) {
-      return NextResponse.json({ entries: [], total: 0, source: "budget" });
-    }
-
-    const odwbResponse = await fetch(appendOdwbApiKey(new URL(ODWB_RECORDS_URL)).toString(), {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 60 * 60 * 12 },
-    });
-
-    if (odwbResponse.ok) {
-      const data = await odwbResponse.json();
-      const entries = mapOdwbFallback(data);
-      const total = entries.length;
-      if (entries.length > 0) {
-        serverCache = { ts: Date.now(), entries, source: "odwb-fallback" };
-      }
-      const paginated = entries.slice(offsetParam, offsetParam + limitParam);
-      return NextResponse.json({ entries: paginated, total, source: "odwb-fallback" });
-    }
-
-    return NextResponse.json({ entries: [], total: 0, source: "none" }, { status: 502 });
+    return paginate(
+      result.value.entries,
+      offsetParam,
+      limitParam,
+      result.value.source,
+      result.source,
+      result.budgetRemaining
+    );
   } catch (error) {
     console.error("Locations API error:", error);
     return NextResponse.json({ entries: [], total: 0, source: "error" }, { status: 500 });

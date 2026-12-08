@@ -70,9 +70,6 @@ function buildApplication(job: Job): JobApplication {
   };
 }
 
-async function getStoredApplication(userId: number, jobId: string) {  return loadApplicationFromRelationalStore(userId, jobId);
-}
-
 async function getNextPosition(userId: number) {
   const result = await db.query<{ next_position: number }>(
     `SELECT COALESCE(MAX(position), -1) + 1 AS next_position
@@ -121,7 +118,7 @@ export async function createTrackedApplicationForUser(input: {
   interviewDetails?: string;
 }) {
   await ensureDatabase();
-  const existing = await getStoredApplication(input.userId, input.job.id);
+  const existing = await loadApplicationFromRelationalStore(input.userId, input.job.id);
   const appliedAt = input.appliedAt ? new Date(input.appliedAt) : new Date();
   const normalizedAppliedAt = Number.isNaN(appliedAt.getTime()) ? new Date() : appliedAt;
   const sanitizedJob = sanitizeJob(input.job);
@@ -200,7 +197,7 @@ export async function updateApplicationForUser(input: {
   >;
 }) {
   await ensureDatabase();
-  const existing = await getStoredApplication(input.userId, input.jobId);
+  const existing = await loadApplicationFromRelationalStore(input.userId, input.jobId);
   if (!existing) {
     throw new Error("Application not found");
   }

@@ -30,20 +30,13 @@ export async function GET(request: Request) {
 
   const encoder = new TextEncoder();
 
+  // Shared teardown between the request-abort path and the reader-cancel path,
+  // so a closed subscription can never leak a listener or a heartbeat timer.
+  let closeStream: (() => void) | null = null;
+
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
-
-      const close = () => {
-        if (closed) {
-          return;
-        }
-
-        closed = true;
-        clearInterval(heartbeatId);
-        unsubscribe();
-        controller.close();
-      };
 
       const send = (event: MessageStreamEvent) => {
         if (closed) {
@@ -62,6 +55,21 @@ export async function GET(request: Request) {
         controller.enqueue(encoder.encode(": keep-alive\n\n"));
       }, 25000);
 
+      const close = () => {
+        if (closed) {
+          return;
+        }
+
+        closed = true;
+        clearInterval(heartbeatId);
+        unsubscribe();
+        try {
+          controller.close();
+        } catch {
+          // The consumer already cancelled and closed the stream.
+        }
+      };
+
       controller.enqueue(
         encoder.encode(
           encodeSseMessage({
@@ -71,10 +79,12 @@ export async function GET(request: Request) {
         )
       );
 
+      closeStream = close;
       request.signal.addEventListener("abort", close);
     },
     cancel() {
-      // Browser-initiated close is already handled via request abort.
+      // Reader-initiated close: reuse the same teardown as request abort.
+      closeStream?.();
     },
   });
 

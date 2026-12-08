@@ -7,6 +7,7 @@ import { ConditionalSiteFooter } from "@/components/conditional-site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { runtimeConfig, serializeRuntimeConfig } from "@/config/runtime";
+import { sanitizeBrandColor } from "@/lib/brandColor";
 import { AnalyticsConsent } from "@/components/consent/AnalyticsConsent";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -51,7 +52,9 @@ export default async function RootLayout({
     runtimeConfig.umami.websiteId.length > 0 &&
     runtimeConfig.umami.scriptUrl.length > 0;
 
-  const brandColor = runtimeConfig.brand.color;
+  // Validate the operator-supplied colour before it reaches the CSS block: an
+  // invalid value is dropped rather than interpolated.
+  const brandColor = sanitizeBrandColor(runtimeConfig.brand.color);
 
   return (
     <html lang="fr" suppressHydrationWarning>

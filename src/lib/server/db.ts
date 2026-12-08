@@ -1,14 +1,12 @@
 import { Pool } from "pg";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { runtimeConfig } from "@/config/runtime";
-import { runDatabaseMigrations } from "@/lib/server/migrations";
 import { logServerEvent } from "@/lib/server/observability";
 import * as schema from "@/lib/server/schema";
 
 declare global {
   var __foremIdablePool: Pool | undefined;
   var __foremIdableOrm: NodePgDatabase<typeof schema> | undefined;
-  var __foremIdableMigrationPromise: Promise<void> | undefined;
 }
 
 const connectionString = process.env.DATABASE_URL?.trim() || "";
@@ -31,6 +29,11 @@ function getSslConfig() {
   };
 }
 
+function connectTimeoutMillis() {
+  const raw = Number(process.env.DB_CONNECT_TIMEOUT_MS ?? "5000");
+  return Number.isFinite(raw) && raw > 0 ? raw : 5000;
+}
+
 function createPool() {
   if (!connectionString) return null;
 
@@ -39,6 +42,10 @@ function createPool() {
     // Production runs on the private Coolify Docker network by default,
     // so SSL is disabled unless explicitly requested for an external database.
     ssl: getSslConfig(),
+    // Bound the connect attempt: the boot migration must fail fast (and the
+    // server keep starting) when the database is not reachable yet, instead of
+    // hanging on the default unlimited connect.
+    connectionTimeoutMillis: connectTimeoutMillis(),
   });
 
   // An idle client that loses its connection (database restart, failover,
@@ -139,16 +146,17 @@ if (orm && !globalThis.__foremIdableOrm) {
   globalThis.__foremIdableOrm = orm;
 }
 
-export async function ensureDatabase() {
+/**
+ * Asserts the pool exists. Migrations are intentionally NOT run here: they are
+ * applied once at startup (see `instrumentation.ts` and
+ * `scripts/start-with-migrate.mjs`), guarded by an advisory lock. Keeping them
+ * out of the request path means a cold container never races a migration inside
+ * an HTTP handler.
+ */
+export function ensureDatabase(): void {
   if (!_db) {
     throw new Error("Database unavailable");
   }
-
-  if (!globalThis.__foremIdableMigrationPromise) {
-    globalThis.__foremIdableMigrationPromise = runDatabaseMigrations(_db);
-  }
-
-  await globalThis.__foremIdableMigrationPromise;
 }
 
 // Start background scout worker only when explicitly enabled.

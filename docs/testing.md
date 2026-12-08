@@ -52,6 +52,7 @@ unitaire, ce qui le rend stable d'un run à l'autre.
 ```bash
 RUN_DB_INTEGRATION=1 \
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/app \
+npm run db:migrate   # applique le schéma une fois
 npx vitest run integration --no-file-parallelism
 ```
 

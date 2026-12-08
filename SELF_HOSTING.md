@@ -77,7 +77,8 @@ docker compose up -d --build
 - Un service `postgres` avec volume persistant est fourni.
 - Redis est optionnel : `docker compose --profile redis up -d`.
 
-Les migrations sont appliquées automatiquement au premier accès à la base.
+Les migrations sont appliquées automatiquement au démarrage (sous verrou PostgreSQL),
+et peuvent aussi être lancées explicitement avec `npm run db:migrate`.
 
 ## 4. Lancer sans Docker
 

@@ -2,5 +2,5 @@
 export function parseRouteId(value: string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   const id = Number(value);
-  return Number.isInteger(id) ? id : null;
+  return Number.isInteger(id) && id > 0 ? id : null;
 }

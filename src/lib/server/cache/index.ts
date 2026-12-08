@@ -57,11 +57,33 @@ export function getOffersCacheStore(): CacheStore {
   return store;
 }
 
-/** Test helper: drop the store (memory is recreated) and pending flights. */
+let locationsStore: CacheStore | null = null;
+
+/**
+ * Same layered store as offers, but namespaced separately: the location
+ * reference is shared across instances through Redis instead of being rebuilt
+ * from an upstream call in every container.
+ */
+export function getLocationsCacheStore(): CacheStore {
+  if (!locationsStore) {
+    const namespace = `${process.env.APP_STORAGE_NAMESPACE?.trim() || "app"}:cache:locations`;
+    locationsStore = new LayeredCacheStore([
+      new MemoryCacheStore(MEMORY_MAX_ENTRIES),
+      new RedisCacheStore(namespace),
+    ]);
+  }
+  return locationsStore;
+}
+
+/** Test helper: drop the stores (memory is recreated) and pending flights. */
 export async function resetCachesForTests(): Promise<void> {
   if (store) {
     await store.clear();
   }
+  if (locationsStore) {
+    await locationsStore.clear();
+  }
   store = null;
+  locationsStore = null;
   resetInFlightForTests();
 }

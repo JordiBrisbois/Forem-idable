@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:migrate": "node scripts/start-with-migrate.mjs",
     "lint": "eslint",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",

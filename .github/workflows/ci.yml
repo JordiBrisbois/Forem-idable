@@ -181,10 +181,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Apply migrations
+        # Migrations are not run inside the request path anymore: they belong to
+        # startup. The integration suites need the schema before they truncate.
+        run: npm run db:migrate
+
       - name: Postgres integration tests
         # One file at a time: each suite truncates the shared tables in
         # beforeEach, so files must not run concurrently against one database.
-        # Migrations are applied by ensureDatabase() on first use.
         run: npx vitest run integration --no-file-parallelism
 
   docker:

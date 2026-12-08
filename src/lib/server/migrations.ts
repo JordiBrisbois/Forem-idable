@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { logServerEvent } from "@/lib/server/observability";
 
 interface MigrationJournalEntry {
@@ -20,6 +20,13 @@ interface MigrationFile {
 
 const MIGRATIONS_SCHEMA = "drizzle";
 const MIGRATIONS_TABLE = "__drizzle_migrations";
+
+/**
+ * Advisory-lock key that serialises migration runs across every process that
+ * talks to this database (replicas, the dedicated start script, boot hooks).
+ * Keep in sync with `scripts/start-with-migrate.mjs`.
+ */
+export const MIGRATION_LOCK_KEY = 1_718_183_525;
 
 function getMigrationsFolder() {
   return path.join(process.cwd(), "drizzle");
@@ -120,12 +127,21 @@ async function applyMigration(pool: Pool, migration: MigrationFile) {
   }
 }
 
-export async function runDatabaseMigrations(pool: Pool) {
-  try {
-    // One-shot maintenance escape hatch. Set RESET_DATABASE_ON_BOOT=true to drop
-    // every table and re-apply the baseline from scratch (used for a demo reset).
-    // MUST be turned back off afterwards, otherwise every restart wipes data.
-    if (process.env.RESET_DATABASE_ON_BOOT === "true") {
+async function applyMigrations(pool: Pool) {
+  // One-shot maintenance escape hatch. Set RESET_DATABASE_ON_BOOT=true to drop
+  // every table and re-apply the baseline from scratch (used for a demo reset).
+  // MUST be turned back off afterwards, otherwise every restart wipes data.
+  // In production it is inert by design: a stray flag in the environment must
+  // never be able to destroy a live database.
+  if (process.env.RESET_DATABASE_ON_BOOT === "true") {
+    if (process.env.NODE_ENV === "production") {
+      logServerEvent({
+        category: "db",
+        action: "reset_on_boot_blocked",
+        level: "error",
+        meta: { reason: "RESET_DATABASE_ON_BOOT is ignored when NODE_ENV=production" },
+      });
+    } else {
       logServerEvent({
         category: "db",
         action: "reset_on_boot",
@@ -135,31 +151,96 @@ export async function runDatabaseMigrations(pool: Pool) {
       await pool.query("DROP SCHEMA IF EXISTS drizzle CASCADE");
       await pool.query("CREATE SCHEMA public");
     }
+  }
 
-    await ensureMigrationTable(pool);
+  await ensureMigrationTable(pool);
 
-    const migrations = await readMigrationFiles();
-    if (migrations.length === 0) {
-      return;
+  const migrations = await readMigrationFiles();
+  if (migrations.length === 0) {
+    return;
+  }
+
+  const latestApplied = await getLatestAppliedMigration(pool);
+  if (latestApplied === null && (await hasLegacySchema(pool))) {
+    // A pre-migration database (tables already exist but the journal is empty)
+    // cannot be trusted to match the current migration set. Blindly marking
+    // every migration as applied used to skip real schema changes silently.
+    // It now requires an explicit, one-off operator decision.
+    if (process.env.ALLOW_LEGACY_SCHEMA_BASELINE !== "true") {
+      throw new Error(
+        "Legacy schema detected (public.users exists) without migration history. " +
+          "Run the migrations against a clean database, or set " +
+          "ALLOW_LEGACY_SCHEMA_BASELINE=true once to baseline an existing deployment."
+      );
     }
 
-    const latestApplied = await getLatestAppliedMigration(pool);
-    if (latestApplied === null) {
-      if (await hasLegacySchema(pool)) {
-        for (const migration of migrations) {
-          await markMigrationAsApplied(pool, migration);
-        }
+    logServerEvent({
+      category: "db",
+      action: "legacy_schema_baselined",
+      level: "warn",
+      meta: { migrations: migrations.length },
+    });
+
+    for (const migration of migrations) {
+      await markMigrationAsApplied(pool, migration);
+    }
+    return;
+  }
+
+  for (const migration of migrations) {
+    if (latestApplied !== null && latestApplied >= migration.folderMillis) {
+      continue;
+    }
+
+    await applyMigration(pool, migration);
+  }
+}
+
+interface MigrationOptions {
+  /**
+   * `true` (dedicated start script): block until the lock is free, so the
+   * migrations are definitely applied before the server starts.
+   * `false` (boot hook): try once and skip if another process is already
+   * migrating, so a replica never hangs waiting on a peer.
+   */
+  waitForLock?: boolean;
+}
+
+/**
+ * Applies pending migrations exactly once per database, guarded by a Postgres
+ * advisory lock so concurrent replicas or a boot hook and the start script
+ * cannot race. Never call this from a request path: it belongs to startup.
+ */
+export async function runDatabaseMigrations(pool: Pool, options: MigrationOptions = {}) {
+  const waitForLock = options.waitForLock ?? false;
+
+  let lockClient: PoolClient | null = null;
+  let locked = false;
+
+  try {
+    lockClient = await pool.connect();
+
+    if (waitForLock) {
+      await lockClient.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
+      locked = true;
+    } else {
+      const result = await lockClient.query<{ locked: boolean }>(
+        "SELECT pg_try_advisory_lock($1) AS locked",
+        [MIGRATION_LOCK_KEY]
+      );
+      locked = Boolean(result.rows[0]?.locked);
+      if (!locked) {
+        // Another process is already applying migrations; it will finish them.
+        logServerEvent({
+          category: "db",
+          action: "migration_lock_skipped",
+          level: "info",
+        });
         return;
       }
     }
 
-    for (const migration of migrations) {
-      if (latestApplied !== null && latestApplied >= migration.folderMillis) {
-        continue;
-      }
-
-      await applyMigration(pool, migration);
-    }
+    await applyMigrations(pool);
   } catch (error) {
     logServerEvent({
       category: "db",
@@ -170,5 +251,16 @@ export async function runDatabaseMigrations(pool: Pool) {
       },
     });
     throw error;
+  } finally {
+    if (lockClient) {
+      if (locked) {
+        try {
+          await lockClient.query("SELECT pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]);
+        } catch {
+          // Releasing the pooled connection also releases a session-level lock.
+        }
+      }
+      lockClient.release();
+    }
   }
 }

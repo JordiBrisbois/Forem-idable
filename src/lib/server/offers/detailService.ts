@@ -16,6 +16,13 @@ const MIRROR_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 6000;
 /** Never more than this many concurrent calls to the Forem endpoint. */
 const MAX_CONCURRENCY = 2;
+/**
+ * Bound on requests parked behind the concurrency limit. Past this point a new
+ * caller is not queued: it falls back immediately (mirror / empty) instead of
+ * growing the queue without limit under a burst of dead-offer views.
+ */
+const DEFAULT_MAX_WAITING = 100;
+let maxWaiting = DEFAULT_MAX_WAITING;
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -25,13 +32,21 @@ const inFlight = new Map<string, Promise<OfferDetails | null>>();
 let active = 0;
 const waiting: Array<() => void> = [];
 
-async function acquire(): Promise<void> {
+/**
+ * Reserves a concurrency slot. Returns `false` when the wait queue is already
+ * full, telling the caller to fall back instead of piling on.
+ */
+async function acquire(): Promise<boolean> {
   if (active < MAX_CONCURRENCY) {
     active += 1;
-    return;
+    return true;
+  }
+  if (waiting.length >= maxWaiting) {
+    return false;
   }
   await new Promise<void>((resolve) => waiting.push(resolve));
   active += 1;
+  return true;
 }
 
 function release(): void {
@@ -44,7 +59,11 @@ function cacheTtl(detail: OfferDetails): number {
 }
 
 async function fetchForemDetail(offerId: string): Promise<OfferDetails | null> {
-  await acquire();
+  if (!(await acquire())) {
+    // Queue saturated: skip the upstream call and let the caller fall back to
+    // the mirrored summary (or null) without waiting.
+    return null;
+  }
   try {
     const response = await fetch(foremDetailUrl(offerId), {
       headers: {
@@ -134,4 +153,10 @@ export function resetOfferDetailServiceForTests() {
   inFlight.clear();
   active = 0;
   waiting.length = 0;
+  maxWaiting = DEFAULT_MAX_WAITING;
+}
+
+/** Test helper: shrink the wait-queue cap to exercise the fast fallback. */
+export function setOfferDetailQueueLimitForTests(limit: number) {
+  maxWaiting = Math.max(0, limit);
 }

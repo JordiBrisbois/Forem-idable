@@ -4,6 +4,7 @@ import { Job } from "@/types/job";
 import { JobSearchParams } from "@/services/jobs/searchParams";
 import { LocationEntry } from "@/services/location/locationCache";
 import { serverConfig } from "@/config/runtime.server";
+import { getCurrentUser } from "@/lib/server/auth";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 
@@ -193,6 +194,14 @@ export async function POST(request: NextRequest) {
   try {
     const forbidden = rejectCrossOriginRequest(request);
     if (forbidden) return forbidden;
+
+    // The Adzuna proxy spends a shared quota, so it is only available to
+    // signed-in users. Anonymous callers get a clear Unauthorized response
+    // instead of silently draining the budget.
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
     const rateLimit = await checkRateLimit({
       scope: "adzuna-search",

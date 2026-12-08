@@ -47,7 +47,8 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# Migrations run at first database access; the SQL files must ship with the app.
+# Migrations run once at startup (advisory-locked), not on the request path; the
+# SQL files must ship with the app.
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 
