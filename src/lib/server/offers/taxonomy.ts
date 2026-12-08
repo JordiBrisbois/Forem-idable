@@ -704,6 +704,72 @@ function termsForConcept(concept: JobConcept, seen = new Set<string>()): string[
   return [...concept.terms, ...included];
 }
 
+/** Families usable to classify an offer; the "manuel" umbrella is cross-cutting. */
+const CLASSIFIABLE_FAMILIES = JOB_FAMILIES.filter((family) => family.id !== "manuel");
+
+interface FamilyMatcher {
+  id: string;
+  terms: string[];
+}
+
+/**
+ * Normalisation for classification: besides accents and case, punctuation is
+ * turned into spaces so "Infirmier(ère)" and "full-stack" tokenise cleanly.
+ */
+function normalizeForClassify(value: string): string {
+  return normalizeSearchText(value)
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const FAMILY_MATCHERS: FamilyMatcher[] = CLASSIFIABLE_FAMILIES.map((family) => ({
+  id: family.id,
+  terms: [...new Set(termsForConcept(family).map(normalizeForClassify).filter(Boolean))],
+}));
+
+/** Readable label for a family id, used by the statistics page. */
+export const JOB_FAMILY_LABEL_BY_ID = new Map(
+  JOB_FAMILIES.map((family) => [family.id, family.label])
+);
+
+/** First trigger of a family, used as a search keyword link. */
+export const JOB_FAMILY_TRIGGER_BY_ID = new Map(
+  JOB_FAMILIES.map((family) => [family.id, family.triggers[0] ?? family.id])
+);
+
+function termMatches(term: string, tokens: Set<string>, padded: string): boolean {
+  if (term.includes(" ")) return padded.includes(` ${term}`);
+  // Very short terms ("ia", "qa") must match a whole word, never a substring.
+  if (term.length < 4) return tokens.has(term);
+  for (const token of tokens) {
+    if (token === term) return true;
+    // Tolerate French plurals and feminine forms ("infirmier" → "infirmiers").
+    if (token.length - term.length <= 2 && token.startsWith(term)) return true;
+  }
+  return false;
+}
+
+/**
+ * Assigns an offer to zero or more job families from its title and metier.
+ *
+ * Uses the same curated lexicon as the search, matching on whole words so "ia"
+ * is not found inside "social". An offer can belong to several families (an
+ * electrician is both construction and industry); the caller counts it once per
+ * matching family. Returns ids, ordered like `JOB_FAMILIES`.
+ */
+export function classifyJobFamilies(text: string, metier?: string | null): string[] {
+  const normalized = normalizeForClassify(`${text} ${metier ?? ""}`);
+  if (!normalized) return [];
+
+  const tokens = new Set(normalized.split(" ").filter(Boolean));
+  const padded = ` ${normalized} `;
+
+  return FAMILY_MATCHERS.filter((family) =>
+    family.terms.some((term) => termMatches(term, tokens, padded))
+  ).map((family) => family.id);
+}
+
 const STOPWORDS = new Set([
   "de",
   "la",

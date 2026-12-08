@@ -31,6 +31,8 @@ export interface OfferStatsSnapshot {
   byRegime: Record<string, number>;
   byRegion: Record<string, number>;
   bySector: Record<string, number>;
+  /** Counts keyed by job-family id (see `JOB_FAMILIES`); an offer can match several. */
+  byJobFamily: Record<string, number>;
   byLanguage: Record<string, number>;
   byCommune: Record<string, number>;
   topEmployers: EmployerEntry[];

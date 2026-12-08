@@ -36,6 +36,7 @@ const snapshot = {
   byRegime: { "Temps plein": 20000 },
   byRegion: { Wallonie: 12000, Flandre: 8000, "Bruxelles-Capitale": 4000 },
   bySector: { informatique: 5000, construction: 3000 },
+  byJobFamily: { informatique: 4000, construction: 2500, sante: 1200 },
   byLanguage: { francais: 18000, neerlandais: 6000 },
   byCommune: { namur: 900, liege: 1200 },
   topEmployers: [{ name: "ACME", count: 1200 }],
@@ -77,6 +78,7 @@ describe("stats page", () => {
     expect(screen.getByText("Offres ouvertes")).toBeVisible();
     expect(screen.getByText("Types de contrat")).toBeVisible();
     expect(screen.getByText("Secteurs qui recrutent")).toBeVisible();
+    expect(screen.getByText("Familles de métiers qui recrutent")).toBeVisible();
     expect(screen.getByText("Langues demandées, par région")).toBeVisible();
     expect(screen.getByText("Qui publie le plus d'offres")).toBeVisible();
     expect(screen.getByText("Méthode et limites")).toBeVisible();

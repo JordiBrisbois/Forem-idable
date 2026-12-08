@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOfferStatsCached } from "@/lib/server/stats/repository";
+import { JOB_FAMILY_LABEL_BY_ID } from "@/lib/server/offers/taxonomy";
 import { formatStatPercent } from "@/lib/stats/format";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,16 @@ export async function GET() {
   push("regime", snapshot.byRegime);
   push("region", snapshot.byRegion);
   push("secteur", snapshot.bySector);
+  // Family counts are keyed by id; export the readable label instead.
+  push(
+    "famille",
+    Object.fromEntries(
+      Object.entries(snapshot.byJobFamily ?? {}).map(([id, count]) => [
+        JOB_FAMILY_LABEL_BY_ID.get(id) ?? id,
+        count,
+      ] as [string, number])
+    )
+  );
   push("langue", snapshot.byLanguage);
   push("commune", snapshot.byCommune);
   for (const employer of snapshot.topEmployers) {

@@ -318,6 +318,7 @@ export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
   byRegime: jsonb("by_regime").notNull().default(sql`'{}'::jsonb`),
   byRegion: jsonb("by_region").notNull().default(sql`'{}'::jsonb`),
   bySector: jsonb("by_sector").notNull().default(sql`'{}'::jsonb`),
+  byJobFamily: jsonb("by_job_family").notNull().default(sql`'{}'::jsonb`),
   byLanguage: jsonb("by_language").notNull().default(sql`'{}'::jsonb`),
   byCommune: jsonb("by_commune").notNull().default(sql`'{}'::jsonb`),
   topEmployers: jsonb("top_employers").notNull().default(sql`'[]'::jsonb`),

@@ -239,6 +239,13 @@
       "when": 1796741509675,
       "tag": "0033_drop_legacy_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796767880940,
+      "tag": "0034_sweet_maximus",
+      "breakpoints": true
     }
   ]
 }

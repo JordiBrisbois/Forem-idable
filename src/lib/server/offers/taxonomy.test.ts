@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { conceptsForToken, expandSearchToken, JOB_FAMILIES, ROLE_CONCEPTS } from "./taxonomy";
+import {
+  classifyJobFamilies,
+  conceptsForToken,
+  expandSearchToken,
+  JOB_FAMILIES,
+  ROLE_CONCEPTS,
+} from "./taxonomy";
 
 describe("job taxonomy", () => {
   it("widens a broad family query to related job titles", () => {
@@ -55,5 +61,27 @@ describe("job taxonomy", () => {
       expect(concept.terms.length + (concept.includes?.length ?? 0)).toBeGreaterThan(0);
       expect(conceptsForToken(concept.triggers[0] ?? "")).toContain(concept);
     }
+  });
+});
+
+describe("job family classification", () => {
+  it("classifies an offer from its title and metier", () => {
+    expect(classifyJobFamilies("Développeur full-stack", "")).toContain("informatique");
+    expect(classifyJobFamilies("Infirmier(ère) de nuit", "")).toContain("sante");
+    expect(classifyJobFamilies("Ouvrier", "Maçon expérimenté")).toContain("construction");
+  });
+
+  it("matches whole words, not substrings", () => {
+    // "ia" must not be found inside "sociale".
+    expect(classifyJobFamilies("Assistant social", "")).not.toContain("informatique");
+  });
+
+  it("tolerates French plurals and feminine forms", () => {
+    expect(classifyJobFamilies("Infirmiers en soins intensifs", "")).toContain("sante");
+    expect(classifyJobFamilies("Technicienne réseau", "")).toContain("informatique");
+  });
+
+  it("returns no family for an unrecognised title", () => {
+    expect(classifyJobFamilies("Responsable du bonheur", "")).toEqual([]);
   });
 });

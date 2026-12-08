@@ -10,7 +10,7 @@ import {
   StatsContractChart,
 } from "@/features/stats/components/StatsContractChart";
 import { StatsBarChart } from "@/features/stats/components/StatsBarChart";
-import { StatsSectorList } from "@/features/stats/components/StatsSectorList";
+import { StatsRankedList } from "@/features/stats/components/StatsRankedList";
 import { StatsLanguagesChart } from "@/features/stats/components/StatsLanguagesChart";
 import { StatsEmployersTable } from "@/features/stats/components/StatsEmployersTable";
 import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard";
@@ -33,6 +33,10 @@ import {
   hasStatsFilters,
   parseStatsFilters,
 } from "@/lib/stats/filters";
+import {
+  JOB_FAMILY_LABEL_BY_ID,
+  JOB_FAMILY_TRIGGER_BY_ID,
+} from "@/lib/server/offers/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +110,13 @@ export default async function StatsPage({
     key: entry.key,
     label: formatSectorLabel(entry.key),
     value: entry.count,
+    href: `/?secteur=${encodeURIComponent(entry.key)}`,
+  }));
+  const jobFamilyEntries = topEntries(snapshot.byJobFamily ?? {}, 12).map((entry) => ({
+    key: entry.key,
+    label: JOB_FAMILY_LABEL_BY_ID.get(entry.key) ?? capitalizeLabel(entry.key),
+    value: entry.count,
+    href: `/?kw=${encodeURIComponent(JOB_FAMILY_TRIGGER_BY_ID.get(entry.key) ?? entry.key)}`,
   }));
 
   return (
@@ -221,6 +232,24 @@ export default async function StatsPage({
         </Card>
       </div>
 
+      <Card className="min-w-0 shadow-sm">
+        <CardHeader>
+          <CardTitle>Familles de métiers qui recrutent</CardTitle>
+          <CardDescription>
+            Offres regroupées par famille professionnelle d&apos;après l&apos;intitulé et le
+            métier. Une offre peut appartenir à plusieurs familles.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StatsRankedList
+            data={jobFamilyEntries}
+            total={total}
+            columns={2}
+            indicator="2"
+          />
+        </CardContent>
+      </Card>
+
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <Card className="min-w-0 shadow-sm">
           <CardHeader>
@@ -230,7 +259,7 @@ export default async function StatsPage({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <StatsSectorList data={sectorEntries} total={total} />
+            <StatsRankedList data={sectorEntries} total={total} />
             <p className="text-xs text-muted-foreground">
               Cliquez sur un secteur pour ouvrir les offres correspondantes.
             </p>

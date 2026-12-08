@@ -1,0 +1,1 @@
+ALTER TABLE "forem_offer_stats_daily" ADD COLUMN "by_job_family" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { foremOfferStatsDaily } from "@/lib/server/schema";
 import { getSyncState } from "@/lib/server/offers/repository";
+import { classifyJobFamilies } from "@/lib/server/offers/taxonomy";
 import { getRedisClient } from "@/lib/server/redis";
 import {
   EMPTY_STATS_FILTERS,
@@ -23,7 +24,7 @@ import type {
  * Bump when the shape or the definition of an aggregate changes: snapshots
  * computed by an older version are ignored and rebuilt on the next visit.
  */
-const OFFER_STATS_VERSION = 4;
+const OFFER_STATS_VERSION = 5;
 const HISTORY_DAYS = 90;
 const TOP_SECTORS = 20;
 const TOP_COMMUNES = 15;
@@ -57,6 +58,36 @@ async function scalar(
 ): Promise<number> {
   const result = await db.execute<{ value: number }>(query);
   return Number(result.rows[0]?.value ?? 0);
+}
+
+/**
+ * Counts offers per job family (see `JOB_FAMILIES`).
+ *
+ * The classification lives in the search lexicon, in TypeScript, so it cannot
+ * run as a plain SQL aggregate. Distinct (title, metier) pairs are far fewer
+ * than offers, so each pair is classified once and weighted by its offer count
+ * instead of shipping the whole mirror to Node. An offer can match several
+ * families and is counted once in each.
+ */
+async function computeJobFamilies(
+  db: Awaited<ReturnType<typeof database>>,
+  where: SQL
+): Promise<Record<string, number>> {
+  const result = await db.execute<{ title: string; metier: string | null; count: number }>(sql`
+    select title, metier, count(*)::int as count
+    from forem_offers
+    where true ${where}
+    group by title, metier
+  `);
+
+  const record: Record<string, number> = {};
+  for (const row of result.rows) {
+    const count = Number(row.count);
+    for (const family of classifyJobFamilies(row.title, row.metier)) {
+      record[family] = (record[family] ?? 0) + count;
+    }
+  }
+  return record;
 }
 
 function regionExpression() {
@@ -178,7 +209,8 @@ export async function computeTodaySnapshot(
     ),
   ]);
 
-  const [byContract, byRegime, byRegion, bySector, byLanguage, rawByCommune] = await Promise.all([
+  const [byContract, byRegime, byRegion, bySector, byJobFamily, byLanguage, rawByCommune] =
+    await Promise.all([
     groupCount(
       db,
       sql`select contract_type as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc limit ${TOP_SECTORS}`
@@ -212,6 +244,7 @@ export async function computeTodaySnapshot(
           where length(key) > 0
           group by 1 order by 2 desc limit ${TOP_SECTORS}`
     ),
+    computeJobFamilies(db, where),
     groupCount(
       db,
       sql`select lang as key, count(*)::int as count
@@ -261,6 +294,7 @@ export async function computeTodaySnapshot(
     byRegime,
     byRegion,
     bySector,
+    byJobFamily,
     byLanguage,
     byCommune,
     topEmployers: employers.rows.map((row) => ({
@@ -291,6 +325,7 @@ export async function computeTodaySnapshot(
       byRegime,
       byRegion,
       bySector,
+      byJobFamily,
       byLanguage,
       byCommune,
       topEmployers: snapshot.topEmployers,
@@ -310,6 +345,7 @@ export async function computeTodaySnapshot(
         byRegime,
         byRegion,
         bySector,
+        byJobFamily,
         byLanguage,
         byCommune,
         topEmployers: snapshot.topEmployers,
@@ -396,6 +432,7 @@ export async function getLatestSnapshot(): Promise<OfferStatsSnapshot | null> {
     byRegime: (row.byRegime ?? {}) as Record<string, number>,
     byRegion: (row.byRegion ?? {}) as Record<string, number>,
     bySector: (row.bySector ?? {}) as Record<string, number>,
+    byJobFamily: (row.byJobFamily ?? {}) as Record<string, number>,
     byLanguage: (row.byLanguage ?? {}) as Record<string, number>,
     byCommune: (row.byCommune ?? {}) as Record<string, number>,
     topEmployers: (row.topEmployers ?? []) as EmployerEntry[],
