@@ -11,6 +11,7 @@ import {
 } from "@/lib/coachNotes";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { NotFoundError, ValidationError } from "@/lib/server/errors";
 import {
   assertCanAccessCoachUser,
   markCoachAction,
@@ -53,7 +54,7 @@ export async function updateCoachApplicationNotes(input: {
   const relational = await loadApplicationFromRelationalStore(input.userId, input.jobId);
   const existing = relational;
   if (!existing) {
-    throw new Error("Application not found");
+    throw new NotFoundError("Candidature introuvable.");
   }
 
   const normalizedExisting = normalizeApplicationCoachNotes(existing);
@@ -83,7 +84,7 @@ export async function updateCoachApplicationNotes(input: {
   if (input.createSharedNote) {
     const trimmedShared = input.sharedNoteContent?.trim() ?? "";
     if (!trimmedShared) {
-      throw new Error("Shared note content required");
+      throw new ValidationError("Contenu de note partagée requis.");
     }
 
     const sharedNote: CoachSharedNote = {

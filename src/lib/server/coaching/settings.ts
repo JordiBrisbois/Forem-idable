@@ -1,5 +1,6 @@
 import "server-only";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { NotFoundError } from "@/lib/server/errors";
 
 export interface InstanceSettings {
   id: number;
@@ -130,7 +131,7 @@ export async function updateProgram(input: {
     [input.id, input.name ?? null, input.description ?? null, input.status ?? null]
   );
   const row = result.rows[0];
-  if (!row) throw new Error("ProgramNotFound");
+  if (!row) throw new NotFoundError("Programme introuvable.");
   return {
     id: Number(row.id),
     name: row.name,

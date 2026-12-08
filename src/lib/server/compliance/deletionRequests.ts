@@ -3,6 +3,7 @@ import type { AuthUser } from "@/types/auth";
 import { deleteUserAccount } from "@/lib/server/auth";
 import { recordAuditEvent, anonymizeAuditLogsForUser } from "@/lib/server/auditLog";
 import { db, ensureDatabase, orm } from "@/lib/server/db";
+import { ConflictError, NotFoundError } from "@/lib/server/errors";
 import { logServerEvent } from "@/lib/server/observability";
 import { accountDeletionRequests, users } from "@/lib/server/schema";
 import {
@@ -97,9 +98,7 @@ export async function reviewAccountDeletionRequest(input: {
     .limit(1);
 
   if (!request) {
-    const error = new Error("Demande introuvable.");
-    error.name = "DeletionRequestNotFoundError";
-    throw error;
+    throw new NotFoundError("Demande introuvable.");
   }
 
   const normalizedStatus = normalizeDeletionStatus(request.status);
@@ -107,9 +106,7 @@ export async function reviewAccountDeletionRequest(input: {
 
   if (input.action === "approve") {
     if (normalizedStatus !== "pending") {
-      const error = new Error("Seules les demandes en attente peuvent être approuvées.");
-      error.name = "DeletionRequestStatusError";
-      throw error;
+      throw new ConflictError("Seules les demandes en attente peuvent être approuvées.");
     }
 
     const [updated] = await orm
@@ -156,9 +153,7 @@ export async function reviewAccountDeletionRequest(input: {
 
   if (input.action === "reject") {
     if (normalizedStatus !== "pending") {
-      const error = new Error("Seules les demandes en attente peuvent être refusées.");
-      error.name = "DeletionRequestStatusError";
-      throw error;
+      throw new ConflictError("Seules les demandes en attente peuvent être refusées.");
     }
 
     const [updated] = await orm
@@ -204,9 +199,7 @@ export async function reviewAccountDeletionRequest(input: {
   }
 
   if (normalizedStatus !== "approved") {
-    const error = new Error("Seules les demandes approuvées peuvent être finalisées.");
-    error.name = "DeletionRequestStatusError";
-    throw error;
+    throw new ConflictError("Seules les demandes approuvées peuvent être finalisées.");
   }
 
   await assertNoActiveUserLegalHold(request.userId);
@@ -258,9 +251,7 @@ export async function createAccountDeletionRequest(user: AuthUser, reason?: stri
     .limit(1);
 
   if (pending) {
-    const error = new Error("Une demande de suppression est déjà en attente.");
-    error.name = "DuplicateDeletionRequestError";
-    throw error;
+    throw new ConflictError("Une demande de suppression est déjà en attente.");
   }
 
   const [created] = await orm

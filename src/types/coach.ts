@@ -56,6 +56,8 @@ export interface CoachUserSummary {
 export interface CoachDashboardData {
   viewer: AuthUser;
   users: CoachUserSummary[];
+  /** Total users matching the scope, before pagination (for the UI counter). */
+  totalUsers: number;
   groups: CoachGroupSummary[];
   availableCoaches: CoachGroupMember[];
 }

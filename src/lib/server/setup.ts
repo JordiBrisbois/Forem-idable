@@ -3,6 +3,7 @@ import { runtimeConfig } from "@/config/runtime";
 import { getUserCount, hashPassword } from "@/lib/server/auth";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { ensureDatabase, orm } from "@/lib/server/db";
+import { ConflictError } from "@/lib/server/errors";
 import { authAccounts, users } from "@/lib/server/schema";
 import { SearchGoal } from "@/types/preferences";
 
@@ -40,7 +41,7 @@ export async function createFirstAdmin(input: CreateFirstAdminInput) {
 
     const [row] = await tx.select({ count: sql<string>`COUNT(*)::text` }).from(users);
     if (Number(row?.count ?? "0") > 0) {
-      throw new Error("AlreadySetup");
+      throw new ConflictError("Cette instance est déjà configurée.");
     }
 
     const [created] = await tx

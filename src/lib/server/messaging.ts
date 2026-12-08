@@ -1,6 +1,7 @@
 import { db, ensureDatabase } from "@/lib/server/db";
 import { isAdmin } from "@/lib/authz";
 import { escapeHtml } from "@/lib/server/common";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/errors";
 import {
   assertCanAccessConversation,
   getAccessibleConversationMap,
@@ -163,7 +164,7 @@ export async function sendTextMessage(
   if (normalizedContent === "/clean") {
     const canModerate = await canModerateGroupConversation(db, actor, conversationId);
     if (preview.type !== "group" || !canModerate) {
-      throw new Error("Forbidden");
+      throw new ForbiddenError();
     }
 
     await db.query(
@@ -388,7 +389,7 @@ export async function findOrCreateDirectConversation(actor: AuthUser, targetUser
   ]);
 
   if (!preview) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   return {
@@ -416,7 +417,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
 
   const targetUser = await getUserSummary(db, targetUserId);
   if (!targetUser) {
-    throw new Error("NotFound");
+    throw new NotFoundError();
   }
 
   if (!existing.rows[0]?.id) {
@@ -427,7 +428,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
 
     const isListedTarget = availableTargets.some((target) => target.userId === targetUserId);
     if (!canMessage && !isListedTarget) {
-      throw new Error("Forbidden");
+      throw new ForbiddenError();
     }
   }
 
@@ -568,7 +569,7 @@ export async function closeDirectConversation(actor: AuthUser, conversationId: n
   await ensureDatabase();
   const preview = await assertCanAccessConversation(db, actor, conversationId);
   if (preview.type !== "direct") {
-    throw new Error("InvalidConversationType");
+    throw new ValidationError("Cette conversation ne peut pas être fermée.");
   }
 
   await db.query(
@@ -605,7 +606,7 @@ export async function deleteConversationMessage(
 
   const targetMessage = messageResult.rows[0];
   if (!targetMessage || targetMessage.deleted_at) {
-    throw new Error("NotFound");
+    throw new NotFoundError();
   }
 
   const authorUserId = toNumericId(targetMessage.author_user_id);
@@ -622,7 +623,7 @@ export async function deleteConversationMessage(
 
   const canModerate = await canModerateGroupConversation(db, actor, conversationId);
   if (!canModerate) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   const result = await db.query<MessageRow>(
@@ -649,7 +650,7 @@ export async function deleteConversationMessage(
     [messageId, conversationId]
   );
 
-  if (!result.rows[0]) throw new Error("NotFound");
+  if (!result.rows[0]) throw new NotFoundError();
 
   const updatedMessage = result.rows[0];
   const author = updatedMessage.author_user_id

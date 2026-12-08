@@ -1,6 +1,10 @@
 import "server-only";
-import { getCoachDashboard } from "@/lib/server/coach";
+import {
+  loadScopedUserSummaries,
+  loadVisibleGroup,
+} from "@/lib/server/coach";
 import { recordAuditEvent } from "@/lib/server/auditLog";
+import { NotFoundError } from "@/lib/server/errors";
 import type { CoachCapableUser } from "@/lib/server/coachGroups";
 import type { CoachUserSummary } from "@/types/coach";
 
@@ -72,19 +76,26 @@ export async function buildCoachExport(options: ExportOptions): Promise<{
   rowCount: number;
   cohortName: string | null;
 }> {
-  const dashboard = await getCoachDashboard(options.actor);
-  const cohort = options.cohortId
-    ? dashboard.groups.find((group) => group.id === options.cohortId)
-    : null;
-  if (options.cohortId && !cohort) {
-    throw new Error("CohortNotFound");
+  // A cohort export scopes to that group in SQL (`WHERE group_id = $1`); an
+  // all-participants export loads every user the actor may see. Neither rebuilds
+  // the full dashboard just to read user applications.
+  let cohortName: string | null = null;
+  let users: CoachUserSummary[];
+
+  if (options.cohortId) {
+    const cohort = await loadVisibleGroup(options.actor, options.cohortId);
+    if (!cohort) {
+      throw new NotFoundError("Cohorte introuvable.");
+    }
+    cohortName = cohort.name;
+    users = (
+      await loadScopedUserSummaries(options.actor, { groupId: options.cohortId })
+    ).users;
+  } else {
+    users = (await loadScopedUserSummaries(options.actor)).users;
   }
 
-  const users = options.cohortId
-    ? dashboard.users.filter((user) => user.groupIds.includes(options.cohortId!))
-    : dashboard.users;
   const rows = rowsForUsers(users);
-  const cohortName = cohort?.name ?? null;
   const date = new Date().toISOString().slice(0, 10);
   const base = cohortName
     ? `cohorte-${cohortName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ForbiddenError } from "@/lib/server/errors";
 import { PATCH } from "./route";
 
 const mockRecordAuditEvent = vi.fn();
@@ -82,7 +83,7 @@ describe("PATCH /api/admin/users/[userId]", () => {
   });
 
   it("blocks coaches from editing unmanaged users", async () => {
-    mockAssertCanAccessCoachUser.mockRejectedValue(Object.assign(new Error("Forbidden"), { name: "Error" }));
+    mockAssertCanAccessCoachUser.mockRejectedValue(new ForbiddenError());
 
     const response = await PATCH(
       new NextRequest("https://example.com/api/admin/users/42", {

@@ -7,6 +7,11 @@ import {
   regenerateCalendarSubscription,
 } from "@/lib/server/calendarSubscriptions";
 import { canManageCoachGroup, markCoachAction, requireCoachAccess } from "@/lib/server/coach";
+import {
+  handleApiError,
+  NotFoundError,
+  ValidationError,
+} from "@/lib/server/errors";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import {
   calendarSubscriptionCreateSchema,
@@ -69,10 +74,13 @@ export async function POST(request: NextRequest) {
       const groupId = body.groupId;
       const message = error instanceof Error ? error.message : "";
 
+      const isExpected =
+        error instanceof NotFoundError || error instanceof ValidationError;
+
       logServerEvent({
         category: "coach",
         action: "calendar_subscription_failed",
-        level: message === "Group not found" || message === "Invalid group" ? "warn" : "error",
+        level: isExpected ? "warn" : "error",
         meta: {
           scope: scope || undefined,
           groupId: typeof groupId === "number" && groupId > 0 ? groupId : undefined,
@@ -81,14 +89,9 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      if (message === "Group not found") {
-        return NextResponse.json({ error: "Classe introuvable." }, { status: 404 });
-      }
-      if (message === "Invalid group") {
-        return NextResponse.json({ error: "Classe invalide." }, { status: 400 });
-      }
-
-      return NextResponse.json({ error: "Gestion du calendrier impossible." }, { status: 500 });
+      return handleApiError(error, {
+        fallbackMessage: "Gestion du calendrier impossible.",
+      });
     }
   });
 }

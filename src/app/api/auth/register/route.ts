@@ -6,6 +6,7 @@ import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { isEmailUniqueViolation } from "@/lib/server/errors";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, registerRequestSchema } from "@/lib/server/requestSchemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -80,8 +81,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ user });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unable to register";
-      const isDuplicate = message.includes("duplicate") || message.includes("unique");
+      const isDuplicate = isEmailUniqueViolation(error);
 
       return NextResponse.json(
         {

@@ -101,6 +101,7 @@ const dashboardFixture: CoachDashboardData = {
     },
   ],
   availableCoaches: [],
+  totalUsers: 1,
 };
 
 describe("externalApi", () => {

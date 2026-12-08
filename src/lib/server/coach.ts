@@ -1,8 +1,8 @@
 import { getCurrentUser } from "@/lib/server/auth";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { NotFoundError, ValidationError } from "@/lib/server/errors";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import {
-  getManagedGroupIdsForCoach,
   markCoachAction,
   type CoachCapableUser,
 } from "@/lib/server/coachGroups";
@@ -11,6 +11,7 @@ import { toNumericId } from "@/lib/server/common";
 import { buildCoachApplicationSummary } from "@/features/coach/applicationSummary";
 import { CoachGroupMember } from "@/types/coach";
 import { AuthUser, UserRole } from "@/types/auth";
+import { JobApplication } from "@/types/application";
 import { canCoach, isAdmin } from "@/lib/authz";
 import {
   CoachDashboardData,
@@ -23,20 +24,292 @@ interface CoachDashboardFilters {
   groupId?: number | null;
   role?: UserRole | null;
   search?: string | null;
+  limit?: number | null;
+  offset?: number | null;
 }
 
-function matchesDashboardSearch(
-  haystack: Array<string | null | undefined>,
-  search?: string | null
-) {
-  const normalized = search?.trim().toLowerCase();
-  if (!normalized) return true;
+const MAX_USERS_PAGE_SIZE = 500;
 
-  return haystack
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase()
-    .includes(normalized);
+interface ScopedUserRow {
+  id: number | string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: UserRole;
+  ai_plan: string;
+  search_goal: string;
+  beneficiary_stage: string;
+  last_seen_at: string | null;
+  last_coach_action_at: string | null;
+  group_ids: Array<number | string> | null;
+  group_names: string[] | null;
+  total_count?: number | string | null;
+}
+
+export interface ScopedUsersResult {
+  rows: ScopedUserRow[];
+  total: number;
+}
+
+function toCoachUserSummary(
+  row: ScopedUserRow,
+  applications: JobApplication[]
+): CoachUserSummary {
+  const userId = toNumericId(row.id);
+  if (userId === null) {
+    throw new Error("Invalid user id in coach dashboard");
+  }
+
+  return {
+    id: userId,
+    email: row.email,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    role: row.role,
+    aiPlan: row.ai_plan,
+    searchGoal: row.search_goal as CoachUserSummary["searchGoal"],
+    beneficiaryStage: row.beneficiary_stage as CoachUserSummary["beneficiaryStage"],
+    groupIds: normalizeGroupIds(row.group_ids),
+    groupNames: row.group_names ?? [],
+    ...buildCoachApplicationSummary(applications),
+    lastSeenAt: row.last_seen_at,
+    lastCoachActionAt: row.last_coach_action_at,
+    applications,
+  };
+}
+
+/**
+ * Loads the scoped user summaries for one dashboard or export, without the
+ * surrounding groups. Used by the export path so a cohort export queries only
+ * the users in that cohort (`WHERE group_id = $1`) rather than rebuilding the
+ * whole dashboard.
+ */
+export async function loadScopedUserSummaries(
+  viewer: CoachCapableUser,
+  filters: CoachDashboardFilters = {}
+): Promise<{ users: CoachUserSummary[]; total: number }> {
+  await ensureDatabase();
+  const scopedUsers = await loadScopedUsers(viewer, filters);
+  const scopedUserIds = scopedUsers.rows
+    .map((row) => toNumericId(row.id))
+    .filter((userId): userId is number => userId !== null);
+  const applicationsByUser = await listCoachDashboardApplications(scopedUserIds);
+
+  return {
+    users: scopedUsers.rows.map((row) =>
+      toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? [])
+    ),
+    total: scopedUsers.total,
+  };
+}
+
+/**
+ * Loads one group's id and name if the viewer may see it. A targeted `WHERE
+ * id = $1` lookup for the export path, so it does not rebuild the dashboard
+ * just to resolve a cohort name.
+ */
+export async function loadVisibleGroup(
+  viewer: CoachCapableUser,
+  groupId: number
+): Promise<{ id: number; name: string } | null> {
+  await ensureDatabase();
+  const result = await db.query<{ id: number | string; name: string }>(
+    `SELECT id, name
+     FROM coach_groups
+     WHERE id = $1
+       AND (
+         $2
+         OR id IN (
+           SELECT group_id
+           FROM coach_group_coaches
+           WHERE user_id = $3
+         )
+       )
+     LIMIT 1`,
+    [groupId, isAdmin(viewer.role), viewer.id]
+  );
+
+  const row = result.rows[0];
+  const id = toNumericId(row?.id ?? null);
+  if (!row || id === null) return null;
+
+  return { id, name: row.name };
+}
+
+function normalizeGroupIds(value: Array<number | string> | null | undefined): number[] {
+  return (value ?? [])
+    .map((entry) => toNumericId(entry))
+    .filter((entry): entry is number => entry !== null);
+}
+
+function normalizePageSize(value: number | null | undefined): number | null {
+  if (!value || !Number.isFinite(value)) return null;
+  return Math.max(1, Math.min(MAX_USERS_PAGE_SIZE, Math.floor(value)));
+}
+
+function normalizePageOffset(value: number | null | undefined): number {
+  if (!value || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.floor(value));
+}
+
+interface ScopedUsersQueryParts {
+  cteSql: string;
+  whereSql: string;
+  values: unknown[];
+}
+
+/**
+ * Shared CTE + predicate for the scoped user list.
+ *
+ * The visibility rules live entirely in SQL: `visible_groups` resolves to every
+ * group for an admin, or to the groups the coach manages, and `memberships`
+ * aggregates a user's groups restricted to those. Nothing is filtered in JS
+ * afterwards, so the database never streams rows the caller may not see.
+ */
+function buildScopedUsersQueryParts(
+  viewer: CoachCapableUser,
+  filters: CoachDashboardFilters
+): ScopedUsersQueryParts {
+  const values: unknown[] = [];
+  const push = (value: unknown) => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+
+  const adminParam = push(isAdmin(viewer.role));
+  const viewerParam = push(viewer.id);
+
+  const cteSql = `
+    WITH visible_groups AS (
+      SELECT id
+      FROM coach_groups
+      WHERE ${adminParam}
+         OR id IN (
+           SELECT group_id
+           FROM coach_group_coaches
+           WHERE user_id = ${viewerParam}
+         )
+    ),
+    memberships AS (
+      SELECT coach_group_members.user_id,
+             array_agg(coach_group_members.group_id ORDER BY coach_groups.name ASC) AS group_ids,
+             array_agg(coach_groups.name ORDER BY coach_groups.name ASC) AS group_names
+      FROM coach_group_members
+      INNER JOIN coach_groups ON coach_groups.id = coach_group_members.group_id
+      WHERE coach_group_members.group_id IN (SELECT id FROM visible_groups)
+      GROUP BY coach_group_members.user_id
+    )`;
+
+  const conditions = [`(${adminParam} OR memberships.user_id IS NOT NULL)`];
+
+  if (filters.userId) {
+    const param = push(filters.userId);
+    conditions.push(`users.id = ${param}`);
+  }
+  if (filters.groupId) {
+    const param = push(filters.groupId);
+    conditions.push(`${param} = ANY(memberships.group_ids)`);
+  }
+  if (filters.role) {
+    const param = push(filters.role);
+    conditions.push(`users.role = ${param}`);
+  }
+
+  const search = filters.search?.trim();
+  if (search) {
+    // Escape LIKE wildcards so a literal "%" in a name is not a match-all.
+    const pattern = `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+    const param = push(pattern);
+    conditions.push(`(
+      users.first_name ILIKE ${param}
+      OR users.last_name ILIKE ${param}
+      OR users.email ILIKE ${param}
+      OR (users.first_name || ' ' || users.last_name) ILIKE ${param}
+      OR EXISTS (
+        SELECT 1
+        FROM unnest(memberships.group_names) AS group_name
+        WHERE group_name ILIKE ${param}
+      )
+    )`);
+  }
+
+  return { cteSql, whereSql: conditions.join(" AND "), values };
+}
+
+export function buildScopedUsersQuery(
+  viewer: CoachCapableUser,
+  filters: CoachDashboardFilters = {}
+) {
+  const { cteSql, whereSql, values } = buildScopedUsersQueryParts(viewer, filters);
+  const push = (value: unknown) => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+
+  const limit = normalizePageSize(filters.limit);
+  const offset = normalizePageOffset(filters.offset);
+  const pagination = limit ? `LIMIT ${push(limit)} OFFSET ${push(offset)}` : "";
+
+  const text = `${cteSql}
+    SELECT users.id,
+           users.email,
+           users.first_name,
+           users.last_name,
+           users.role,
+           users.ai_plan,
+           users.search_goal,
+           users.beneficiary_stage,
+           users.last_seen_at,
+           users.last_coach_action_at,
+           COALESCE(memberships.group_ids, '{}') AS group_ids,
+           COALESCE(memberships.group_names, '{}') AS group_names,
+           COUNT(*) OVER() AS total_count
+    FROM users
+    LEFT JOIN memberships ON memberships.user_id = users.id
+    WHERE ${whereSql}
+    ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC
+    ${pagination}`;
+
+  return { text, values };
+}
+
+export function buildScopedUsersCountQuery(
+  viewer: CoachCapableUser,
+  filters: CoachDashboardFilters = {}
+) {
+  const { cteSql, whereSql, values } = buildScopedUsersQueryParts(viewer, filters);
+  const text = `${cteSql}
+    SELECT COUNT(*)::text AS count
+    FROM users
+    LEFT JOIN memberships ON memberships.user_id = users.id
+    WHERE ${whereSql}`;
+
+  return { text, values };
+}
+
+/**
+ * Loads the users visible to `viewer`, scoped and paginated in SQL.
+ *
+ * `total` is carried by a window count so the caller gets pagination metadata
+ * without a second query; the count query only runs when an out-of-range offset
+ * returns no rows.
+ */
+export async function loadScopedUsers(
+  viewer: CoachCapableUser,
+  filters: CoachDashboardFilters = {}
+): Promise<ScopedUsersResult> {
+  const { text, values } = buildScopedUsersQuery(viewer, filters);
+  const result = await db.query<ScopedUserRow>(text, values);
+  const rows = result.rows;
+  let total = rows.length > 0 ? Number(rows[0]?.total_count ?? rows.length) : 0;
+
+  if (rows.length === 0 && normalizePageOffset(filters.offset) > 0) {
+    const count = buildScopedUsersCountQuery(viewer, filters);
+    const countResult = await db.query<{ count: string }>(count.text, count.values);
+    total = Number(countResult.rows[0]?.count ?? "0");
+  }
+
+  return { rows, total };
 }
 
 function toGroupParticipant(input: {
@@ -80,112 +353,117 @@ export async function getCoachDashboard(
   filters: CoachDashboardFilters = {}
 ): Promise<CoachDashboardData> {
   await ensureDatabase();
-  const [usersResult, groupsResult, membersResult, coachesResult, managedGroupIds] = await Promise.all([
-    db.query<{
-      id: number;
-      email: string;
-      first_name: string;
-      last_name: string;
-      role: UserRole;
-      ai_plan: string;
-      search_goal: string;
-      beneficiary_stage: string;
-      last_seen_at: string | null;
-      last_coach_action_at: string | null;
-    }>(
-      `SELECT id,
-              email,
-              first_name,
-              last_name,
-              role,
-              ai_plan,
-              search_goal,
-              beneficiary_stage,
-              last_seen_at,
-              last_coach_action_at
-       FROM users
-       ORDER BY last_name ASC, first_name ASC, email ASC`
-    ),
-    db.query<{
-      id: number;
-      name: string;
-      created_at: string;
-      archived_at: string | null;
-      created_by: number;
-      created_by_email: string;
-      created_by_first_name: string;
-      created_by_last_name: string;
-      manager_coach_user_id: number | null;
-    }>(
-      `SELECT coach_groups.id,
-              coach_groups.name,
-              coach_groups.created_at,
-              coach_groups.archived_at,
-              coach_groups.created_by,
-              coach_groups.manager_coach_user_id,
-              users.email AS created_by_email,
-              users.first_name AS created_by_first_name,
-              users.last_name AS created_by_last_name
-       FROM coach_groups
-       INNER JOIN users ON users.id = coach_groups.created_by
-       ORDER BY coach_groups.name ASC, coach_groups.created_at DESC`
-    ),
-    db.query<{
-      group_id: number;
-      user_id: number;
-      email: string;
-      first_name: string;
-      last_name: string;
-      role: UserRole;
-    }>(
-      `SELECT coach_group_members.group_id,
-              users.id AS user_id,
-              users.email,
-              users.first_name,
-              users.last_name,
-              users.role
-       FROM coach_group_members
-       INNER JOIN users ON users.id = coach_group_members.user_id
-       ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`
-    ),
-    db.query<{
-      group_id: number;
-      user_id: number;
-      email: string;
-      first_name: string;
-      last_name: string;
-      role: UserRole;
-      last_seen_at: string | null;
-    }>(
-      `SELECT coach_group_coaches.group_id,
-              users.id AS user_id,
-              users.email,
-              users.first_name,
-              users.last_name,
-              users.role,
-              users.last_seen_at
-       FROM coach_group_coaches
-       INNER JOIN users ON users.id = coach_group_coaches.user_id
-       ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`
-    ),
-    isAdmin(viewer.role) ? Promise.resolve([]) : getManagedGroupIdsForCoach(viewer.id),
-  ]);
+  const admin = isAdmin(viewer.role);
 
-  const visibleGroupIds =
-    isAdmin(viewer.role)
-      ? new Set(
-          groupsResult.rows
-            .map((row) => toNumericId(row.id))
-            .filter((groupId): groupId is number => groupId !== null)
-        )
-      : new Set(managedGroupIds);
+  // Groups and their members/coaches are scoped in SQL. Only the groups the
+  // viewer may see are ever loaded, so a coach no longer pulls the whole
+  // membership table and filters it in memory.
+  const [scopedUsers, groupsResult, membersResult, coachesResult, availableCoachesResult] =
+    await Promise.all([
+      loadScopedUsers(viewer, filters),
+      db.query<{
+        id: number;
+        name: string;
+        created_at: string;
+        archived_at: string | null;
+        created_by: number;
+        created_by_email: string;
+        created_by_first_name: string;
+        created_by_last_name: string;
+        manager_coach_user_id: number | null;
+      }>(
+        `SELECT coach_groups.id,
+                coach_groups.name,
+                coach_groups.created_at,
+                coach_groups.archived_at,
+                coach_groups.created_by,
+                coach_groups.manager_coach_user_id,
+                users.email AS created_by_email,
+                users.first_name AS created_by_first_name,
+                users.last_name AS created_by_last_name
+         FROM coach_groups
+         INNER JOIN users ON users.id = coach_groups.created_by
+         WHERE $1
+            OR coach_groups.id IN (
+              SELECT group_id
+              FROM coach_group_coaches
+              WHERE user_id = $2
+            )
+         ORDER BY coach_groups.name ASC, coach_groups.created_at DESC`,
+        [admin, viewer.id]
+      ),
+      db.query<{
+        group_id: number;
+        user_id: number;
+        email: string;
+        first_name: string;
+        last_name: string;
+        role: UserRole;
+      }>(
+        `SELECT coach_group_members.group_id,
+                users.id AS user_id,
+                users.email,
+                users.first_name,
+                users.last_name,
+                users.role
+         FROM coach_group_members
+         INNER JOIN users ON users.id = coach_group_members.user_id
+         WHERE $1
+            OR coach_group_members.group_id IN (
+              SELECT group_id
+              FROM coach_group_coaches
+              WHERE user_id = $2
+            )
+         ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
+        [admin, viewer.id]
+      ),
+      db.query<{
+        group_id: number;
+        user_id: number;
+        email: string;
+        first_name: string;
+        last_name: string;
+        role: UserRole;
+        last_seen_at: string | null;
+      }>(
+        `SELECT coach_group_coaches.group_id,
+                users.id AS user_id,
+                users.email,
+                users.first_name,
+                users.last_name,
+                users.role,
+                users.last_seen_at
+         FROM coach_group_coaches
+         INNER JOIN users ON users.id = coach_group_coaches.user_id
+         WHERE $1
+            OR coach_group_coaches.group_id IN (
+              SELECT group_id
+              FROM coach_group_coaches
+              WHERE user_id = $2
+            )
+         ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
+        [admin, viewer.id]
+      ),
+      db.query<{
+        id: number;
+        email: string;
+        first_name: string;
+        last_name: string;
+        role: UserRole;
+      }>(
+        `SELECT id, email, first_name, last_name, role
+         FROM users
+         WHERE role IN ('coach', 'admin')
+         ORDER BY last_name ASC, first_name ASC, email ASC`
+      ),
+    ]);
 
   const groupsById = new Map<number, CoachGroupSummary>();
   for (const row of groupsResult.rows) {
     const groupId = toNumericId(row.id);
     const createdById = toNumericId(row.created_by);
     const managerCoachId = toNumericId(row.manager_coach_user_id);
-    if (groupId === null || createdById === null || !visibleGroupIds.has(groupId)) {
+    if (groupId === null || createdById === null) {
       continue;
     }
 
@@ -206,8 +484,6 @@ export async function getCoachDashboard(
     });
   }
 
-  const groupIdsByUser = new Map<number, number[]>();
-  const groupNamesByUser = new Map<number, string[]>();
   for (const row of coachesResult.rows) {
     const groupId = toNumericId(row.group_id);
     const userId = toNumericId(row.user_id);
@@ -245,67 +521,23 @@ export async function getCoachDashboard(
         role: row.role,
       })
     );
-
-    groupIdsByUser.set(userId, [...(groupIdsByUser.get(userId) ?? []), groupId]);
-    groupNamesByUser.set(userId, [...(groupNamesByUser.get(userId) ?? []), group.name]);
   }
 
-  const scopedUserRows = usersResult.rows.filter((row) => {
-    const userId = toNumericId(row.id);
-    if (userId === null) return false;
-
-    const groupIds = groupIdsByUser.get(userId) ?? [];
-    const groupNames = groupNamesByUser.get(userId) ?? [];
-
-    if (!isAdmin(viewer.role) && groupIds.length === 0) {
-      return false;
-    }
-
-    if (filters.userId && userId !== filters.userId) return false;
-    if (filters.groupId && !groupIds.includes(filters.groupId)) return false;
-    if (filters.role && row.role !== filters.role) return false;
-
-    return matchesDashboardSearch(
-      [row.first_name, row.last_name, `${row.first_name} ${row.last_name}`.trim(), row.email, ...groupNames],
-      filters.search
-    );
-  });
-
-  const scopedUserIds = scopedUserRows
+  const scopedUserIds = scopedUsers.rows
     .map((row) => toNumericId(row.id))
     .filter((userId): userId is number => userId !== null);
   const applicationsByUser = await listCoachDashboardApplications(scopedUserIds);
 
-  const users: CoachUserSummary[] = scopedUserRows.map((row) => {
-    const userId = toNumericId(row.id);
-    if (userId === null) {
-      throw new Error("Invalid user id in coach dashboard");
-    }
-    const applications = applicationsByUser.get(userId) ?? [];
-
-    return {
-      id: userId,
-      email: row.email,
-      firstName: row.first_name,
-      lastName: row.last_name,
-      role: row.role,
-      aiPlan: row.ai_plan,
-      searchGoal: row.search_goal as CoachUserSummary["searchGoal"],
-      beneficiaryStage: row.beneficiary_stage as CoachUserSummary["beneficiaryStage"],
-      groupIds: groupIdsByUser.get(userId) ?? [],
-      groupNames: groupNamesByUser.get(userId) ?? [],
-      ...buildCoachApplicationSummary(applications),
-      lastSeenAt: row.last_seen_at,
-      lastCoachActionAt: row.last_coach_action_at,
-      applications,
-    };
-  });
+  const users: CoachUserSummary[] = scopedUsers.rows.map((row) =>
+    toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? [])
+  );
 
   return {
     viewer,
     users,
+    totalUsers: scopedUsers.total,
     groups: Array.from(groupsById.values()),
-    availableCoaches: usersResult.rows
+    availableCoaches: availableCoachesResult.rows
       .filter((row) => canCoach(row.role))
       .map((row) => {
         const coachId = toNumericId(row.id);
@@ -333,19 +565,19 @@ export async function setUserRole(userId: number, role: UserRole, actorId?: numb
   );
   const previousRole = previousResult.rows[0]?.role ?? null;
   if (!previousRole) {
-    throw new Error("User not found");
+    throw new NotFoundError("Utilisateur introuvable.");
   }
 
   // Never allow removing the last administrator, nor self-demotion.
   if (isAdmin(previousRole) && !isAdmin(role)) {
     if (actorId !== undefined && actorId === userId) {
-      throw new Error("CannotDemoteSelf");
+      throw new ValidationError("Vous ne pouvez pas retirer votre propre rôle administrateur.");
     }
     const adminCountResult = await db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM users WHERE role = 'admin'`
     );
     if (Number(adminCountResult.rows[0]?.count ?? "0") <= 1) {
-      throw new Error("LastAdmin");
+      throw new ValidationError("Impossible : il doit rester au moins un administrateur.");
     }
   }
 

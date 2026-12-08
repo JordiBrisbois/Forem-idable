@@ -49,10 +49,13 @@ défaut : `canManageCoachAssignments` comparait un `bigint` rendu en `string` pa
 qu'elle pilote ces écrans en administrateur.
 
 **Pourquoi le reste est laissé.** Les modules de données secondaires restent
-couverts uniquement par l'E2E : `applications.ts`, `coach.ts`,
-`calendarSubscriptions.ts`, `apiKeys.ts`, `accounts.ts`, `searchHistory.ts`,
-`compliance.ts`. Le volume non couvert du projet reste majoritairement du JSX de
-pages, hors de portée d'un test unitaire et déjà exercé par les parcours.
+couverts uniquement par l'E2E : `applications.ts`, `calendarSubscriptions.ts`,
+`apiKeys.ts`, `accounts.ts`, `searchHistory.ts`, `compliance.ts`. Le volume non
+couvert du projet reste majoritairement du JSX de pages, hors de portée d'un test
+unitaire et déjà exercé par les parcours. Depuis le lot 3 de l'audit, le scoping
+SQL et la pagination de `coach.ts` (dont `loadScopedUsers` et le constructeur de
+requête) ainsi que le chargeur ciblé de `externalApi/applications.ts` sont
+couverts par des tests unitaires (`coach.test.ts`, `externalApi.applications.test.ts`).
 
 **Impact.** Une régression dans un de ces modules est attrapée par l'E2E, donc
 plus tard et avec un message moins précis qu'un test d'intégration.

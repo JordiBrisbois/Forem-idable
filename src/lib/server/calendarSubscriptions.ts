@@ -3,6 +3,7 @@ import { runtimeConfig } from "@/config/runtime";
 import { isAdmin } from "@/lib/authz";
 import { buildCalendarIcsFeed } from "@/lib/calendarIcs";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { NotFoundError, ValidationError } from "@/lib/server/errors";
 import { listApplicationRecordsFromRelationalStoreByUsers } from "@/lib/server/applicationStore";
 import { UserRole } from "@/types/auth";
 import { CalendarFeedApplicationRow, CalendarSubscriptionScope, CalendarSubscriptionSummary } from "@/types/calendar";
@@ -52,12 +53,12 @@ async function resolveSubscriptionTarget(input: {
   }
 
   if (!groupId || groupId <= 0) {
-    throw new Error("Invalid group");
+    throw new ValidationError("Classe invalide.");
   }
 
   const group = await getGroupById(groupId);
   if (!group) {
-    throw new Error("Group not found");
+    throw new NotFoundError("Classe introuvable.");
   }
 
   return {

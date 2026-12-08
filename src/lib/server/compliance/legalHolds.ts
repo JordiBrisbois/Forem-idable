@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { ensureDatabase, orm } from "@/lib/server/db";
+import { ConflictError } from "@/lib/server/errors";
 import { legalHolds } from "@/lib/server/schema";
 import {
   type LegalHoldSummary,
@@ -38,9 +39,7 @@ export async function getActiveLegalHold(targetType: LegalHoldTargetType, target
 export async function assertNoActiveUserLegalHold(userId: number) {
   const hold = await getActiveLegalHold("user", userId);
   if (hold) {
-    const error = new Error("Compte gelé pour conservation légale. Action impossible.");
-    error.name = "ActiveLegalHoldError";
-    throw error;
+    throw new ConflictError("Compte gelé pour conservation légale. Action impossible.");
   }
 }
 

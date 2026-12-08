@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import { withExternalHandler, withSessionHandler } from "@/lib/server/apiHandler";
 import { coachGroupCreateSchema } from "@/lib/server/requestSchemas";
+import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/server/errors";
 
 const mockGetCurrentUser = vi.fn();
 const mockRequireCoachAccess = vi.fn();
@@ -131,18 +132,25 @@ describe("withSessionHandler", () => {
     mockGetCurrentUser.mockResolvedValue(plainUser);
 
     const forbidden = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
-      throw new Error("Forbidden");
+      throw new ForbiddenError();
     });
     const forbiddenResponse = await forbidden(getRequest("/api/account"));
     expect(forbiddenResponse.status).toBe(403);
     await expect(forbiddenResponse.json()).resolves.toEqual({ error: "Forbidden" });
 
     const notFound = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
-      throw new Error("User not found");
+      throw new NotFoundError("Utilisateur introuvable.");
     });
     const notFoundResponse = await notFound(getRequest("/api/account"));
     expect(notFoundResponse.status).toBe(404);
     await expect(notFoundResponse.json()).resolves.toEqual({ error: "Utilisateur introuvable." });
+
+    const conflict = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
+      throw new ConflictError("Conflit.");
+    });
+    const conflictResponse = await conflict(getRequest("/api/account"));
+    expect(conflictResponse.status).toBe(409);
+    await expect(conflictResponse.json()).resolves.toEqual({ error: "Conflit." });
 
     const unexpected = withSessionHandler({ access: "user", fallbackMessage: "Échec inattendu." }, async () => {
       throw new Error("kaboom");
@@ -150,6 +158,18 @@ describe("withSessionHandler", () => {
     const unexpectedResponse = await unexpected(getRequest("/api/account"));
     expect(unexpectedResponse.status).toBe(500);
     await expect(unexpectedResponse.json()).resolves.toEqual({ error: "Échec inattendu." });
+  });
+
+  it("does not map an arbitrary message that merely contains a domain word", async () => {
+    mockGetCurrentUser.mockResolvedValue(plainUser);
+
+    const route = withSessionHandler({ access: "user", fallbackMessage: "Échec." }, async () => {
+      throw new Error("NotFound was mentioned in a weird log");
+    });
+    const response = await route(getRequest("/api/account"));
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({ error: "Échec." });
   });
 
   it("forwards dynamic route params to the handler", async () => {

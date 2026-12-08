@@ -22,19 +22,12 @@ export const PATCH = withSessionHandler(
   async ({ user, body, params }) => {
     const programId = parseRouteId(params.programId as string);
     if (!programId) return NextResponse.json({ error: "Programme invalide." }, { status: 400 });
-    try {
-      const program = await updateProgram({ id: programId, ...body });
-      await recordAuditEvent({
-        actorUserId: user.id,
-        action: "program_updated",
-        payload: { programId, changes: body },
-      });
-      return NextResponse.json({ program });
-    } catch (error) {
-      if (error instanceof Error && error.message === "ProgramNotFound") {
-        return NextResponse.json({ error: "Programme introuvable." }, { status: 404 });
-      }
-      throw error;
-    }
+    const program = await updateProgram({ id: programId, ...body });
+    await recordAuditEvent({
+      actorUserId: user.id,
+      action: "program_updated",
+      payload: { programId, changes: body },
+    });
+    return NextResponse.json({ program });
   }
 );

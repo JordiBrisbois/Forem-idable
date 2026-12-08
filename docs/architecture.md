@@ -56,8 +56,13 @@ propre base et son propre branding injecté par variables d'environnement.
    pour les endpoints de reporting.
 4. **Domaine** (`src/lib/server/*`) — règles métier, requêtes Drizzle ou SQL
    paramétré pour les cas complexes (CTE, `LATERAL`).
-5. **Erreurs** — `handleApiError` traduit l'erreur remontée en statut HTTP et
-   message ; un handler ne construit pas de réponse d'erreur à la main.
+5. **Erreurs** — le domaine lève une hiérarchie typée (`AppError` et ses
+   sous-classes `NotFoundError`, `ForbiddenError`, `ConflictError`,
+   `ValidationError`) qui porte le statut HTTP et le message public ;
+   `handleApiError` la traduit en réponse via `instanceof`, sans plus analyser le
+   texte du message. Seule l'unicité de `users_email_unique` (code `23505`) est
+   traduite en « compte existe déjà ». Un handler ne construit pas de réponse
+   d'erreur à la main.
 6. **Observabilité** — `logServerEvent({ category, action, level, meta })` écrit
    une ligne structurée, corrélée au `requestId`. Pas de `console.log` dans le
    code applicatif.

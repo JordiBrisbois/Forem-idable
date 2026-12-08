@@ -16,6 +16,7 @@ import {
 } from "@/types/externalApi";
 import { ApplicationStatus, JobApplication } from "@/types/application";
 import { CoachGroupMember, CoachUserSummary } from "@/types/coach";
+import { UserRole } from "@/types/auth";
 import { RelationalApplicationRecord } from "@/lib/server/applicationStore";
 
 export function matchesSearch(haystack: string[], search?: string) {
@@ -135,9 +136,19 @@ export function formatSharedNotes(application: JobApplication) {
     .join(" | ");
 }
 
+export interface ScopedUserIdentity {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  groupIds: number[];
+  groupNames: string[];
+}
+
 export function toApplicationRow(
   record: RelationalApplicationRecord,
-  user: CoachUserSummary
+  user: ScopedUserIdentity
 ): ExternalApiApplicationRow {
   return {
     applicationId: record.applicationId,
@@ -160,7 +171,7 @@ export function toApplicationRow(
 
 export function toApplicationDetail(
   record: RelationalApplicationRecord,
-  user: CoachUserSummary
+  user: ScopedUserIdentity
 ): ExternalApiApplicationDetail {
   return toApplicationRow(record, user);
 }

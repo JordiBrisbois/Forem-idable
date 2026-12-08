@@ -13,6 +13,7 @@ import {
 import { canAccessCoachUser } from "@/lib/server/coach";
 import { isAdmin } from "@/lib/authz";
 import { db } from "@/lib/server/db";
+import { ForbiddenError, NotFoundError } from "@/lib/server/errors";
 import { ApplicationPatchInput, normalizeApplicationPatch } from "@/lib/server/requestSchemas";
 import {
   ExternalApiActor,
@@ -34,6 +35,7 @@ import {
   sanitizeApplicationForList,
   toApplicationDetail,
   toApplicationRow,
+  type ScopedUserIdentity,
 } from "./core";
 
 export async function getScopedApplicationRows(
@@ -91,13 +93,80 @@ export async function requireScopedUser(actor: ExternalApiActor, userId: number)
   return canAccessCoachUser(actor, userId);
 }
 
+/**
+ * Loads one user's identity and their visible groups for an application row.
+ *
+ * This is the detail-path counterpart of the dashboard: instead of rebuilding
+ * the whole coach dashboard to render a single application, it queries the
+ * target user (`WHERE users.id = $1`) and only the groups that user belongs to
+ * *and* the actor may see. Returns null when the user is outside the actor's
+ * scope, preserving the previous "not visible" behaviour.
+ */
+export async function loadScopedUserIdentity(
+  actor: ExternalApiActor,
+  userId: number
+): Promise<ScopedUserIdentity | null> {
+  const userResult = await db.query<{
+    id: number | string;
+    email: string;
+    first_name: string;
+    last_name: string;
+    role: ScopedUserIdentity["role"];
+  }>(
+    `SELECT id, email, first_name, last_name, role
+     FROM users
+     WHERE id = $1
+     LIMIT 1`,
+    [userId]
+  );
+
+  const row = userResult.rows[0];
+  if (!row) return null;
+
+  const groupsResult = await db.query<{
+    id: number | string;
+    name: string;
+  }>(
+    `SELECT coach_groups.id, coach_groups.name
+     FROM coach_group_members
+     INNER JOIN coach_groups ON coach_groups.id = coach_group_members.group_id
+     WHERE coach_group_members.user_id = $1
+       AND (
+         $2
+         OR coach_group_members.group_id IN (
+           SELECT group_id
+           FROM coach_group_coaches
+           WHERE user_id = $3
+         )
+       )
+     ORDER BY coach_groups.name ASC`,
+    [userId, isAdmin(actor.role), actor.id]
+  );
+
+  // A coach only sees users who share at least one of their groups; an admin
+  // sees everyone. Enforce it here so the detail path cannot leak a user.
+  if (!isAdmin(actor.role) && groupsResult.rows.length === 0) {
+    return null;
+  }
+
+  return {
+    id: Number(row.id),
+    email: row.email,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    role: row.role,
+    groupIds: groupsResult.rows.map((group) => Number(group.id)),
+    groupNames: groupsResult.rows.map((group) => group.name),
+  };
+}
+
 export function normalizeExternalJob(input: Partial<Job> & { id?: string; title?: string }) {
   return {
     id: input.id?.trim() || "",
     title: input.title?.trim() || "",
     company: input.company?.trim() || undefined,
-    location: input.location?.trim() || "Non précisé",
-    contractType: input.contractType?.trim() || "Non précisé",
+    location: input.location?.trim() || "Non prÃ©cisÃ©",
+    contractType: input.contractType?.trim() || "Non prÃ©cisÃ©",
     publicationDate: input.publicationDate?.trim() || new Date().toISOString(),
     url: input.url?.trim() || "#",
     description: input.description?.trim() || undefined,
@@ -149,8 +218,7 @@ export async function getExternalApplicationDetail(
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) return null;
 
-  const dashboard = await loadDashboard(actor, { userId: record.userId });
-  const user = dashboard.users.find((entry) => entry.id === record.userId);
+  const user = await loadScopedUserIdentity(actor, record.userId);
   if (!user) return null;
 
   return toApplicationDetail(record, user);
@@ -177,7 +245,7 @@ export async function upsertExternalApplication(
   }
 ): Promise<ExternalApiMutationResponse> {
   const allowed = await requireScopedUser(actor, input.match.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
 
   const existing = await getRelationalApplicationRecordByUserAndJob(
     input.match.userId,
@@ -221,7 +289,7 @@ export async function upsertExternalApplication(
         ?.applicationId ?? 0
     );
     if (!detail) {
-      throw new Error("Application not found");
+      throw new NotFoundError("Candidature introuvable.");
     }
 
     return {
@@ -257,7 +325,7 @@ export async function upsertExternalApplication(
 
   const detail = await getExternalApplicationDetail(actor, existing.applicationId);
   if (!detail) {
-    throw new Error("Application not found");
+    throw new NotFoundError("Candidature introuvable.");
   }
 
   return {
@@ -273,10 +341,10 @@ export async function patchExternalApplication(
   patch: ApplicationPatchInput
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
 
   await updateApplicationForUser({
     userId: record.userId,
@@ -285,7 +353,7 @@ export async function patchExternalApplication(
   });
 
   const detail = await getExternalApplicationDetail(actor, applicationId);
-  if (!detail) throw new Error("Application not found");
+  if (!detail) throw new NotFoundError("Candidature introuvable.");
 
   return { actor, application: detail };
 }
@@ -295,10 +363,10 @@ export async function deleteExternalApplication(
   applicationId: number
 ) {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
 
   await deleteApplicationForUser(record.userId, record.jobId);
 }

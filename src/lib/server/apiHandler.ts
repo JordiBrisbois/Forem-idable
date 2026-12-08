@@ -9,7 +9,7 @@ import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson } from "@/lib/server/requestSchemas";
-import { handleApiError } from "@/lib/server/errors";
+import { ForbiddenError, handleApiError, NotFoundError } from "@/lib/server/errors";
 import { AuthUser } from "@/types/auth";
 import { ExternalApiActor } from "@/types/externalApi";
 
@@ -46,9 +46,9 @@ export function withSessionHandler<
     permission?: Permission;
     csrf?: boolean;
     bodyErrorMessage?: string;
-    /** Overrides the 403 message for a `Forbidden` error. */
+    /** Overrides the 403 message for a `ForbiddenError`. */
     forbiddenMessage?: string;
-    /** Overrides the 404 message for a `NotFound` error. */
+    /** Overrides the 404 message for a `NotFoundError`. */
     notFoundMessage?: string;
     /** Message returned as 500 for unexpected errors. */
     fallbackMessage: string;
@@ -110,17 +110,17 @@ export function withSessionHandler<
         return await handler({ request, user: user as UserFor<A>, body, params });
       } catch (error) {
         const rawMessage = error instanceof Error ? error.message : "";
-        if (rawMessage === "Forbidden" && options.forbiddenMessage) {
+        if (error instanceof ForbiddenError && options.forbiddenMessage) {
           return NextResponse.json({ error: options.forbiddenMessage }, { status: 403 });
         }
-        if (rawMessage === "NotFound" && options.notFoundMessage) {
+        if (error instanceof NotFoundError && options.notFoundMessage) {
           return NextResponse.json({ error: options.notFoundMessage }, { status: 404 });
         }
 
         logServerEvent({
           category: options.access,
           action: "request_failed",
-          level: rawMessage === "Forbidden" ? "warn" : "error",
+          level: error instanceof ForbiddenError ? "warn" : "error",
           meta: {
             path: request.nextUrl.pathname,
             error: rawMessage || "unknown",
@@ -167,7 +167,7 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
         logServerEvent({
           category: "external",
           action: "request_failed",
-          level: error instanceof Error && error.message === "Forbidden" ? "warn" : "error",
+          level: error instanceof ForbiddenError ? "warn" : "error",
           meta: {
             path: request.nextUrl.pathname,
             error: error instanceof Error ? error.message : "unknown",

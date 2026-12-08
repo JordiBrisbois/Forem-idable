@@ -5,6 +5,7 @@ import {
 import {
   getRelationalApplicationRecordById,
 } from "@/lib/server/applicationStore";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/errors";
 import { ExternalApiActor, ExternalApiMutationResponse } from "@/types/externalApi";
 import { JobApplication } from "@/types/application";
 import { persistApplicationRecord, requireScopedUser, getExternalApplicationDetail } from "./applications";
@@ -15,10 +16,10 @@ export async function saveExternalPrivateNote(
   content: string
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
   const author = toCoachNoteAuthor(actor);
   const now = new Date().toISOString();
   const nextApplication: JobApplication = {
@@ -41,7 +42,7 @@ export async function saveExternalPrivateNote(
   await persistApplicationRecord(record, nextApplication);
 
   const detail = await getExternalApplicationDetail(actor, applicationId);
-  if (!detail) throw new Error("Application not found");
+  if (!detail) throw new NotFoundError("Candidature introuvable.");
 
   return { actor, application: detail };
 }
@@ -52,11 +53,11 @@ export async function createExternalSharedNote(
   content: string
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
-  if (!content.trim()) throw new Error("Shared note content required");
+  if (!allowed) throw new ForbiddenError();
+  if (!content.trim()) throw new ValidationError("Contenu de note partagée requis.");
   const author = toCoachNoteAuthor(actor);
   const now = new Date().toISOString();
   const nextApplication: JobApplication = {
@@ -77,7 +78,7 @@ export async function createExternalSharedNote(
   await persistApplicationRecord(record, nextApplication);
 
   const detail = await getExternalApplicationDetail(actor, applicationId);
-  if (!detail) throw new Error("Application not found");
+  if (!detail) throw new NotFoundError("Candidature introuvable.");
 
   return { actor, application: detail };
 }
@@ -89,10 +90,10 @@ export async function updateExternalSharedNote(
   content: string
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
   const author = toCoachNoteAuthor(actor);
   const now = new Date().toISOString();
   const nextApplication: JobApplication = {
@@ -116,7 +117,7 @@ export async function updateExternalSharedNote(
   await persistApplicationRecord(record, nextApplication);
 
   const detail = await getExternalApplicationDetail(actor, applicationId);
-  if (!detail) throw new Error("Application not found");
+  if (!detail) throw new NotFoundError("Candidature introuvable.");
 
   return { actor, application: detail };
 }
@@ -127,10 +128,10 @@ export async function deleteExternalSharedNote(
   noteId: string
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
-  if (!record) throw new Error("Application not found");
+  if (!record) throw new NotFoundError("Candidature introuvable.");
 
   const allowed = await requireScopedUser(actor, record.userId);
-  if (!allowed) throw new Error("Forbidden");
+  if (!allowed) throw new ForbiddenError();
   const nextApplication: JobApplication = {
     ...record.application,
     sharedCoachNotes: (record.application.sharedCoachNotes ?? []).filter((note) => note.id !== noteId),
@@ -139,7 +140,7 @@ export async function deleteExternalSharedNote(
   await persistApplicationRecord(record, nextApplication);
 
   const detail = await getExternalApplicationDetail(actor, applicationId);
-  if (!detail) throw new Error("Application not found");
+  if (!detail) throw new NotFoundError("Candidature introuvable.");
 
   return { actor, application: detail };
 }

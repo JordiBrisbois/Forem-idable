@@ -4,6 +4,7 @@ import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { ConflictError, handleApiError, isEmailUniqueViolation } from "@/lib/server/errors";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, setupRequestSchema } from "@/lib/server/requestSchemas";
@@ -51,15 +52,12 @@ export async function POST(request: NextRequest) {
 
       return withAuthCookies(NextResponse.json({ user: admin }), result.headers);
     } catch (error) {
-      if (error instanceof Error && error.message === "AlreadySetup") {
-        return NextResponse.json(
-          { error: "Cette instance est déjà configurée." },
-          { status: 409 }
-        );
+      if (error instanceof ConflictError) {
+        return NextResponse.json({ error: error.publicMessage }, { status: 409 });
       }
 
       const message = error instanceof Error ? error.message : "unknown";
-      if (message.includes("duplicate") || message.includes("unique")) {
+      if (isEmailUniqueViolation(error)) {
         return NextResponse.json(
           { error: "Un compte existe déjà avec cette adresse email." },
           { status: 409 }
@@ -73,7 +71,7 @@ export async function POST(request: NextRequest) {
         meta: { error: message },
       });
 
-      return NextResponse.json({ error: "Configuration impossible." }, { status: 500 });
+      return handleApiError(error, { fallbackMessage: "Configuration impossible." });
     }
   });
 }

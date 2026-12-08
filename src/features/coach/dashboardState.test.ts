@@ -75,6 +75,7 @@ function makeDashboard(overrides: Partial<CoachDashboardData> = {}): CoachDashbo
       },
     ],
     availableCoaches: [],
+    totalUsers: 2,
     ...overrides,
   };
 }

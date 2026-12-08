@@ -1,95 +1,113 @@
 import { NextResponse } from "next/server";
 
+interface AppErrorOptions {
+  /** Overrides the HTTP status carried by the error class. */
+  status?: number;
+  /** Stable internal code, useful for logs and the wire contract. */
+  code?: string;
+  /** Internal detail kept out of the client payload; defaults to the public one. */
+  message?: string;
+}
+
 /**
- * Ordered domain-error → HTTP mappings. First `includes` match wins, so more
- * specific codes must come before generic ones (e.g. SelfRemovalForbidden
- * before Forbidden).
+ * Base class for every domain error that crosses the API boundary.
+ *
+ * Carrying the HTTP status and the client-facing message on the error itself
+ * replaces the old substring table: the mapping is now a type check, so a
+ * message that merely *contains* "NotFound" can no longer be misclassified.
  */
-const MAPPINGS: Array<{ match: string; status: number; message: string }> = [
-  {
-    match: "CannotDemoteSelf",
-    status: 400,
-    message: "Vous ne pouvez pas retirer votre propre rôle administrateur.",
-  },
-  {
-    match: "LastAdmin",
-    status: 400,
-    message: "Impossible : il doit rester au moins un administrateur.",
-  },
-  {
-    match: "Coach assignment required",
-    status: 400,
-    message: "Le manager doit être un coach déjà attribué à cette classe.",
-  },
-  {
-    match: "SelfRemovalForbidden",
-    status: 400,
-    message: "Un coach ne peut pas se retirer lui-même d'une classe attribuée.",
-  },
-  {
-    match: "Coach required",
-    status: 400,
-    message: "Seuls les comptes coach peuvent être attribués.",
-  },
-  {
-    match: "Beneficiary required",
-    status: 400,
-    message: "Seuls les bénéficiaires peuvent être ajoutés à une classe.",
-  },
-  {
-    match: "Shared note content required",
-    status: 400,
-    message: "Contenu de note partagée requis.",
-  },
-  {
-    match: "Manual job editing forbidden",
-    status: 403,
-    message: "Seules les candidatures manuelles peuvent modifier ces champs.",
-  },
-  { match: "Invalid group", status: 400, message: "Classe invalide." },
-  {
-    match: "InvalidConversationType",
-    status: 400,
-    message: "Cette conversation ne peut pas être fermée.",
-  },
-  { match: "Group not found", status: 404, message: "Classe introuvable." },
-  { match: "Application not found", status: 404, message: "Candidature introuvable." },
-  { match: "User not found", status: 404, message: "Utilisateur introuvable." },
-  { match: "NotFound", status: 404, message: "Introuvable." },
-  { match: "Forbidden", status: 403, message: "Forbidden" },
-];
+export class AppError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly publicMessage: string;
+
+  constructor(publicMessage: string, options: AppErrorOptions = {}) {
+    super(options.message ?? publicMessage);
+    this.name = new.target.name;
+    this.publicMessage = publicMessage;
+    this.status = options.status ?? 500;
+    this.code = options.code ?? "APP_ERROR";
+  }
+}
+
+/** 400 — the request is understood but violates a domain rule. */
+export class ValidationError extends AppError {
+  constructor(publicMessage: string, options: Omit<AppErrorOptions, "status"> = {}) {
+    super(publicMessage, { ...options, status: 400, code: options.code ?? "VALIDATION" });
+  }
+}
+
+/** 403 — the actor may not perform this action. */
+export class ForbiddenError extends AppError {
+  constructor(publicMessage = "Forbidden", options: Omit<AppErrorOptions, "status"> = {}) {
+    super(publicMessage, { ...options, status: 403, code: options.code ?? "FORBIDDEN" });
+  }
+}
+
+/** 404 — the target does not exist or is outside the actor's scope. */
+export class NotFoundError extends AppError {
+  constructor(publicMessage = "Introuvable.", options: Omit<AppErrorOptions, "status"> = {}) {
+    super(publicMessage, { ...options, status: 404, code: options.code ?? "NOT_FOUND" });
+  }
+}
+
+/** 409 — the request conflicts with the current state. */
+export class ConflictError extends AppError {
+  constructor(publicMessage = "Conflit.", options: Omit<AppErrorOptions, "status"> = {}) {
+    super(publicMessage, { ...options, status: 409, code: options.code ?? "CONFLICT" });
+  }
+}
+
+const PG_UNIQUE_VIOLATION = "23505";
+/** The only unique violation translated to a user-facing message. */
+const EMAIL_UNIQUE_CONSTRAINT = "users_email_unique";
+
+function readPostgresError(
+  error: unknown
+): { code?: unknown; constraint?: unknown } | null {
+  if (!error || typeof error !== "object") return null;
+
+  const candidate = error as { code?: unknown; constraint?: unknown; cause?: unknown };
+  if (candidate.code !== undefined || candidate.constraint !== undefined) {
+    return candidate;
+  }
+
+  return candidate.cause ? readPostgresError(candidate.cause) : null;
+}
+
+/**
+ * True only for a `users.email` unique violation.
+ *
+ * Anything else that happens to share the 23505 code (another unique index) or
+ * whose text contains "duplicate"/"unique" is left to the fallback: guessing
+ * from the message was the fragile path this replaces.
+ */
+export function isEmailUniqueViolation(error: unknown): boolean {
+  const pgError = readPostgresError(error);
+  return (
+    pgError?.code === PG_UNIQUE_VIOLATION &&
+    pgError.constraint === EMAIL_UNIQUE_CONSTRAINT
+  );
+}
+
+export function isAppError(error: unknown): error is AppError {
+  return error instanceof AppError;
+}
 
 /** Maps a thrown domain error to the HTTP response used across the API. */
 export function handleApiError(
   error: unknown,
   options: { fallbackMessage: string; status?: number }
 ): NextResponse {
-  const message = error instanceof Error ? error.message : "";
-  const name = error instanceof Error ? error.name : "";
-
-  if (name === "DeletionRequestNotFoundError") {
-    return NextResponse.json({ error: message || "Introuvable." }, { status: 404 });
+  if (error instanceof AppError) {
+    return NextResponse.json({ error: error.publicMessage }, { status: error.status });
   }
 
-  if (
-    name === "DeletionRequestStatusError" ||
-    name === "ActiveLegalHoldError" ||
-    name === "DuplicateDeletionRequestError"
-  ) {
-    return NextResponse.json({ error: message || "Conflit." }, { status: 409 });
-  }
-
-  if (/duplicate|unique/i.test(message)) {
+  if (isEmailUniqueViolation(error)) {
     return NextResponse.json(
       { error: "Un compte existe déjà avec cette adresse email." },
       { status: 409 }
     );
-  }
-
-  for (const mapping of MAPPINGS) {
-    if (message.includes(mapping.match)) {
-      return NextResponse.json({ error: mapping.message }, { status: mapping.status });
-    }
   }
 
   return NextResponse.json(

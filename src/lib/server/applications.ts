@@ -3,6 +3,7 @@ import { normalizeContractType } from "@/lib/contractType";
 import { inferApplicationSourceType, isManualJob } from "@/lib/applications/sourceType";
 import { parseStoredJobApplication } from "@/lib/server/applicationSchemas";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { ForbiddenError, NotFoundError } from "@/lib/server/errors";
 import {
   listApplicationsFromRelationalStore,
   loadApplicationFromRelationalStore,
@@ -199,13 +200,13 @@ export async function updateApplicationForUser(input: {
   await ensureDatabase();
   const existing = await loadApplicationFromRelationalStore(input.userId, input.jobId);
   if (!existing) {
-    throw new Error("Application not found");
+    throw new NotFoundError("Candidature introuvable.");
   }
 
   const nextPatch = { ...input.patch };
   if (nextPatch.job) {
     if (!isManualJob(existing.job)) {
-      throw new Error("Manual job editing forbidden");
+      throw new ForbiddenError("Seules les candidatures manuelles peuvent modifier ces champs.");
     }
 
     nextPatch.job = {

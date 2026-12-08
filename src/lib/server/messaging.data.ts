@@ -1,5 +1,6 @@
 import { AuthUser, UserRole } from "@/types/auth";
 import { isAdmin } from "@/lib/authz";
+import { ForbiddenError } from "@/lib/server/errors";
 import {
   ConversationParticipantSummary,
   ConversationPreview,
@@ -255,7 +256,7 @@ export async function assertCanAccessConversation(
   const conversation = conversations.get(conversationId) ?? null;
 
   if (!conversation) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   return conversation;

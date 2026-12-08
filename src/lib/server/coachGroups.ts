@@ -1,5 +1,6 @@
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { ForbiddenError, ValidationError } from "@/lib/server/errors";
 import { logServerEvent } from "@/lib/server/observability";
 import { toNumericId } from "@/lib/server/common";
 import { AuthUser, UserRole } from "@/types/auth";
@@ -72,7 +73,7 @@ export async function canRemoveCoachAssignmentFromGroup(
 export async function assertCanManageCoachGroup(actor: CoachCapableUser, groupId: number) {
   const allowed = await canManageCoachGroup(actor, groupId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 }
 
@@ -100,7 +101,7 @@ export async function canAccessCoachUser(actor: CoachCapableUser, userId: number
 export async function assertCanAccessCoachUser(actor: CoachCapableUser, userId: number) {
   const allowed = await canAccessCoachUser(actor, userId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 }
 
@@ -163,7 +164,7 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
   // Align with archiveCoachGroup: only the manager or an admin may delete.
   const allowed = await canManageCoachAssignments(actor, groupId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   await db.query(
@@ -202,7 +203,7 @@ export async function addUserToCoachGroup(
     [userId]
   );
   if (target.rows[0]?.role !== "user") {
-    throw new Error("Beneficiary required");
+    throw new ValidationError("Seuls les bénéficiaires peuvent être ajoutés à une classe.");
   }
 
   await db.query(
@@ -260,7 +261,7 @@ export async function addCoachToGroup(
   await ensureDatabase();
   const allowed = await canManageCoachAssignments(actor, groupId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   const userResult = await db.query<{ role: UserRole }>(
@@ -273,7 +274,7 @@ export async function addCoachToGroup(
 
   const role = userResult.rows[0]?.role;
   if (!canCoach(role)) {
-    throw new Error("Coach required");
+    throw new ValidationError("Seuls les comptes coach peuvent être attribués.");
   }
 
   await db.query(
@@ -300,11 +301,11 @@ export async function removeCoachFromGroup(
 ) {
   await ensureDatabase();
   if (isCoach(actor.role) && actor.id === coachUserId) {
-    throw new Error("SelfRemovalForbidden");
+    throw new ValidationError("Un coach ne peut pas se retirer lui-même d'une classe attribuée.");
   }
   const allowed = await canRemoveCoachAssignmentFromGroup(actor, groupId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   await db.query(
@@ -351,7 +352,7 @@ export async function setCoachGroupManager(
   );
 
   if (!membershipResult.rows[0]?.exists) {
-    throw new Error("Coach assignment required");
+    throw new ValidationError("Le manager doit être un coach déjà attribué à cette classe.");
   }
 
   await db.query(
@@ -378,7 +379,7 @@ export async function archiveCoachGroup(
   await ensureDatabase();
   const allowed = await canManageCoachAssignments(actor, groupId);
   if (!allowed) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 
   await db.query(
@@ -412,7 +413,7 @@ async function assertCanEditBeneficiary(actor: CoachCapableUser, userId: number)
   );
   const hasSharedGroup = membershipResult.rows.some((r) => managedGroupIds.has(r.group_id));
   if (!hasSharedGroup) {
-    throw new Error("Forbidden");
+    throw new ForbiddenError();
   }
 }
 
