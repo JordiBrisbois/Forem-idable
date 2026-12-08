@@ -46,7 +46,10 @@ de `vitest.config.mts` ont été relevés en même temps (≈ 25,8 % de lignes).
 défaut : `canManageCoachAssignments` comparait un `bigint` rendu en `string` par
 `pg` à un `number`, donc aucun groupe n'était gérable par son manager non-admin
 (archivage, suppression, affectation de coachs). L'E2E ne l'avait pas vu parce
-qu'elle pilote ces écrans en administrateur.
+qu'elle pilote ces écrans en administrateur. La régression est depuis couverte :
+`coachGroups.integration.test.ts` vérifie le droit d'un coach affecté à gérer et
+renommer sa cohorte, et `setCoachGroupManager` pour un coach non-admin. La dette
+est donc **fermée** de ce côté (voir aussi [ADR-0014](adr/0014-gestion-cohortes.md)).
 
 **Pourquoi le reste est laissé.** Les modules de données secondaires restent
 couverts uniquement par l'E2E : `applications.ts`, `calendarSubscriptions.ts`,

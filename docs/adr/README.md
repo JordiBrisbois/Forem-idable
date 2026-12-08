@@ -12,7 +12,7 @@ restent implémentées à la main.
 | [0001](0001-auth-maison.md) | Authentification, sessions et CSRF faits maison | Remplacé par 0013 (auth) |
 | [0002](0002-wrappers-api.md) | Wrappers de routes API + autorisation centralisée | Accepté |
 | [0003](0003-config-runtime.md) | Configuration white-label injectée au runtime | Accepté |
-| [0004](0004-vocabulaire-classe.md) | Vocabulaire UI « classe » / modèle technique « group » | Accepté |
+| [0004](0004-vocabulaire-classe.md) | Vocabulaire UI « classe » / modèle technique « group » | Partiellement remplacé par 0014 (UI) |
 | [0005](0005-tables-mortes.md) | Suppression des tables inutilisées | Accepté |
 | [0006](0006-cache-budget-offres.md) | Cache L1/L2 et budget d'appels ODWB | Accepté |
 | [0007](0007-miroir-offres-postgres.md) | Rapatriement du jeu d'offres Forem dans PostgreSQL | Accepté |

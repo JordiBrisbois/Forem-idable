@@ -5,8 +5,9 @@
 `/admin` est un espace de travail en sections, pas un document à ancres :
 
 - Vue d’ensemble
+- Coaching
 - Utilisateurs
-- Groupes
+- Cohortes
 - Coachs
 - IA
 - Recherches
@@ -15,19 +16,24 @@
 - Conformité
 - Audit
 
-L’onglet actif est conservé dans le hash (`#utilisateurs`, `#audit`, etc.), donc
-un lien profond ouvre directement la bonne section.
+L’onglet actif est conservé dans le hash (`#utilisateurs`, `#audit`, `#cohortes`,
+etc.), donc un lien profond ouvre directement la bonne section.
 
 ## Tables
 
-- **Utilisateurs** : recherche, filtre de rôle, plan Standard/Premium, classes,
+- **Utilisateurs** : recherche, filtre de rôle, plan Standard/Premium, cohortes,
   candidatures, dernière activité ; création, édition, promotion/rétrogradation
   coach, changement de plan, suppression.
-- **Groupes** : nom, membres, coachs, manager, statut ; gestion des membres et
+- **Cohortes** : nom, membres, coachs, manager, statut ; gestion des membres et
   coachs dans un dialogue, archivage et suppression.
-- **Coachs** : classes coachées, classes managées, dernière action ; rétrogradation
-  avec récapitulatif des classes perdues.
+- **Coachs** : cohortes coachées, cohortes managées, dernière action ;
+  rétrogradation avec récapitulatif des cohortes perdues.
 - **Audit** : table desktop, cartes mobile, recherche, filtre d’action, pagination.
+
+L’espace admin partage le modèle et le vocabulaire de l’espace coach : une
+**cohorte** est la même entité que le `coach_groups` technique, et son manager
+est désigné par les coachs affectés (voir
+[ADR-0014](../adr/0014-gestion-cohortes.md)).
 
 ## Journal
 
@@ -39,17 +45,18 @@ section apparaît sans rechargement complet de la page.
 Toutes les mutations sensibles passent par `recordAuditEvent` :
 
 - rôles et profils utilisateurs ;
-- groupes, membres, coachs et managers ;
+- cohortes, membres, coachs et managers (création, renommage, programme,
+  archivage) ;
 - clés API ;
-- plans et quotas IA (plans, groupes, dérogations) ;
+- plans et quotas IA (plans, cohortes, dérogations) ;
 - suppressions de compte, legal holds, divulgations ;
 - recherches mises en avant.
 
-Les libellés d’actions sont humanisés dans l’UI ; les payloads restent consultables
-pour l’investigation.
+Les libellés d’actions sont humanisés dans l’UI (actions `group_*` libellées
+« Cohorte ») ; les payloads restent consultables pour l’investigation.
 
 ## Vérifications
 
 - tests composants du tableau utilisateurs ;
-- E2E : création de groupe, conformité, demandes de suppression ;
+- E2E : création de cohorte, conformité, demandes de suppression ;
 - CI 5/5.

@@ -25,7 +25,7 @@ retirer des membres sans passer par un menu déroulant.
 
 La cellule « Programme » est ajoutée, les 7 en-têtes correspondent à 7 cellules,
 et les compteurs utilisent les `Badge` de la bibliothèque (comme
-`AdminClassesTable`). Le dashboard sélectionne `program_id` et joint `programs`
+`AdminCohortsTable`). Le dashboard sélectionne `program_id` et joint `programs`
 pour exposer `programId` / `programName` dans `CoachGroupSummary`.
 
 ### 2. `PATCH /api/coach/groups/[groupId]` limite aux champs existants
@@ -72,6 +72,15 @@ L'UI, les messages serveur et les schémas zod disent « cohorte ». Le modèle 
 données et l'API restent `group` / `coach_groups` (voir ADR-0004, dont la partie
 « UI toujours classe » est remplacée par la présente décision).
 
+Le balayage couvre l'ensemble de la surface visible, pas seulement l'espace
+coach : l'admin (composants renommés `AdminCohorts*`, section `#cohortes`,
+libellés d'audit), la messagerie (`ConversationSidebar`, `ConversationPanel`,
+dialogues, `relationLabel` serveur), le partage d'offre, l'export CSV (en-tête
+« Cohorte ») et le flux ICS (« Cohortes : »). Les seuls restes volontaires sont
+les messages d'erreur de l'**API externe** (`/api/external/groups/*`), qui font
+partie du contrat publié documenté dans `DOCAPI.md` : ils parlent de « groupe »
+technique, comme les routes.
+
 ## Alternatives écartées
 
 - **Panneau latéral (Sheet) pour la fiche.** Plus léger, mais non partageable
@@ -86,14 +95,19 @@ données et l'API restent `group` / `coach_groups` (voir ADR-0004, dont la parti
 **Positives** : le tableau redevient lisible ; renommer et rattacher un
 programme sont des opérations de premier plan, auditées ; le manager est
 désignable sans passer par un admin ; la gestion des membres se fait en un
-endroit, avec la même plomberie de dialogues que le reste de l'espace coaching.
+endroit, avec la même plomberie de dialogues que le reste de l'espace coaching ;
+le vocabulaire est identique dans l'admin, la messagerie et les exports, donc un
+même objet porte un seul nom partout.
 
 **Négatives** : un coach affecté peut désormais changer le manager d'une cohorte
 qu'il gère — c'est le compromis assumé ; `PATCH` reste volontairement limité à
 `name` et `programId` (un ajout de champ passera par une nouvelle décision avec
 migration) ; l'arbre legacy des cartes de classes (`CoachGroupsSection`,
 `CoachGroupCard`, `CoachGroupMemberCard`, `CoachPageContent`, `CoachPageHeader`,
-`CoachSummaryCards`, `CoachGroupToolbar`, `CoachPriorityBoard`) est supprimé.
+`CoachSummaryCards`, `CoachGroupToolbar`, `CoachPriorityBoard`) est supprimé ; le
+renommage des composants admin (`AdminClasses*` → `AdminCohorts*`) et de la
+section (`#classes` → `#cohortes`) casse les liens profonds externes éventuels,
+sans impact sur les données.
 
 ## Vérification
 

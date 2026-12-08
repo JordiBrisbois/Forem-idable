@@ -103,10 +103,11 @@ Les arbitrages sont documentés en ADR :
 - [0001 — authentification maison (historique)](adr/0001-auth-maison.md)
 - [0002 — wrappers d'API](adr/0002-wrappers-api.md)
 - [0003 — configuration runtime](adr/0003-config-runtime.md)
-- [0004 — vocabulaire « classe »](adr/0004-vocabulaire-classe.md)
+- [0004 — vocabulaire « classe » (UI remplacée par 0014)](adr/0004-vocabulaire-classe.md)
 - [0005 — tables mortes](adr/0005-tables-mortes.md)
 - [0006 — cache et budget d'offres](adr/0006-cache-budget-offres.md)
 - [0013 — Better Auth, 2FA et passkeys](adr/0013-better-auth.md)
+- [0014 — gestion des cohortes (renommage, programme, manager)](adr/0014-gestion-cohortes.md)
 
 ## Limites connues
 
