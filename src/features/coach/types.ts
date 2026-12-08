@@ -38,6 +38,12 @@ export interface CoachRemoveGroupTarget {
   groupName: string;
 }
 
+export interface CoachEditGroupTarget {
+  groupId: number;
+  name: string;
+  programId: number | null;
+}
+
 export interface CoachEditTarget {
   userId: number;
   email: string;

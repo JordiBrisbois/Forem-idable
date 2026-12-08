@@ -15,6 +15,7 @@ import {
   removeMembershipFromDashboard,
   replaceGroupIdInDashboard,
   setGroupManagerInDashboard,
+  updateGroupInDashboard,
   updateManagedUserInDashboard,
   updateUserStageInDashboard,
 } from "@/features/coach/dashboardState";
@@ -80,6 +81,19 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
       return setGroupManagerInDashboard(current, groupId, coachId);
     });
   }, []);
+
+  const updateGroupLocally = useCallback(
+    (
+      groupId: number,
+      patch: { name?: string; programId?: number | null; programName?: string | null }
+    ) => {
+      setDashboard((current) => {
+        if (!current) return current;
+        return updateGroupInDashboard(current, groupId, patch);
+      });
+    },
+    []
+  );
 
   const updateManagedUserLocally = useCallback(
     (userId: number, patch: Pick<CoachUserSummary, "firstName" | "lastName">) => {
@@ -213,6 +227,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
     addCoachLocally,
     removeCoachLocally,
     setGroupManagerLocally,
+    updateGroupLocally,
     updateManagedUserLocally,
     addGroupLocally,
     replaceGroupIdLocally,

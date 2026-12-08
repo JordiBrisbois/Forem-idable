@@ -1,6 +1,6 @@
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { db, ensureDatabase } from "@/lib/server/db";
-import { ForbiddenError, ValidationError } from "@/lib/server/errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/errors";
 import { logServerEvent } from "@/lib/server/observability";
 import { toNumericId } from "@/lib/server/common";
 import { AuthUser, UserRole } from "@/types/auth";
@@ -159,6 +159,68 @@ export async function createCoachGroup(
   return result.rows[0];
 }
 
+export async function updateCoachGroup(
+  groupId: number,
+  patch: { name?: string; programId?: number | null },
+  actor: CoachCapableUser
+) {
+  await ensureDatabase();
+  await assertCanManageCoachGroup(actor, groupId);
+
+  const current = await db.query<{
+    name: string;
+    program_id: number | null;
+  }>(
+    `SELECT name, program_id
+     FROM coach_groups
+     WHERE id = $1
+     LIMIT 1`,
+    [groupId]
+  );
+  const previous = current.rows[0];
+  if (!previous) {
+    throw new NotFoundError("Cohorte introuvable.");
+  }
+
+  const nextName = patch.name !== undefined ? patch.name.trim() : previous.name;
+  if (!nextName) {
+    throw new ValidationError("Nom de cohorte requis.");
+  }
+
+  const nextProgramId =
+    patch.programId !== undefined ? patch.programId : toNumericId(previous.program_id);
+
+  if (nextProgramId !== null && patch.programId !== undefined) {
+    const program = await db.query<{ id: number }>(
+      `SELECT id FROM programs WHERE id = $1 LIMIT 1`,
+      [nextProgramId]
+    );
+    if (program.rows.length === 0) {
+      throw new ValidationError("Programme introuvable.");
+    }
+  }
+
+  await db.query(
+    `UPDATE coach_groups
+     SET name = $2,
+         program_id = $3
+     WHERE id = $1`,
+    [groupId, nextName, nextProgramId]
+  );
+
+  await markCoachAction(actor.id);
+  await recordAuditEvent({
+    actorUserId: actor.id,
+    action: "group_updated",
+    groupId,
+    payload: {
+      actorRole: actor.role,
+      from: { name: previous.name, programId: toNumericId(previous.program_id) },
+      to: { name: nextName, programId: nextProgramId },
+    },
+  });
+}
+
 export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser) {
   await ensureDatabase();
   // Align with archiveCoachGroup: only the manager or an admin may delete.
@@ -203,7 +265,7 @@ export async function addUserToCoachGroup(
     [userId]
   );
   if (target.rows[0]?.role !== "user") {
-    throw new ValidationError("Seuls les bénéficiaires peuvent être ajoutés à une classe.");
+    throw new ValidationError("Seuls les bénéficiaires peuvent être ajoutés à une cohorte.");
   }
 
   await db.query(
@@ -301,7 +363,7 @@ export async function removeCoachFromGroup(
 ) {
   await ensureDatabase();
   if (isCoach(actor.role) && actor.id === coachUserId) {
-    throw new ValidationError("Un coach ne peut pas se retirer lui-même d'une classe attribuée.");
+    throw new ValidationError("Un coach ne peut pas se retirer lui-même d'une cohorte attribuée.");
   }
   const allowed = await canRemoveCoachAssignmentFromGroup(actor, groupId);
   if (!allowed) {
@@ -336,9 +398,11 @@ export async function removeCoachFromGroup(
 export async function setCoachGroupManager(
   groupId: number,
   coachUserId: number,
-  actor: AuthUser & { role: "admin" }
+  actor: CoachCapableUser
 ) {
   await ensureDatabase();
+  await assertCanManageCoachGroup(actor, groupId);
+
   const membershipResult = await db.query<{ exists: boolean }>(
     `SELECT EXISTS (
        SELECT 1
@@ -352,7 +416,7 @@ export async function setCoachGroupManager(
   );
 
   if (!membershipResult.rows[0]?.exists) {
-    throw new ValidationError("Le manager doit être un coach déjà attribué à cette classe.");
+    throw new ValidationError("Le manager doit être un coach déjà attribué à cette cohorte.");
   }
 
   await db.query(

@@ -217,10 +217,20 @@ function CoachPageContent() {
               <CardContent className="p-4">
                 <CoachCohortsTable
                   groups={groups}
+                  currentUserId={page.user.id}
+                  isAdmin={isAdmin(page.user.role)}
                   onCreate={() => page.setIsCreateGroupOpen(true)}
                   onExport={downloadCohort}
+                  onEdit={(group) =>
+                    page.setEditGroupTarget({
+                      groupId: group.id,
+                      name: group.name,
+                      programId: group.programId,
+                    })
+                  }
                   onAddMember={page.setMemberPickerGroupId}
                   onAddCoach={page.setCoachPickerGroupId}
+                  onSetManager={page.setManagerPickerGroupId}
                   onCopyCalendar={(groupId, name) => void page.copyGroupCalendarUrl(groupId, name)}
                   onArchive={(groupId, archived) => void page.archiveGroup(groupId, archived)}
                   onDelete={(groupId, name) => page.setRemoveGroup({ groupId, groupName: name })}

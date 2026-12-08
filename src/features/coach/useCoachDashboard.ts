@@ -45,6 +45,7 @@ export function useCoachDashboard() {
     replaceGroupIdLocally: data.replaceGroupIdLocally,
     setCoachPickerGroupId: dialogs.setCoachPickerGroupId,
     setDashboard: data.setDashboard,
+    setEditGroupTarget: dialogs.setEditGroupTarget,
     setFeedback: data.setFeedback,
     setGroupManagerLocally: data.setGroupManagerLocally,
     setGroupName: dialogs.setGroupName,
@@ -53,6 +54,7 @@ export function useCoachDashboard() {
     setMemberPickerGroupId: dialogs.setMemberPickerGroupId,
     setUndoAction: dialogs.setUndoAction,
     setIsDeletingGroup: dialogs.setIsDeletingGroup,
+    updateGroupLocally: data.updateGroupLocally,
   });
 
   const derived = useCoachDashboardDerivedState({
@@ -116,6 +118,8 @@ export function useCoachDashboard() {
     setGroupName: dialogs.setGroupName,
     isCreateGroupOpen: dialogs.isCreateGroupOpen,
     setIsCreateGroupOpen: dialogs.setIsCreateGroupOpen,
+    editGroupTarget: dialogs.editGroupTarget,
+    setEditGroupTarget: dialogs.setEditGroupTarget,
     memberPickerGroupId: dialogs.memberPickerGroupId,
     setMemberPickerGroupId: dialogs.setMemberPickerGroupId,
     coachPickerGroupId: dialogs.coachPickerGroupId,
@@ -175,6 +179,7 @@ export function useCoachDashboard() {
     isDeletingGroup: dialogs.isDeletingGroup,
     loadDashboard: data.loadDashboard,
     createGroup: coachGroupActions.createGroup,
+    updateGroup: coachGroupActions.updateGroup,
     addMember: coachGroupActions.addMember,
     addCoach: coachGroupActions.addCoach,
     setGroupManager: coachGroupActions.setGroupManager,

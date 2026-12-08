@@ -353,10 +353,25 @@ export const coachImportRequestSchema = z
 
 export const coachGroupCreateSchema = z
   .object({
-    name: z.string().trim().min(1, "Nom de classe requis.").max(200, "Nom de classe trop long."),
+    name: z.string().trim().min(1, "Nom de cohorte requis.").max(200, "Nom de cohorte trop long."),
     programId: z.number().int().positive().optional(),
   })
   .strict();
+
+export const coachGroupUpdateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nom de cohorte requis.")
+      .max(200, "Nom de cohorte trop long.")
+      .optional(),
+    programId: z.number().int().positive("Programme invalide.").nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Aucune modification fournie.",
+  });
 
 export const calendarSubscriptionCreateSchema = z
   .object({

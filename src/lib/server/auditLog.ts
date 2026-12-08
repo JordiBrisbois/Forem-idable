@@ -13,6 +13,7 @@ export type AuditAction =
   | "featured_search_updated"
   | "featured_search_deleted"
   | "group_created"
+  | "group_updated"
   | "group_deleted"
   | "group_member_added"
   | "group_member_removed"

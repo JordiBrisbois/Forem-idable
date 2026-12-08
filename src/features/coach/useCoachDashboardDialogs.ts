@@ -7,6 +7,7 @@ import {
   CoachApiKeysTarget,
   CoachCalendarRegenerationTarget,
   CoachDeleteUserTarget,
+  CoachEditGroupTarget,
   CoachRemoveCoachTarget,
   CoachRemoveGroupTarget,
   CoachRemoveMembershipTarget,
@@ -18,6 +19,7 @@ export function useCoachDashboardDialogs() {
   const [undoAction, setUndoAction] = useState<CoachUndoAction | null>(null);
   const [groupName, setGroupName] = useState("");
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [editGroupTarget, setEditGroupTarget] = useState<CoachEditGroupTarget | null>(null);
   const [memberPickerGroupId, setMemberPickerGroupId] = useState<number | null>(null);
   const [coachPickerGroupId, setCoachPickerGroupId] = useState<number | null>(null);
   const [managerPickerGroupId, setManagerPickerGroupId] = useState<number | null>(null);
@@ -45,6 +47,8 @@ export function useCoachDashboardDialogs() {
     setGroupName,
     isCreateGroupOpen,
     setIsCreateGroupOpen,
+    editGroupTarget,
+    setEditGroupTarget,
     memberPickerGroupId,
     setMemberPickerGroupId,
     coachPickerGroupId,

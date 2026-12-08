@@ -12,7 +12,10 @@ import {
   getManagedGroupIdsForCoach,
   removeCoachFromGroup,
   removeUserFromCoachGroup,
+  setCoachGroupManager,
+  updateCoachGroup,
 } from "@/lib/server/coachGroups";
+import { db } from "@/lib/server/db";
 import {
   addGroupCoach,
   addGroupMember,
@@ -109,5 +112,67 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
 
     await expect(removeCoachFromGroup(groupId, admin.id, admin)).resolves.toBeUndefined();
     await expect(deleteCoachGroup(groupId, admin)).resolves.toBeUndefined();
+  });
+
+  it("renames a group and reassigns its program, leaving the program untouched when omitted", async () => {
+    const { coach, groupId } = await createGroupWithCoachAndMember();
+
+    await updateCoachGroup(groupId, { name: "Promo renommée" }, coach);
+    let row = await db.query<{ name: string; program_id: string | null }>(
+      "SELECT name, program_id FROM coach_groups WHERE id = $1",
+      [groupId]
+    );
+    expect(row.rows[0]?.name).toBe("Promo renommée");
+    expect(row.rows[0]?.program_id).toBeNull();
+
+    // Only the program: the name must survive.
+    await updateCoachGroup(groupId, { programId: null }, coach);
+    row = await db.query<{ name: string; program_id: string | null }>(
+      "SELECT name, program_id FROM coach_groups WHERE id = $1",
+      [groupId]
+    );
+    expect(row.rows[0]?.name).toBe("Promo renommée");
+
+    const event = await db.query<{ action: string }>(
+      "SELECT action FROM audit_logs WHERE group_id = $1 AND action = 'group_updated' ORDER BY id DESC LIMIT 1",
+      [groupId]
+    );
+    expect(event.rows[0]?.action).toBe("group_updated");
+  });
+
+  it("forbids renaming a group from a coach who does not belong to it", async () => {
+    const { groupId } = await createGroupWithCoachAndMember();
+    const outsider = await createUser({ role: "coach" });
+
+    await expect(updateCoachGroup(groupId, { name: "Nope" }, outsider)).rejects.toThrow(
+      "Forbidden"
+    );
+  });
+
+  it("lets an assigned coach set a manager, but not a coach outside the group", async () => {
+    const manager = await createUser({ role: "coach" });
+    const assignedCoach = await createUser({ role: "coach" });
+    const groupId = await insertCoachGroup({
+      createdBy: manager,
+      managerCoachUserId: manager.id,
+    });
+    await addGroupCoach(groupId, assignedCoach.id);
+
+    // A plain assigned coach may now designate the manager.
+    await expect(setCoachGroupManager(groupId, assignedCoach.id, manager)).resolves.toBeUndefined();
+
+    const outsider = await createUser({ role: "coach" });
+    await expect(setCoachGroupManager(groupId, outsider.id, outsider)).rejects.toThrow(
+      "Forbidden"
+    );
+  });
+
+  it("refuses a manager who is not already assigned to the group", async () => {
+    const { coach, groupId } = await createGroupWithCoachAndMember();
+    const stranger = await createUser({ role: "coach" });
+
+    await expect(setCoachGroupManager(groupId, stranger.id, coach)).rejects.toThrow(
+      "déjà attribué"
+    );
   });
 });

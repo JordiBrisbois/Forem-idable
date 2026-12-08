@@ -8,7 +8,7 @@ export const POST = withSessionHandler(
   {
     access: "coach",
     body: positiveIntegerBodySchema,
-    fallbackMessage: "Ajout à la classe impossible.",
+    fallbackMessage: "Ajout à la cohorte impossible.",
   },
   async ({ user, body, params }) => {
     const groupId = parseRouteId(params.groupId as string);
@@ -22,7 +22,7 @@ export const POST = withSessionHandler(
 );
 
 export const DELETE = withSessionHandler(
-  { access: "coach", fallbackMessage: "Suppression de la classe impossible." },
+  { access: "coach", fallbackMessage: "Suppression de la cohorte impossible." },
   async ({ request, user, params }) => {
     const groupId = parseRouteId(params.groupId as string);
     const userId = Number(request.nextUrl.searchParams.get("userId"));

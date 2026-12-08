@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,90 +12,96 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useCoachingPrograms } from "@/features/coach/hooks/useCoachingPrograms";
 
-interface ProgramOption {
-  id: number;
-  name: string;
-}
+const NO_PROGRAM = "none";
 
 interface CoachCreateGroupDialogProps {
   open: boolean;
   groupName: string;
+  isPending?: boolean;
   onOpenChange: (open: boolean) => void;
   onGroupNameChange: (value: string) => void;
-  onCreateGroup: (programId?: number) => void;
+  onCreateGroup: (program?: { id: number; name: string }) => void;
 }
 
-export function CoachCreateGroupDialog({
-  open,
+function CreateGroupForm({
   groupName,
+  isPending,
   onOpenChange,
   onGroupNameChange,
   onCreateGroup,
-}: CoachCreateGroupDialogProps) {
-  const [programs, setPrograms] = useState<ProgramOption[]>([]);
-  const [programId, setProgramId] = useState("");
+}: Omit<CoachCreateGroupDialogProps, "open">) {
+  const { programs } = useCoachingPrograms(true);
+  const [programId, setProgramId] = useState(NO_PROGRAM);
 
-  useEffect(() => {
-    if (!open) return;
-    void fetch("/api/coaching/programs", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { programs?: ProgramOption[] } | null) => {
-        setPrograms(data?.programs ?? []);
-      })
-      .catch(() => undefined);
-  }, [open]);
+  const selectedProgram = programs.find((program) => String(program.id) === programId);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Créer une cohorte</DialogTitle>
-          <DialogDescription>
-            Les admins voient toutes les cohortes. Le coach créateur y est affecté automatiquement.
-          </DialogDescription>
-        </DialogHeader>
-        <FieldGroup>
+    <>
+      <DialogHeader>
+        <DialogTitle>Créer une cohorte</DialogTitle>
+        <DialogDescription>
+          Les admins voient toutes les cohortes. Le coach créateur y est affecté automatiquement.
+        </DialogDescription>
+      </DialogHeader>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="coach-group-name">Nom de la cohorte</FieldLabel>
+          <Input
+            id="coach-group-name"
+            value={groupName}
+            onChange={(event) => onGroupNameChange(event.target.value)}
+            placeholder="Ex. Promo 2026"
+          />
+        </Field>
+        {programs.length > 0 ? (
           <Field>
-            <FieldLabel htmlFor="coach-group-name">Nom de la cohorte</FieldLabel>
-            <Input
-              id="coach-group-name"
-              value={groupName}
-              onChange={(event) => onGroupNameChange(event.target.value)}
-              placeholder="Ex. Promo 2026"
-            />
-          </Field>
-          {programs.length > 0 ? (
-            <Field>
-              <FieldLabel htmlFor="coach-group-program">Programme</FieldLabel>
-              <select
-                id="coach-group-program"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                value={programId}
-                onChange={(event) => setProgramId(event.target.value)}
-              >
-                <option value="">Sans programme</option>
+            <FieldLabel htmlFor="coach-group-program">Programme</FieldLabel>
+            <Select value={programId} onValueChange={setProgramId}>
+              <SelectTrigger id="coach-group-program" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_PROGRAM}>Sans programme</SelectItem>
                 {programs.map((program) => (
-                  <option key={program.id} value={String(program.id)}>
+                  <SelectItem key={program.id} value={String(program.id)}>
                     {program.name}
-                  </option>
+                  </SelectItem>
                 ))}
-              </select>
-            </Field>
-          ) : null}
-        </FieldGroup>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            onClick={() => onCreateGroup(programId ? Number(programId) : undefined)}
-            disabled={!groupName.trim()}
-          >
-            Créer
-          </Button>
-        </DialogFooter>
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
+      </FieldGroup>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          Annuler
+        </Button>
+        <Button
+          type="button"
+          onClick={() => onCreateGroup(selectedProgram)}
+          disabled={!groupName.trim() || isPending}
+        >
+          {isPending ? "Création..." : "Créer"}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+export function CoachCreateGroupDialog({ open, ...props }: CoachCreateGroupDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        {open ? <CreateGroupForm {...props} /> : null}
       </DialogContent>
     </Dialog>
   );

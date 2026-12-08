@@ -9,6 +9,13 @@ export function createCoachGroup(name: string, programId?: number) {
   });
 }
 
+export function updateCoachGroup(
+  groupId: number,
+  changes: { name?: string; programId?: number | null }
+) {
+  return patch<{ ok?: boolean; error?: string }>(`/api/coach/groups/${groupId}`, changes);
+}
+
 export function addCoachGroupMember(groupId: number, userId: number) {
   return post<Record<string, never>>(`/api/coach/groups/${groupId}/members`, { userId });
 }

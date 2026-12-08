@@ -95,7 +95,7 @@ describe("withSessionHandler", () => {
       {
         access: "admin",
         body: coachGroupCreateSchema,
-        bodyErrorMessage: "Nom de classe requis.",
+        bodyErrorMessage: "Nom de cohorte requis.",
         fallbackMessage: "boom",
       },
       async () => {
@@ -107,7 +107,7 @@ describe("withSessionHandler", () => {
     const response = await route(jsonRequest("/api/coach/groups", {}));
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "Nom de classe requis." });
+    await expect(response.json()).resolves.toEqual({ error: "Nom de cohorte requis." });
     expect(called).toBe(false);
   });
 

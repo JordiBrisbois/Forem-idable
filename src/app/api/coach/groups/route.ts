@@ -7,17 +7,17 @@ export const POST = withSessionHandler(
   {
     access: "coach",
     body: coachGroupCreateSchema,
-    fallbackMessage: "Création de classe impossible.",
+    fallbackMessage: "Création de la cohorte impossible.",
   },
   async ({ user, body }) => NextResponse.json({ group: await createCoachGroup(body.name, user, body.programId) })
 );
 
 export const DELETE = withSessionHandler(
-  { access: "coach", fallbackMessage: "Suppression de la classe impossible." },
+  { access: "coach", fallbackMessage: "Suppression de la cohorte impossible." },
   async ({ request, user }) => {
     const groupId = Number(request.nextUrl.searchParams.get("groupId"));
     if (!Number.isInteger(groupId) || groupId <= 0) {
-      return NextResponse.json({ error: "Classe invalide." }, { status: 400 });
+      return NextResponse.json({ error: "Cohorte invalide." }, { status: 400 });
     }
 
     await deleteCoachGroup(groupId, user);

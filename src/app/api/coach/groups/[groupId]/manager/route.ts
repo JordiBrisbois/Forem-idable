@@ -6,7 +6,7 @@ import { parseRouteId } from "@/lib/server/routeParams";
 
 export const PUT = withSessionHandler(
   {
-    access: "admin",
+    access: "coach",
     body: positiveIntegerBodySchema,
     fallbackMessage: "Définition du manager impossible.",
   },

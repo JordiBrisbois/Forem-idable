@@ -4,6 +4,7 @@ import { UserPickerDialog } from "@/components/coach/UserPickerDialog";
 import { CoachApiKeysDialog } from "@/features/coach/components/dialogs/CoachApiKeysDialog";
 import { CoachConfirmationDialog } from "@/features/coach/components/dialogs/CoachConfirmationDialog";
 import { CoachCreateGroupDialog } from "@/features/coach/components/dialogs/CoachCreateGroupDialog";
+import { CoachEditGroupDialog } from "@/features/coach/components/dialogs/CoachEditGroupDialog";
 import { CoachEditUserDialog } from "@/features/coach/components/dialogs/CoachEditUserDialog";
 import { CoachPageState } from "@/features/coach/useCoachPageState";
 
@@ -19,7 +20,16 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         groupName={page.groupName}
         onOpenChange={page.setIsCreateGroupOpen}
         onGroupNameChange={page.setGroupName}
-        onCreateGroup={(programId) => void page.createGroup(programId)}
+        onCreateGroup={(program) => void page.createGroup(program)}
+      />
+
+      <CoachEditGroupDialog
+        target={page.editGroupTarget}
+        onOpenChange={(open) => !open && page.setEditGroupTarget(null)}
+        onSubmit={(changes) => {
+          if (!page.editGroupTarget) return;
+          void page.updateGroup(page.editGroupTarget.groupId, changes);
+        }}
       />
 
       <UserPickerDialog
@@ -60,7 +70,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
             ? `Définir le manager de ${page.managerPickerGroup.name}`
             : "Définir le manager"
         }
-        description="Le manager doit être un coach déjà attribué à cette classe."
+        description="Le manager doit être un coach déjà attribué à cette cohorte."
         users={page.assignableManagers}
         onSelect={(entry) =>
           void page.setGroupManager(page.managerPickerGroup?.id ?? 0, entry.id)
@@ -69,11 +79,11 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
 
       <CoachConfirmationDialog
         open={Boolean(page.removeMembership)}
-        title="Retirer de la classe ?"
+        title="Retirer de la cohorte ?"
         description={
           page.removeMembership
             ? `${page.removeMembership.userEmail} sera retiré de ${page.removeMembership.groupName}.`
-            : "Cet utilisateur sera retiré de la classe."
+            : "Cet utilisateur sera retiré de la cohorte."
         }
         confirmLabel="Retirer"
         onOpenChange={(open) => !open && page.setRemoveMembership(null)}
@@ -89,11 +99,11 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
 
       <CoachConfirmationDialog
         open={Boolean(page.removeCoach)}
-        title="Retirer ce coach de la classe ?"
+        title="Retirer ce coach de la cohorte ?"
         description={
           page.removeCoach
             ? `${page.removeCoach.userEmail} ne sera plus attribué à ${page.removeCoach.groupName}.`
-            : "Ce coach ne sera plus attribué à la classe."
+            : "Ce coach ne sera plus attribué à la cohorte."
         }
         confirmLabel="Retirer"
         onOpenChange={(open) => !open && page.setRemoveCoach(null)}
@@ -109,11 +119,11 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
 
       <CoachConfirmationDialog
         open={Boolean(page.removeGroup)}
-        title="Supprimer cette classe ?"
+        title="Supprimer cette cohorte ?"
         description={
           page.removeGroup
-            ? `La classe ${page.removeGroup.groupName} sera supprimée avec ses affectations.`
-            : "La classe sera supprimée."
+            ? `La cohorte ${page.removeGroup.groupName} sera supprimée avec ses affectations.`
+            : "La cohorte sera supprimée."
         }
         confirmLabel="Supprimer"
         isPending={page.isDeletingGroup}
