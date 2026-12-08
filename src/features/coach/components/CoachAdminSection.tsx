@@ -133,7 +133,7 @@ export function CoachAdminSection({
             <TableHeader>
               <TableRow>
                 <TableHead>Coach</TableHead>
-                <TableHead className="hidden md:table-cell">Classes coachées</TableHead>
+                <TableHead className="hidden md:table-cell">Cohortes coachées</TableHead>
                 <TableHead className="hidden lg:table-cell">Manager</TableHead>
                 <TableHead className="hidden xl:table-cell">Dernière action</TableHead>
                 <TableHead className="w-12 text-right">Actions</TableHead>
@@ -239,26 +239,26 @@ export function CoachAdminSection({
             <DialogTitle>Rétrograder ce coach ?</DialogTitle>
             <DialogDescription>
               {demotionTarget
-                ? `${demotionTarget.email} perdra son rôle coach, ses attributions de classe et ses éventuels rôles de manager.`
+                ? `${demotionTarget.email} perdra son rôle coach, ses attributions de cohorte et ses éventuels rôles de manager.`
                 : "Ce coach perdra son rôle."}
             </DialogDescription>
           </DialogHeader>
           {demotionSummary ? (
             <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
               <div>
-                <p className="font-medium text-foreground">Classes attribuées</p>
+                <p className="font-medium text-foreground">Cohortes attribuées</p>
                 <p>
                   {demotionSummary.coachedGroups.length > 0
                     ? demotionSummary.coachedGroups.join(" • ")
-                    : "Aucune classe attribuée"}
+                    : "Aucune cohorte attribuée"}
                 </p>
               </div>
               <div>
-                <p className="font-medium text-foreground">Classes managées</p>
+                <p className="font-medium text-foreground">Cohortes managées</p>
                 <p>
                   {demotionSummary.managedGroups.length > 0
                     ? demotionSummary.managedGroups.join(" • ")
-                    : "Aucune classe managée"}
+                    : "Aucune cohorte managée"}
                 </p>
               </div>
             </div>

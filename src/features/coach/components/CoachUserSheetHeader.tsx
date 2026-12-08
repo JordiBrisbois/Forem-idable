@@ -60,7 +60,7 @@ export function CoachUserSheetHeader({
           <div className="space-y-1 text-sm text-muted-foreground">
             <span className="block text-sm">{user.email}</span>
             <span className="block">
-              {user.groupNames.length > 0 ? user.groupNames.join(" • ") : "Aucune classe assignée"}
+              {user.groupNames.length > 0 ? user.groupNames.join(" • ") : "Aucune cohorte assignée"}
             </span>
             <CoachUserActivityMeta user={user} as="span" className="block" />
             <span className="mt-1 flex flex-wrap items-center gap-2">

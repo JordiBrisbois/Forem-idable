@@ -156,7 +156,7 @@ export function buildGroupedUsers(input: {
   const syntheticGroups: CoachGroupedUserGroup[] = [
     {
       id: -1,
-      name: "Aucune classe attribuée",
+      name: "Aucune cohorte attribuée",
       createdById: null,
       createdByLabel: null,
       managerCoachId: null,
