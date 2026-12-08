@@ -1,5 +1,10 @@
 # ADR-0004 — Vocabulaire UI « classe », modèle technique « group »
 
+> **Note** : la partie « UI » de cette décision est remplacée par
+> [ADR-0014](0014-gestion-cohortes.md). L'UI parle désormais de **« cohorte »**
+> (paramétrable par le vocabulaire d'instance) ; le modèle de données et les
+> routes `/api/coach/groups` restent `group`, comme décrit ci-dessous.
+
 ## Contexte
 
 Le terme métier visible est **« classe »** (une classe d'élèves/étudiants). Le modèle

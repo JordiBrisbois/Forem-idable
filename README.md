@@ -7,7 +7,7 @@
 **[Démo en ligne → forem.brisbois.dev](https://forem.brisbois.dev)** · **Code source : AGPL-3.0**
 
 Plateforme **auto-hébergeable** de suivi d'accompagnement : gestion des **coachs**,
-des **classes** et des **bénéficiaires**, suivi des candidatures, messagerie, et un
+des **cohortes** et des **bénéficiaires**, suivi des candidatures, messagerie, et un
 module optionnel de recherche d'offres.
 
 Chaque établissement déploie sa propre instance (mono-tenant) et personnalise le
@@ -48,12 +48,12 @@ Les captures sont générées depuis l'instance déployée avec
 
 ## Fonctionnalités
 
-- **Administration** : création de coachs, gestion des classes, conformité RGPD, audit.
-- **Classes** : créer une classe, y ajouter des bénéficiaires et des coachs.
-- **Espace coach** : suivi par classe, relances, entretiens, priorités, export CSV, calendrier.
+- **Administration** : création de coachs, gestion des cohortes, conformité RGPD, audit.
+- **Cohortes** : créer une cohorte, la renommer, la rattacher à un programme, y ajouter des bénéficiaires et des coachs, désigner un manager.
+- **Espace coach** : suivi par cohorte, relances, entretiens, priorités, export CSV, calendrier.
 - **Bénéficiaire** : objectif de recherche (**stage** ou **emploi** commutable), suivi de candidatures.
-- **Mode autonome** : un utilisateur sans classe utilise la recherche et la sauvegarde d'offres, sans coaching.
-- **Messagerie** : canaux de classe et messages privés (SSE, Redis optionnel).
+- **Mode autonome** : un utilisateur sans cohorte utilise la recherche et la sauvegarde d'offres, sans coaching.
+- **Messagerie** : canaux de cohorte et messages privés (SSE, Redis optionnel).
 - **Recherche d'offres** (optionnelle) : module activable via `FEATURE_JOB_SEARCH`, miroir local
   du jeu Forem (recherche servie par PostgreSQL), filtres par **type de contrat**, **régime**,
   **secteur** et **langue**, tri par date ou pertinence, pagination serveur, recherche
@@ -74,7 +74,7 @@ Les captures sont générées depuis l'instance déployée avec
 
 1. **Premier lancement** : la racine redirige vers `/setup` tant qu'aucun compte
    n'existe. Le formulaire crée le **premier administrateur**.
-2. Depuis `/admin`, créez des **coachs**, des **classes**, et ajoutez-y des personnes.
+2. Depuis `/admin`, créez des **coachs**, des **cohortes**, et ajoutez-y des personnes.
 
 > Aucun script de seed n'est requis.
 

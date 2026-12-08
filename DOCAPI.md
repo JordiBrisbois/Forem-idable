@@ -5,7 +5,7 @@ Documentation de l'API externe de la plateforme.
 Cette API est strictement réservée aux comptes possédant les rôles `coach` ou `admin`. Elle permet notamment :
 
 - **Reporting & BI** : exporter des données vers Excel, Power Query ou un outil de BI.
-- **Consultation** : lire les classes, utilisateurs et candidatures de votre périmètre.
+- **Consultation** : lire les cohortes, utilisateurs et candidatures de votre périmètre.
 - **Automatisation** : piloter les candidatures et les notes coach en JSON.
 
 ## Authentification & accès
@@ -27,7 +27,7 @@ Les clés se créent depuis **Mon compte** (rôles `coach`/`admin`) et peuvent �
 ### Périmètre (scope)
 
 - **`admin`** : accès global à toutes les données de la plateforme.
-- **`coach`** : accès restreint aux classes assignées et aux bénéficiaires de ces classes.
+- **`coach`** : accès restreint aux cohortes assignées et aux bénéficiaires de ces cohortes.
 
 ### Formats de réponse
 
@@ -57,8 +57,9 @@ Champs calculés, pratiques pour filtrer :
 
 ### Terminologie
 
-L'interface parle de **« classes »** ; l'API conserve le nom technique **`groups`**
-(contrat stable pour les intégrations). Voir [`docs/adr/0004`](docs/adr/0004-vocabulaire-classe.md).
+L'interface parle de **« cohortes »** (paramétrable via le vocabulaire d'instance) ;
+l'API conserve le nom technique **`groups`** (contrat stable pour les
+intégrations). Voir [`docs/adr/0014`](docs/adr/0014-gestion-cohortes.md).
 
 ## Endpoints — Candidatures
 
@@ -107,7 +108,7 @@ Suppression d'une candidature.
 ### Notes privées — `/private-note`
 
 - `PUT /api/external/applications/:id/private-note` : crée ou remplace la note coach privée
-  (commune aux coachs de la classe).
+  (commune aux coachs de la cohorte).
 
 ### Notes partagées — `/shared-notes`
 
@@ -116,7 +117,7 @@ Notes visibles par le bénéficiaire et les autres coachs.
 - `POST /api/external/applications/:id/shared-notes` : ajouter une note.
 - `PATCH` / `DELETE …/shared-notes/:noteId` : modifier ou supprimer une note existante.
 
-## Utilisateurs & classes
+## Utilisateurs & cohortes
 
 ### `GET /api/external/users`
 
@@ -146,7 +147,7 @@ Réponse : `{ "ok": true }`.
 
 ### `GET /api/external/groups`
 
-Liste les classes de suivi, avec leurs membres et statistiques globales.
+Liste les cohortes de suivi, avec leurs membres et statistiques globales.
 
 ### `GET /api/external/me`
 

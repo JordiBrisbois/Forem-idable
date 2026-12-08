@@ -22,6 +22,7 @@ restent implémentées à la main.
 | [0011](0011-statistiques-offres.md) | Statistiques des offres : instantanés quotidiens et pages publique/admin | Accepté |
 | [0012](0012-offres-similaires.md) | Offres similaires : secteurs, région et contrat, sans personnalisation | Accepté |
 | [0013](0013-better-auth.md) | Better Auth, 2FA obligatoire pour coach/admin et journalisation | Accepté |
+| [0014](0014-gestion-cohortes.md) | Gestion des cohortes : renommage, programme et manager | Accepté |
 
 ## Format
 
