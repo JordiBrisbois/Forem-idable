@@ -23,7 +23,7 @@ import type {
  * Bump when the shape or the definition of an aggregate changes: snapshots
  * computed by an older version are ignored and rebuilt on the next visit.
  */
-const OFFER_STATS_VERSION = 3;
+const OFFER_STATS_VERSION = 4;
 const HISTORY_DAYS = 90;
 const TOP_SECTORS = 20;
 const TOP_COMMUNES = 15;
@@ -194,9 +194,22 @@ export async function computeTodaySnapshot(
     ),
     groupCount(
       db,
-      sql`select sector as key, count(*)::int as count
-          from forem_offers, unnest(sectors) as sector
-          where length(trim(sector)) > 0 ${where}
+      // Sectors are stored accent- and case-stripped by the sync but the legacy
+      // backfill only lower-cased them, so the same sector can exist twice
+      // ("Autres services personnels" / "autres services personnels"). Grouping
+      // on a normalised key merges those variants, and counting distinct offers
+      // per key stops one offer with duplicated labels from being counted twice.
+      sql`select key, count(*)::int as count
+          from (
+            select distinct offer_id,
+              trim(regexp_replace(
+                translate(lower(sector), 'àâäéèêëîïôöùûüçñ', 'aaaeeeeiioouuucn'),
+                '\\s+', ' ', 'g'
+              )) as key
+            from forem_offers, unnest(sectors) as sector
+            where length(trim(sector)) > 0 ${where}
+          ) normalized
+          where length(key) > 0
           group by 1 order by 2 desc limit ${TOP_SECTORS}`
     ),
     groupCount(

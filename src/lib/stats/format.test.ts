@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatLanguageLabel,
+  formatSectorLabel,
   formatStatNumber,
   formatStatPercent,
   lastDays,
@@ -48,6 +49,16 @@ describe("stat formatting", () => {
     expect(formatLanguageLabel("francais")).toBe("Français");
     expect(formatLanguageLabel("neerlandais")).toBe("Néerlandais");
     expect(formatLanguageLabel("autre-langue")).toBe("Autre-langue");
+  });
+
+  it("restores accented sector labels from their stored key", () => {
+    expect(formatSectorLabel("activites liees a l'emploi")).toBe(
+      "Activités liées à l'emploi"
+    );
+    expect(formatSectorLabel("construction de batiments")).toBe("Construction de bâtiments");
+    expect(formatSectorLabel("autres services personnels")).toBe("Autres services personnels");
+    // An unknown sector still gets a readable, sentence-cased label.
+    expect(formatSectorLabel("secteur inconnu")).toBe("Secteur inconnu");
   });
 
   it("keeps the last days of a series and sums publications", () => {

@@ -10,6 +10,7 @@ import {
   StatsContractChart,
 } from "@/features/stats/components/StatsContractChart";
 import { StatsBarChart } from "@/features/stats/components/StatsBarChart";
+import { StatsSectorList } from "@/features/stats/components/StatsSectorList";
 import { StatsLanguagesChart } from "@/features/stats/components/StatsLanguagesChart";
 import { StatsEmployersTable } from "@/features/stats/components/StatsEmployersTable";
 import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard";
@@ -22,8 +23,10 @@ import {
 } from "@/lib/server/stats/repository";
 import {
   capitalizeLabel,
+  formatSectorLabel,
   formatStatPercent,
   toChartData,
+  topEntries,
 } from "@/lib/stats/format";
 import {
   EMPTY_STATS_FILTERS,
@@ -99,6 +102,11 @@ export default async function StatsPage({
 
   const week = sumLast(history, 7);
   const total = snapshot.totalOffers;
+  const sectorEntries = topEntries(snapshot.bySector, 10).map((entry) => ({
+    key: entry.key,
+    label: formatSectorLabel(entry.key),
+    value: entry.count,
+  }));
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
@@ -217,18 +225,15 @@ export default async function StatsPage({
         <Card className="min-w-0 shadow-sm">
           <CardHeader>
             <CardTitle>Secteurs qui recrutent</CardTitle>
-            <CardDescription>Dix secteurs avec le plus d&apos;offres ouvertes.</CardDescription>
+            <CardDescription>
+              Dix secteurs les plus cités. Une offre peut mentionner plusieurs secteurs.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
-            <StatsBarChart
-              data={toChartData(snapshot.bySector, 10).map((entry) => ({
-                ...entry,
-                name: capitalizeLabel(entry.name),
-              }))}
-              label="Offres"
-              height={300}
-              linkParam="secteur"
-            />
+          <CardContent className="flex flex-col gap-3">
+            <StatsSectorList data={sectorEntries} total={total} />
+            <p className="text-xs text-muted-foreground">
+              Cliquez sur un secteur pour ouvrir les offres correspondantes.
+            </p>
           </CardContent>
         </Card>
 
