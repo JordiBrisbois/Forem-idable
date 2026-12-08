@@ -371,6 +371,8 @@ export async function getCoachDashboard(
         created_by_first_name: string;
         created_by_last_name: string;
         manager_coach_user_id: number | null;
+        program_id: number | null;
+        program_name: string | null;
       }>(
         `SELECT coach_groups.id,
                 coach_groups.name,
@@ -378,11 +380,14 @@ export async function getCoachDashboard(
                 coach_groups.archived_at,
                 coach_groups.created_by,
                 coach_groups.manager_coach_user_id,
+                coach_groups.program_id,
+                programs.name AS program_name,
                 users.email AS created_by_email,
                 users.first_name AS created_by_first_name,
                 users.last_name AS created_by_last_name
          FROM coach_groups
          INNER JOIN users ON users.id = coach_groups.created_by
+         LEFT JOIN programs ON programs.id = coach_groups.program_id
          WHERE $1
             OR coach_groups.id IN (
               SELECT group_id
@@ -479,6 +484,8 @@ export async function getCoachDashboard(
         lastName: row.created_by_last_name,
       },
       managerCoachId,
+      programId: toNumericId(row.program_id),
+      programName: row.program_name,
       members: [],
       coaches: [],
     });
@@ -638,6 +645,7 @@ export {
   removeCoachFromGroup,
   removeUserFromCoachGroup,
   setCoachGroupManager,
+  updateCoachGroup,
 } from "@/lib/server/coachGroups";
 
 export {

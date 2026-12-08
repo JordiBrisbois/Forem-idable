@@ -70,6 +70,8 @@ const dashboardFixture: CoachDashboardData = {
         lastName: "User",
       },
       managerCoachId: 11,
+      programId: null,
+      programName: null,
       members: [
         {
           id: 21,

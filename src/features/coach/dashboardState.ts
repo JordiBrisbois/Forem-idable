@@ -207,6 +207,48 @@ export function removeCoachAssignmentFromDashboard(
   };
 }
 
+export function updateGroupInDashboard(
+  dashboard: CoachDashboardData,
+  groupId: number,
+  patch: { name?: string; programId?: number | null; programName?: string | null }
+): CoachDashboardData {
+  const targetGroup = dashboard.groups.find((group) => group.id === groupId);
+  if (!targetGroup) {
+    return dashboard;
+  }
+
+  const previousName = targetGroup.name;
+  const nextName = patch.name ?? previousName;
+
+  return {
+    ...dashboard,
+    groups: dashboard.groups.map((group) =>
+      group.id === groupId
+        ? {
+            ...group,
+            name: nextName,
+            programId: patch.programId !== undefined ? patch.programId : group.programId,
+            programName:
+              patch.programName !== undefined ? patch.programName : group.programName,
+          }
+        : group
+    ),
+    users:
+      nextName === previousName
+        ? dashboard.users
+        : dashboard.users.map((entry) =>
+            entry.groupNames.includes(previousName)
+              ? {
+                  ...entry,
+                  groupNames: entry.groupNames.map((name) =>
+                    name === previousName ? nextName : name
+                  ),
+                }
+              : entry
+          ),
+  };
+}
+
 export function setGroupManagerInDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
@@ -311,6 +353,8 @@ export function insertGroupIntoDashboard(
       lastName: string;
     };
     managerCoachId: number | null;
+    programId?: number | null;
+    programName?: string | null;
     initialCoach?: Pick<
       CoachUserSummary,
       "id" | "email" | "firstName" | "lastName" | "role" | "lastSeenAt"
@@ -327,6 +371,8 @@ export function insertGroupIntoDashboard(
         archivedAt: null,
         createdBy: input.createdBy,
         managerCoachId: input.managerCoachId,
+        programId: input.programId ?? null,
+        programName: input.programName ?? null,
         members: [],
         coaches: input.initialCoach ? [toGroupParticipant(input.initialCoach)] : [],
       },

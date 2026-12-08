@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { updateUserStageInDashboard } from "@/features/coach/dashboardState";
+import { updateGroupInDashboard, updateUserStageInDashboard } from "@/features/coach/dashboardState";
 import { CoachDashboardData } from "@/types/coach";
 
 function makeDashboard(overrides: Partial<CoachDashboardData> = {}): CoachDashboardData {
@@ -67,6 +67,8 @@ function makeDashboard(overrides: Partial<CoachDashboardData> = {}): CoachDashbo
         archivedAt: null,
         createdBy: { id: 1, email: "coach@example.com", firstName: "Coach", lastName: "User" },
         managerCoachId: 1,
+        programId: null,
+        programName: null,
         members: [
           { id: 1, email: "alice@example.com", firstName: "Alice", lastName: "Durand", role: "user", lastSeenAt: "2026-01-01T00:00:00.000Z" },
           { id: 2, email: "bob@example.com", firstName: "Bob", lastName: "Martin", role: "user", lastSeenAt: "2026-01-01T00:00:00.000Z" },
@@ -100,5 +102,52 @@ describe("updateUserStageInDashboard", () => {
     expect(dashboard.users[0]?.beneficiaryStage).toBe("internship_search");
     expect(next.users[0]?.beneficiaryStage).toBe("job_search");
     expect(next.users[0]?.searchGoal).toBe("job");
+  });
+});
+
+describe("updateGroupInDashboard", () => {
+  it("renames the group and propagates the new name into user group lists", () => {
+    const dashboard = makeDashboard();
+    const next = updateGroupInDashboard(dashboard, 1, { name: "Promo B" });
+
+    expect(next.groups[0]?.name).toBe("Promo B");
+    expect(next.users[0]?.groupNames).toEqual(["Promo B"]);
+    expect(next.users[1]?.groupNames).toEqual(["Promo B"]);
+    // Original is untouched.
+    expect(dashboard.groups[0]?.name).toBe("Groupe A");
+    expect(dashboard.users[0]?.groupNames).toEqual(["Groupe A"]);
+  });
+
+  it("updates the program without touching the name", () => {
+    const dashboard = makeDashboard();
+    const next = updateGroupInDashboard(dashboard, 1, {
+      programId: 7,
+      programName: "Insertion",
+    });
+
+    expect(next.groups[0]?.programId).toBe(7);
+    expect(next.groups[0]?.programName).toBe("Insertion");
+    expect(next.groups[0]?.name).toBe("Groupe A");
+    expect(next.users[0]?.groupNames).toEqual(["Groupe A"]);
+  });
+
+  it("clears the program when programId is null", () => {
+    const dashboard = makeDashboard();
+    const withProgram = updateGroupInDashboard(dashboard, 1, {
+      programId: 7,
+      programName: "Insertion",
+    });
+    const next = updateGroupInDashboard(withProgram, 1, {
+      programId: null,
+      programName: null,
+    });
+
+    expect(next.groups[0]?.programId).toBeNull();
+    expect(next.groups[0]?.programName).toBeNull();
+  });
+
+  it("returns the dashboard unchanged for an unknown group", () => {
+    const dashboard = makeDashboard();
+    expect(updateGroupInDashboard(dashboard, 999, { name: "Nope" })).toBe(dashboard);
   });
 });

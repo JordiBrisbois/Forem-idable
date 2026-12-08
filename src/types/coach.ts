@@ -23,6 +23,8 @@ export interface CoachGroupSummary {
     lastName: string;
   };
   managerCoachId: number | null;
+  programId: number | null;
+  programName: string | null;
   archivedAt: string | null;
   members: CoachGroupMember[];
   coaches: CoachGroupMember[];
