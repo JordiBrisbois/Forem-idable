@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SectionHeader } from "@/components/section-header";
 import type { CoachGroupSummary } from "@/types/coach";
 
 export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] }) {
@@ -55,12 +56,11 @@ export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] })
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-xl font-semibold">Exports</h2>
-        <p className="text-sm text-muted-foreground">
-          Exportez les participants, candidatures et suivis dans un classeur Excel ou un CSV.
-        </p>
-      </div>
+      <SectionHeader
+        icon={Download}
+        title="Exports"
+        description="Exportez les participants, candidatures et suivis dans un classeur Excel ou un CSV."
+      />
 
       <Card className="border-border/60 shadow-sm">
         <CardHeader>

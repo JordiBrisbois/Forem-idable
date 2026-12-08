@@ -4,18 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Bell,
+  Database,
   FileText,
-  LockKeyhole,
+  KeyRound,
+  LayoutDashboard,
   ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { AccountAccessPrompt } from "@/components/auth/AccountAccessPrompt";
+import { SectionHeader } from "@/components/section-header";
 import { runtimeConfig } from "@/config/runtime";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings } from "@/hooks/useSettings";
 import { useAccountApiKeys } from "@/hooks/useAccountApiKeys";
@@ -239,71 +243,80 @@ export default function AccountPage() {
         </div>
 
         {section === "overview" ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {overviewCards.map((card) => (
-              <Card key={card.title} className="min-w-0 shadow-sm">
-                <CardContent className="flex items-start gap-3 p-5">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                    <card.icon className="size-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{card.title}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">{card.description}</p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="mt-2 h-8 px-2"
-                      onClick={() => changeSection(card.section)}
-                    >
-                      {card.action}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={LayoutDashboard}
+              title="Vue d'ensemble"
+              description="Un raccourci vers chaque réglage de votre compte."
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {overviewCards.map((card) => (
+                <Card key={card.title} className="min-w-0 shadow-sm">
+                  <CardContent className="flex items-start gap-3 p-5">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                      <card.icon className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{card.title}</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">{card.description}</p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2 h-8 px-2"
+                        onClick={() => changeSection(card.section)}
+                      >
+                        {card.action}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
         ) : null}
 
         {section === "profile" ? (
-          <Card className="shadow-sm">
-            <CardHeader>
-              <CardTitle>Profil et préférences</CardTitle>
-              <CardDescription>Votre identité et le mode de recherche par défaut.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-6">
-              <ProfileSection
-                form={profile.form}
-                canSubmit={profile.canSubmit}
-                isSubmitting={profile.isSaving}
-                onSubmit={profile.save}
-              />
-              <SearchPreferencesSection
-                value={settings.defaultSearchMode}
-                onChange={handleSearchModeChange}
-              />
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={UserRound}
+              title="Profil et préférences"
+              description="Votre identité et le mode de recherche par défaut."
+            />
+            <Card className="shadow-sm">
+              <CardContent className="flex flex-col gap-6 p-5 sm:p-6">
+                <ProfileSection
+                  form={profile.form}
+                  canSubmit={profile.canSubmit}
+                  isSubmitting={profile.isSaving}
+                  onSubmit={profile.save}
+                />
+                <Separator />
+                <SearchPreferencesSection
+                  value={settings.defaultSearchMode}
+                  onChange={handleSearchModeChange}
+                />
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
 
         {section === "cv" ? (
-          <Card className="shadow-sm">
-            <CardContent className="p-5 sm:p-6">
-              <CvProfilesSection
-                profiles={cvProfiles.status?.profiles ?? []}
-                isLoading={cvProfiles.isLoading}
-                isUploading={cvProfiles.isUploading}
-                onUpload={cvProfiles.upload}
-                onRename={cvProfiles.rename}
-                onMakeDefault={cvProfiles.makeDefault}
-                onDelete={cvProfiles.remove}
-              />
-              {cvProfiles.error ? (
-                <p role="alert" className="mt-3 text-sm text-destructive">
-                  {cvProfiles.error}
-                </p>
-              ) : null}
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-4">
+            <CvProfilesSection
+              profiles={cvProfiles.status?.profiles ?? []}
+              isLoading={cvProfiles.isLoading}
+              isUploading={cvProfiles.isUploading}
+              onUpload={cvProfiles.upload}
+              onRename={cvProfiles.rename}
+              onMakeDefault={cvProfiles.makeDefault}
+              onDelete={cvProfiles.remove}
+            />
+            {cvProfiles.error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {cvProfiles.error}
+              </p>
+            ) : null}
+          </div>
         ) : null}
 
         {section === "alerts" ? (
@@ -311,62 +324,77 @@ export default function AccountPage() {
         ) : null}
 
         {section === "security" ? (
-          <div className="grid gap-4">
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <LockKeyhole className="size-4 text-muted-foreground" />
-                  Mot de passe
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <PasswordSection
-                  form={password.form}
-                  canSubmit={password.canSubmit}
-                  isSubmitting={password.isSaving}
-                  onSubmit={password.save}
-                />
-              </CardContent>
-            </Card>
-            <TwoFactorSection />
-            <PasskeysSection />
-            <SessionsSection />
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={ShieldCheck}
+              title="Sécurité"
+              description="Mot de passe, double authentification, passkeys et appareils connectés."
+            />
+            <div className="flex flex-col gap-4">
+              <Card className="shadow-sm">
+                <CardContent className="p-5 sm:p-6">
+                  <PasswordSection
+                    form={password.form}
+                    canSubmit={password.canSubmit}
+                    isSubmitting={password.isSaving}
+                    onSubmit={password.save}
+                  />
+                </CardContent>
+              </Card>
+              <TwoFactorSection />
+              <PasskeysSection />
+              <SessionsSection />
+            </div>
           </div>
         ) : null}
 
         {section === "data" ? (
-          <div className="grid gap-4 xl:grid-cols-2">
-            <DataExportSection
-              requests={dataExports.requests}
-              isLoading={dataExports.isLoading}
-              isExporting={dataExports.isGenerating}
-              onCreate={dataExports.generate}
-              onDownload={dataExports.download}
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={Database}
+              title="Données"
+              description="Exportez vos données ou demandez la suppression du compte."
             />
-            <AccountDeletionSection
-              requests={accountDeletion.requests}
-              isLoading={accountDeletion.isLoading}
-              isSubmitting={accountDeletion.isSubmitting}
-              onSubmit={accountDeletion.submit}
-              onCancel={accountDeletion.cancel}
-            />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <DataExportSection
+                requests={dataExports.requests}
+                isLoading={dataExports.isLoading}
+                isExporting={dataExports.isGenerating}
+                onCreate={dataExports.generate}
+                onDownload={dataExports.download}
+              />
+              <AccountDeletionSection
+                requests={accountDeletion.requests}
+                isLoading={accountDeletion.isLoading}
+                isSubmitting={accountDeletion.isSubmitting}
+                onSubmit={accountDeletion.submit}
+                onCancel={accountDeletion.cancel}
+              />
+            </div>
           </div>
         ) : null}
 
         {canManageApiKeys && section === "api" ? (
-          <ApiKeysSection
-            form={apiKeyForm}
-            apiKeys={apiKeys.apiKeys}
-            newApiKey={apiKeys.newApiKey}
-            isLoading={apiKeys.isLoading}
-            isCreating={apiKeys.isCreating}
-            canSubmit={canSubmitApiKey}
-            currentExpiry={currentApiKeyExpiry}
-            revokingApiKeyId={apiKeys.revokingApiKeyId}
-            onSubmit={createApiKey}
-            onCopy={apiKeys.copyApiKey}
-            onRevoke={apiKeys.revokeApiKey}
-          />
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={KeyRound}
+              title="Clés API"
+              description="Lecture seule, pour Excel, Power Query ou une intégration externe."
+            />
+            <ApiKeysSection
+              form={apiKeyForm}
+              apiKeys={apiKeys.apiKeys}
+              newApiKey={apiKeys.newApiKey}
+              isLoading={apiKeys.isLoading}
+              isCreating={apiKeys.isCreating}
+              canSubmit={canSubmitApiKey}
+              currentExpiry={currentApiKeyExpiry}
+              revokingApiKeyId={apiKeys.revokingApiKeyId}
+              onSubmit={createApiKey}
+              onCopy={apiKeys.copyApiKey}
+              onRevoke={apiKeys.revokeApiKey}
+            />
+          </div>
         ) : null}
       </div>
     </div>

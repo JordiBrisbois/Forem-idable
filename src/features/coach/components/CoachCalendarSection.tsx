@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils";
+import { SectionHeader } from "@/components/section-header";
 import type { CoachUserSummary } from "@/types/coach";
 
 export function CoachCalendarSection({
@@ -47,18 +48,17 @@ export function CoachCalendarSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Calendrier</h2>
-          <p className="text-sm text-muted-foreground">
-            Entretiens à venir et abonnement agenda.
-          </p>
-        </div>
-        <Button type="button" variant="outline" onClick={onCopyCalendar} className="gap-2">
-          <CalendarPlus className="size-4" />
-          Copier le lien d&apos;agenda
-        </Button>
-      </div>
+      <SectionHeader
+        icon={CalendarDays}
+        title="Calendrier"
+        description="Entretiens à venir et abonnement agenda."
+        actions={
+          <Button type="button" variant="outline" onClick={onCopyCalendar} className="gap-2">
+            <CalendarPlus className="size-4" />
+            Copier le lien d&apos;agenda
+          </Button>
+        }
+      />
 
       <Card className="overflow-hidden border-border/60 shadow-sm">
         <CardHeader className="border-b">

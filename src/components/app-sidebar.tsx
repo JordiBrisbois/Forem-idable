@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MessagesSquare, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AppLogo } from "@/components/branding/AppLogo";
 import {
   FOOTER_NAV_ITEMS,
@@ -58,11 +58,13 @@ function AppSidebarBrand() {
 function AppSidebarNavigation({
   pathname,
   hash,
+  search,
   items,
   unreadMessagesCount,
 }: {
   pathname: string;
   hash: string;
+  search: string;
   items: AppSidebarNavItem[];
   unreadMessagesCount: number;
 }) {
@@ -93,7 +95,7 @@ function AppSidebarNavigation({
                 <SidebarMenuSubItem key={subItem.title}>
                   <SidebarMenuSubButton
                     asChild
-                    isActive={isSidebarSubItemActive(pathname, hash, subItem.url)}
+                    isActive={isSidebarSubItemActive(pathname, hash, subItem.url, search)}
                   >
                     <Link href={subItem.url}>{subItem.title}</Link>
                   </SidebarMenuSubButton>
@@ -149,6 +151,8 @@ function ThemeToggleButton() {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
   const { user, isLoading } = useAuth();
   const [currentHash, setCurrentHash] = useState("");
   const [messagingConversations, setMessagingConversations] = useState<ConversationPreview[] | null>(null);
@@ -305,6 +309,7 @@ export function AppSidebar() {
             <AppSidebarNavigation
               pathname={pathname}
               hash={currentHash}
+              search={search}
               items={navItems}
               unreadMessagesCount={messagingNav.unreadCount}
             />

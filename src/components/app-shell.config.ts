@@ -39,9 +39,12 @@ const COACH_NAV_ITEM: AppSidebarNavItem = {
   icon: Users,
   accent: true,
   children: [
-    { title: "À traiter", url: "/coach#a-traiter" },
-    { title: "Activité récente", url: "/coach#activite-recente" },
-    { title: "Classes", url: "/coach#classes" },
+    { title: "Vue d'ensemble", url: "/coach" },
+    { title: "Participants", url: "/coach?section=participants" },
+    { title: "Cohortes", url: "/coach?section=cohorts" },
+    { title: "Messages", url: "/coach?section=messages" },
+    { title: "Calendrier", url: "/coach?section=calendar" },
+    { title: "Exports", url: "/coach?section=exports" },
   ],
 };
 
@@ -102,19 +105,44 @@ export function isSidebarItemActive(pathname: string, itemUrl: string) {
 }
 
 export function isSidebarSubItemVisible(pathname: string, item: AppSidebarNavItem) {
-  return pathname === item.url && Boolean(item.children?.length);
+  return pathname === parseNavUrl(item.url).path && Boolean(item.children?.length);
 }
 
-export function isSidebarSubItemActive(pathname: string, hash: string, itemUrl: string) {
-  const [itemPath, itemAnchor] = itemUrl.split("#");
+function parseNavUrl(url: string) {
+  const [pathAndQuery, itemAnchor = ""] = url.split("#");
+  const [itemPath, query = ""] = pathAndQuery.split("?");
 
-  if (pathname !== itemPath) {
+  return { path: itemPath, params: new URLSearchParams(query), anchor: itemAnchor };
+}
+
+export function isSidebarSubItemActive(
+  pathname: string,
+  hash: string,
+  itemUrl: string,
+  search = ""
+) {
+  const item = parseNavUrl(itemUrl);
+
+  if (pathname !== item.path) {
     return false;
   }
 
-  if (!itemAnchor) {
-    return true;
+  const current = new URLSearchParams(search);
+
+  // The item is active only when its declared query matches the URL exactly:
+  // a sibling section is selected as soon as one of its keys differs.
+  for (const [key, value] of item.params) {
+    if (current.get(key) !== value) {
+      return false;
+    }
   }
 
-  return hash === `#${itemAnchor}`;
+  for (const key of current.keys()) {
+    if (!item.params.has(key)) {
+      return false;
+    }
+  }
+
+  const currentAnchor = hash.replace(/^#/, "");
+  return item.anchor ? currentAnchor === item.anchor : currentAnchor === "";
 }

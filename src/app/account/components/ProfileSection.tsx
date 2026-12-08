@@ -1,10 +1,8 @@
-import { UserRound } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { ProfileFormValues } from "../account.schemas";
 import { AccountField } from "./AccountField";
-import { AccountSectionHeader } from "./AccountSectionHeader";
 
 type ProfileSectionProps = {
   form: UseFormReturn<ProfileFormValues>;
@@ -21,11 +19,7 @@ export function ProfileSection({
 }: ProfileSectionProps) {
   return (
     <section className="flex flex-col gap-4">
-      <AccountSectionHeader
-        icon={UserRound}
-        title="Profil"
-        description="Nom et prénom affichés dans l'application."
-      />
+      <h3 className="text-sm font-medium text-muted-foreground">Identité</h3>
       <form
         className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(async (values) => {

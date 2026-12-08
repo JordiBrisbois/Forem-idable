@@ -63,19 +63,10 @@ export function CoachCohortsTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-semibold">Cohortes</h2>
-          <p className="text-sm text-muted-foreground">
-            {active.length} active{active.length > 1 ? "s" : ""} · {archived.length} archivée
-            {archived.length > 1 ? "s" : ""}
-          </p>
-        </div>
-        <Button type="button" onClick={onCreate} className="gap-2">
-          <Plus className="size-4" />
-          Créer une cohorte
-        </Button>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {active.length} active{active.length > 1 ? "s" : ""} · {archived.length} archivée
+        {archived.length > 1 ? "s" : ""}
+      </p>
 
       {groups.length === 0 ? (
         <Empty className="rounded-xl border border-dashed p-8">

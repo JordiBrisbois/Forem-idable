@@ -1,7 +1,5 @@
 import { memo } from "react";
-import { Search } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { AccountSectionHeader } from "./AccountSectionHeader";
 
 type SearchPreferencesSectionProps = {
   value: "AND" | "OR";
@@ -14,11 +12,9 @@ function SearchPreferencesSectionComponent({
 }: SearchPreferencesSectionProps) {
   return (
     <section className="flex flex-col gap-4">
-      <AccountSectionHeader
-        icon={Search}
-        title="Recherche"
-        description="Mode par défaut pour vos nouvelles recherches."
-      />
+      <h3 className="text-sm font-medium text-muted-foreground">
+        Mode de recherche par défaut
+      </h3>
       <ToggleGroup
         type="single"
         variant="outline"

@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback } from "react";
 import Link from "next/link";
-import { Download, FolderPlus, MessageSquare, Users } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Download,
+  FolderKanban,
+  FolderPlus,
+  LayoutDashboard,
+  MessageSquare,
+  Users,
+} from "lucide-react";
 import { canCoach, isAdmin } from "@/lib/authz";
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
 import { isMfaSatisfied } from "@/lib/auth/permissions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SectionHeader } from "@/components/section-header";
 import { CoachDialogs } from "@/features/coach/components/CoachDialogs";
 import { CoachImportApplicationsDialog } from "@/features/coach/components/CoachImportApplicationsDialog";
 import { CoachUserStageDialog } from "@/features/coach/components/CoachUserStageDialog";
@@ -43,32 +52,36 @@ function CoachPageSkeleton() {
   );
 }
 
-export default function CoachPage() {
+function CoachPageContent() {
   const page = useCoachPageState();
   const { vocabulary, stages } = useCoachingVocabulary();
-  const [section, setSection] = useState<CoachSectionId>("overview");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedSection = searchParams.get("section");
+  // Derived from the URL rather than copied into state, so a sidebar link (which
+  // changes the query without remounting the page) switches tabs immediately.
+  const section: CoachSectionId = isCoachSection(requestedSection)
+    ? requestedSection
+    : "overview";
 
   useToastFeedback(page.feedback, { title: "Espace coaching" });
   useToastFeedback(page.apiKeysFeedback, { title: "Clés API coach" });
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const requested = new URLSearchParams(window.location.search).get("section");
-    if (isCoachSection(requested)) {
-      // Deep-link, runs once on mount.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSection(requested);
-    }
-  }, []);
-
-  const changeSection = (next: CoachSectionId) => {
-    setSection(next);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("section", next);
-      window.history.replaceState({}, "", url);
-    }
-  };
+  const changeSection = useCallback(
+    (next: CoachSectionId) => {
+      const params = new URLSearchParams(window.location.search);
+      if (next === "overview") {
+        params.delete("section");
+      } else {
+        params.set("section", next);
+      }
+      const query = params.toString();
+      router.replace(query ? `${window.location.pathname}?${query}` : window.location.pathname, {
+        scroll: false,
+      });
+    },
+    [router]
+  );
 
   const downloadCohort = (groupId: number) => {
     const link = document.createElement("a");
@@ -152,67 +165,86 @@ export default function CoachPage() {
 
       <div id={section} className="flex flex-col gap-4">
         {section === "overview" ? (
-          <CoachOverviewSection
-            users={users}
-            groups={groups}
-            prioritySections={page.prioritySections}
-            onOpenUser={(userId, jobId) => page.openUserFromActivity(userId, jobId ?? null)}
-            onNavigate={changeSection}
-          />
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={LayoutDashboard}
+              title="Vue d'ensemble"
+              description="Priorités du jour, cohortes et participants en un coup d'œil."
+            />
+            <CoachOverviewSection
+              users={users}
+              groups={groups}
+              prioritySections={page.prioritySections}
+              onOpenUser={(userId, jobId) => page.openUserFromActivity(userId, jobId ?? null)}
+              onNavigate={changeSection}
+            />
+          </div>
         ) : null}
 
         {section === "participants" ? (
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader className="border-b">
-              <CardTitle className="text-base">{vocabulary.participantPlural}</CardTitle>
-              <CardDescription>
-                Tous les participants de votre périmètre. Ouvrez une fiche pour le suivi.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4">
-              <CoachParticipantsTable
-                users={users}
-                onOpenUser={(userId) => page.setSelectedUserId(userId)}
-                stageLabels={Object.fromEntries(stages.map((stage) => [stage.key, stage.label]))}
-              />
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={Users}
+              title={vocabulary.participantPlural}
+              description="Tous les participants de votre périmètre. Ouvrez une fiche pour le suivi."
+            />
+            <Card className="border-border/60 shadow-sm">
+              <CardContent className="p-4">
+                <CoachParticipantsTable
+                  users={users}
+                  onOpenUser={(userId) => page.setSelectedUserId(userId)}
+                  stageLabels={Object.fromEntries(stages.map((stage) => [stage.key, stage.label]))}
+                />
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
 
         {section === "cohorts" ? (
-          <Card className="border-border/60 shadow-sm">
-            <CardContent className="p-4">
-              <CoachCohortsTable
-                groups={groups}
-                onCreate={() => page.setIsCreateGroupOpen(true)}
-                onExport={downloadCohort}
-                onAddMember={page.setMemberPickerGroupId}
-                onAddCoach={page.setCoachPickerGroupId}
-                onCopyCalendar={(groupId, name) => void page.copyGroupCalendarUrl(groupId, name)}
-                onArchive={(groupId, archived) => void page.archiveGroup(groupId, archived)}
-                onDelete={(groupId, name) => page.setRemoveGroup({ groupId, groupName: name })}
-              />
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={FolderKanban}
+              title={vocabulary.cohortPlural}
+              description="Regroupez les participants et les coachs par cohorte."
+              actions={
+                <Button type="button" onClick={() => page.setIsCreateGroupOpen(true)} className="gap-2">
+                  <FolderPlus className="size-4" />
+                  Créer une cohorte
+                </Button>
+              }
+            />
+            <Card className="border-border/60 shadow-sm">
+              <CardContent className="p-4">
+                <CoachCohortsTable
+                  groups={groups}
+                  onCreate={() => page.setIsCreateGroupOpen(true)}
+                  onExport={downloadCohort}
+                  onAddMember={page.setMemberPickerGroupId}
+                  onAddCoach={page.setCoachPickerGroupId}
+                  onCopyCalendar={(groupId, name) => void page.copyGroupCalendarUrl(groupId, name)}
+                  onArchive={(groupId, archived) => void page.archiveGroup(groupId, archived)}
+                  onDelete={(groupId, name) => page.setRemoveGroup({ groupId, groupName: name })}
+                />
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
 
         {section === "messages" ? (
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquare className="size-4 text-primary" />
-                Messages
-              </CardTitle>
-              <CardDescription>
-                Les messages restent centralisés dans la messagerie, avec le contexte des cohortes.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild>
-                <Link href="/messages">Ouvrir la messagerie</Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="flex flex-col gap-4">
+            <SectionHeader
+              icon={MessageSquare}
+              title="Messages"
+              description="Les messages restent centralisés dans la messagerie, avec le contexte des cohortes."
+            />
+            <Card className="border-border/60 shadow-sm">
+              <CardContent className="p-4">
+                <Button asChild>
+                  <Link href="/messages">Ouvrir la messagerie</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         ) : null}
 
         {section === "calendar" ? (
@@ -289,5 +321,13 @@ export default function CoachPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function CoachPage() {
+  return (
+    <Suspense fallback={<CoachPageSkeleton />}>
+      <CoachPageContent />
+    </Suspense>
   );
 }

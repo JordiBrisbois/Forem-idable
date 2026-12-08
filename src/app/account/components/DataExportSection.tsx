@@ -1,4 +1,4 @@
-import { Download, FileArchive } from "lucide-react";
+import { Download } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,17 +28,14 @@ export function DataExportSection({
 
   return (
     <Card className="overflow-hidden shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-xl">
-          <FileArchive data-icon="inline-start" className="text-primary" />
-          Mes données
-        </CardTitle>
+      <CardHeader className="pb-0">
+        <CardTitle className="text-base">Mes données</CardTitle>
         <CardDescription>
-          Générez un export JSON de vos données principales: profil, candidatures, notes visibles,
-          messages, historique et métadonnées associées.
+          Export JSON de vos données principales : profil, candidatures, notes visibles,
+          messages et historique.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             L&apos;export reste disponible pendant 7 jours puis est purgé automatiquement.

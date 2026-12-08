@@ -45,8 +45,34 @@ describe("app shell config", () => {
     expect(isSidebarItemActive("/applications", "/account")).toBe(false);
     expect(isSidebarSubItemVisible("/coach", coachItem)).toBe(true);
     expect(isSidebarSubItemVisible("/applications", coachItem)).toBe(false);
-    expect(isSidebarSubItemActive("/coach", "#classes", "/coach#classes")).toBe(true);
-    expect(isSidebarSubItemActive("/coach", "#classes", "/coach#activite-recente")).toBe(false);
+  });
+
+  it("links coach subnav to the section query, not stale anchors", () => {
+    const coachItem = getSidebarNavItems("coach")[0];
+
+    expect(coachItem.children?.map((child) => child.url)).toEqual([
+      "/coach",
+      "/coach?section=participants",
+      "/coach?section=cohorts",
+      "/coach?section=messages",
+      "/coach?section=calendar",
+      "/coach?section=exports",
+    ]);
+  });
+
+  it("highlights the subnav item matching the current section query", () => {
+    expect(isSidebarSubItemActive("/coach", "", "/coach", "")).toBe(true);
+    expect(isSidebarSubItemActive("/coach", "", "/coach", "section=cohorts")).toBe(false);
+    expect(isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "section=cohorts")).toBe(
+      true
+    );
+    expect(
+      isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "section=participants")
+    ).toBe(false);
+    expect(isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "")).toBe(false);
+    expect(isSidebarSubItemActive("/admin", "", "/coach?section=cohorts", "section=cohorts")).toBe(
+      false
+    );
   });
 
   it("exposes the privacy footer entry", () => {

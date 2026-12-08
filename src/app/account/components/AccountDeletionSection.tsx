@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ShieldAlert, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,17 +46,14 @@ export function AccountDeletionSection({
 
   return (
     <Card className="overflow-hidden border-destructive/30 shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-xl">
-          <ShieldAlert data-icon="inline-start" className="text-destructive" />
-          Suppression du compte
-        </CardTitle>
+      <CardHeader className="pb-0">
+        <CardTitle className="text-base">Suppression du compte</CardTitle>
         <CardDescription>
           Demande une suppression manuelle contrôlée. En cas de conservation légale ou de litige,
           certaines données peuvent être temporairement gelées.
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 pt-4">
         {pendingRequest ? (
           <>
             <Alert>

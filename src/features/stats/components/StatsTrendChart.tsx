@@ -137,23 +137,27 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
         </p>
       ) : null}
 
-      <table className="sr-only">
-        <caption>Offres publiées par jour</caption>
-        <thead>
-          <tr>
-            <th scope="col">Jour</th>
-            <th scope="col">Publiées</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((point) => (
-            <tr key={point.day}>
-              <td>{point.day}</td>
-              <td>{point.published}</td>
+      {/* `sr-only` must sit on a non-table element: applied to a <table>, the
+          clip only covers the table grid and the <caption> stays visible. */}
+      <div className="sr-only">
+        <table>
+          <caption>Offres publiées par jour</caption>
+          <thead>
+            <tr>
+              <th scope="col">Jour</th>
+              <th scope="col">Publiées</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((point) => (
+              <tr key={point.day}>
+                <td>{point.day}</td>
+                <td>{point.published}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,8 @@
-import { ShieldCheck } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { PasswordFormValues } from "../account.schemas";
 import { AccountField } from "./AccountField";
-import { AccountSectionHeader } from "./AccountSectionHeader";
 
 type PasswordSectionProps = {
   form: UseFormReturn<PasswordFormValues>;
@@ -21,11 +19,7 @@ export function PasswordSection({
 }: PasswordSectionProps) {
   return (
     <section className="flex flex-col gap-4">
-      <AccountSectionHeader
-        icon={ShieldCheck}
-        title="Sécurité"
-        description="Changez le mot de passe de votre compte."
-      />
+      <h3 className="text-sm font-medium text-muted-foreground">Mot de passe</h3>
       <form
         className="flex flex-col gap-4"
         onSubmit={form.handleSubmit(async (values) => {

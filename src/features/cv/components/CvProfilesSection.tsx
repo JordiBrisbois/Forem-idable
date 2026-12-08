@@ -32,6 +32,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SectionHeader } from "@/components/section-header";
 import { CvUploadDialog } from "./CvUploadDialog";
 import type { CvProfileMeta } from "../types";
 
@@ -71,23 +72,22 @@ export function CvProfilesSection({ profiles, maxProfiles = 5, ...actions }: CvP
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">Mes CV</h2>
-          <p className="text-sm text-muted-foreground">
-            {profiles.length}/{maxProfiles} CV. Le CV par défaut est proposé sur chaque offre.
-          </p>
-        </div>
-        <Button
-          type="button"
-          className="gap-2"
-          disabled={profiles.length >= maxProfiles || actions.isUploading}
-          onClick={() => setUploadOpen(true)}
-        >
-          <Plus className="size-4" />
-          Déposer un CV
-        </Button>
-      </div>
+      <SectionHeader
+        icon={FileText}
+        title="Mes CV"
+        description={`${profiles.length}/${maxProfiles} CV. Le CV par défaut est proposé sur chaque offre.`}
+        actions={
+          <Button
+            type="button"
+            className="gap-2"
+            disabled={profiles.length >= maxProfiles || actions.isUploading}
+            onClick={() => setUploadOpen(true)}
+          >
+            <Plus className="size-4" />
+            Déposer un CV
+          </Button>
+        }
+      />
 
       {profiles.length === 0 ? (
         <Card>
