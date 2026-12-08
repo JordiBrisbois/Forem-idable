@@ -36,6 +36,7 @@ interface CoachParticipantsTableProps {
   users: CoachUserSummary[];
   onOpenUser: (userId: number) => void;
   compact?: boolean;
+  stageLabels?: Record<string, string>;
 }
 
 const PAGE_SIZE = 10;
@@ -44,6 +45,7 @@ export function CoachParticipantsTable({
   users,
   onOpenUser,
   compact = false,
+  stageLabels,
 }: CoachParticipantsTableProps) {
   const [search, setSearch] = useState("");
   const [cohort, setCohort] = useState("all");
@@ -125,7 +127,7 @@ export function CoachParticipantsTable({
               <SelectItem value="all">Toutes les étapes</SelectItem>
               {stageOptions.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {BENEFICIARY_STAGE_LABELS[value as BeneficiaryStage] ?? value}
+                  {stageLabels?.[value] ?? BENEFICIARY_STAGE_LABELS[value as BeneficiaryStage] ?? value}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -178,7 +180,10 @@ export function CoachParticipantsTable({
                     )}
                   </TableCell>
                   <TableCell>
-                    <CoachStageBadge stage={user.beneficiaryStage} />
+                    <CoachStageBadge
+                      stage={user.beneficiaryStage}
+                      label={stageLabels?.[user.beneficiaryStage]}
+                    />
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
                     {user.applicationCount}

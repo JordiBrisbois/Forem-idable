@@ -20,13 +20,15 @@ const STAGE_VARIANTS: Record<
 export function CoachStageBadge({
   stage,
   className,
+  label,
 }: {
   stage: BeneficiaryStage;
   className?: string;
+  label?: string;
 }) {
   return (
     <Badge variant={STAGE_VARIANTS[stage]} className={className}>
-      {BENEFICIARY_STAGE_LABELS[stage]}
+      {label ?? BENEFICIARY_STAGE_LABELS[stage]}
     </Badge>
   );
 }

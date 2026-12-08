@@ -64,6 +64,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   coaching_settings_updated: "Paramètres coaching modifiés",
   program_created: "Programme créé",
   program_updated: "Programme modifié",
+  journey_stages_updated: "Étapes du parcours modifiées",
 };
 
 function formatAuditAction(action: string) {

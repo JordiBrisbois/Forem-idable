@@ -139,3 +139,43 @@ export async function updateProgram(input: {
     createdAt: new Date(row.created_at).toISOString(),
   };
 }
+export interface JourneyStageRecord {
+  key: string;
+  label: string;
+  position: number;
+  category: string;
+  isActive: boolean;
+}
+
+export async function listJourneyStages(): Promise<JourneyStageRecord[]> {
+  await ensureDatabase();
+  const result = await db.query<{
+    key: string;
+    label: string;
+    position: number;
+    category: string;
+    is_active: boolean;
+  }>(`SELECT key, label, position, category, is_active FROM journey_stages ORDER BY position, key`);
+  return result.rows.map((row) => ({
+    key: row.key,
+    label: row.label,
+    position: Number(row.position),
+    category: row.category,
+    isActive: row.is_active,
+  }));
+}
+
+export async function updateJourneyStages(
+  stages: Array<{ key: string; label: string; position: number; category: string }>
+): Promise<JourneyStageRecord[]> {
+  await ensureDatabase();
+  for (const stage of stages) {
+    await db.query(
+      `UPDATE journey_stages
+       SET label = $2, position = $3, category = $4, updated_at = NOW()
+       WHERE key = $1`,
+      [stage.key, stage.label, stage.position, stage.category]
+    );
+  }
+  return listJourneyStages();
+}

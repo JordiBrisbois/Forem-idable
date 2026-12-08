@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { BeneficiaryStage } from "@/types/beneficiaryStage";
 import { users } from "./identity";
 
@@ -32,6 +32,15 @@ export const programs = pgTable(
     statusIdx: index("programs_status_idx").on(table.status),
   })
 );
+/** Editable labels/order for the fixed lifecycle stages. */
+export const journeyStages = pgTable("journey_stages", {
+  key: text("key").primaryKey(),
+  label: text("label").notNull(),
+  position: integer("position").notNull().default(0),
+  category: text("category").notNull().default("active"),
+  isActive: boolean("is_active").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 export const coachGroups = pgTable(
   "coach_groups",
   {

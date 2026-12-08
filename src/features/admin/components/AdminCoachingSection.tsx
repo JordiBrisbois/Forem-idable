@@ -23,6 +23,13 @@ interface Settings {
   vocabulary: Record<string, string>;
 }
 
+interface Stage {
+  key: string;
+  label: string;
+  position: number;
+  category: string;
+}
+
 interface Program {
   id: number;
   name: string;
@@ -50,6 +57,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export function AdminCoachingSection() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [programs, setPrograms] = useState<Program[]>([]);
+  const [stages, setStages] = useState<Stage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [newProgram, setNewProgram] = useState({ name: "", description: "" });
@@ -189,6 +197,75 @@ export function AdminCoachingSection() {
           <Button type="button" className="w-fit" onClick={() => void save()} disabled={saving}>
             <Save className="size-4" />
             {saving ? "Enregistrement…" : "Enregistrer"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="border-border/60 shadow-sm">
+        <CardHeader>
+          <CardTitle>Étapes du parcours</CardTitle>
+          <CardDescription>
+            Adaptez les libellés et l&apos;ordre des étapes affichées aux coachs.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          {stages.map((stage) => (
+            <div key={stage.key} className="grid gap-2 sm:grid-cols-[1fr_80px_auto] sm:items-end">
+              <div>
+                <Label htmlFor={`stage-${stage.key}`}>{stage.key}</Label>
+                <Input
+                  id={`stage-${stage.key}`}
+                  value={stage.label}
+                  onChange={(event) =>
+                    setStages((current) =>
+                      current.map((entry) =>
+                        entry.key === stage.key ? { ...entry, label: event.target.value } : entry
+                      )
+                    )
+                  }
+                />
+              </div>
+              <div>
+                <Label htmlFor={`stage-order-${stage.key}`}>Ordre</Label>
+                <Input
+                  id={`stage-order-${stage.key}`}
+                  type="number"
+                  min={0}
+                  value={stage.position}
+                  onChange={(event) =>
+                    setStages((current) =>
+                      current.map((entry) =>
+                        entry.key === stage.key
+                          ? { ...entry, position: Number(event.target.value) }
+                          : entry
+                      )
+                    )
+                  }
+                />
+              </div>
+              <Badge variant="outline">{stage.category}</Badge>
+            </div>
+          ))}
+          <Button
+            type="button"
+            className="w-fit"
+            onClick={async () => {
+              try {
+                const data = await request<{ stages: Stage[] }>("/api/admin/coaching/stages", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ stages }),
+                });
+                setStages(data.stages);
+              } catch (stageError) {
+                setError(
+                  stageError instanceof Error ? stageError.message : "Mise à jour impossible."
+                );
+              }
+            }}
+          >
+            <Save className="size-4" />
+            Enregistrer les étapes
           </Button>
         </CardContent>
       </Card>

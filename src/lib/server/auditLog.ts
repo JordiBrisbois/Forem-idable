@@ -53,7 +53,8 @@ export type AuditAction =
   | "coach_export_generated"
   | "coaching_settings_updated"
   | "program_created"
-  | "program_updated";
+  | "program_updated"
+  | "journey_stages_updated";
 
 export type AdminAuditLogSummary = {
   id: number;

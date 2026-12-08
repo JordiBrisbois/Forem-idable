@@ -45,7 +45,7 @@ function CoachPageSkeleton() {
 
 export default function CoachPage() {
   const page = useCoachPageState();
-  const { vocabulary } = useCoachingVocabulary();
+  const { vocabulary, stages } = useCoachingVocabulary();
   const [section, setSection] = useState<CoachSectionId>("overview");
 
   useToastFeedback(page.feedback, { title: "Espace coaching" });
@@ -173,6 +173,7 @@ export default function CoachPage() {
               <CoachParticipantsTable
                 users={users}
                 onOpenUser={(userId) => page.setSelectedUserId(userId)}
+                stageLabels={Object.fromEntries(stages.map((stage) => [stage.key, stage.label]))}
               />
             </CardContent>
           </Card>
