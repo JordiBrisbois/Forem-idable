@@ -5,8 +5,14 @@ import { Archive, Plus, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -60,16 +66,19 @@ export function AdminCoachingSection() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingStages, setSavingStages] = useState(false);
   const [newProgram, setNewProgram] = useState({ name: "", description: "" });
 
   const load = useCallback(async () => {
     try {
-      const [settingsData, programsData] = await Promise.all([
+      const [settingsData, programsData, stagesData] = await Promise.all([
         request<{ settings: Settings }>("/api/admin/coaching/settings"),
         request<{ programs: Program[] }>("/api/admin/coaching/programs"),
+        request<{ stages: Stage[] }>("/api/admin/coaching/stages"),
       ]);
       setSettings(settingsData.settings);
       setPrograms(programsData.programs);
+      setStages(stagesData.stages);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Chargement impossible.");
     }
@@ -95,6 +104,24 @@ export function AdminCoachingSection() {
       setError(saveError instanceof Error ? saveError.message : "Enregistrement impossible.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveStages = async () => {
+    if (stages.length === 0) return;
+    setSavingStages(true);
+    setError(null);
+    try {
+      const data = await request<{ stages: Stage[] }>("/api/admin/coaching/stages", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stages }),
+      });
+      setStages(data.stages);
+    } catch (stageError) {
+      setError(stageError instanceof Error ? stageError.message : "Mise à jour impossible.");
+    } finally {
+      setSavingStages(false);
     }
   };
 
@@ -138,48 +165,48 @@ export function AdminCoachingSection() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
       <Card className="border-border/60 shadow-sm">
         <CardHeader>
           <CardTitle>Identité et vocabulaire</CardTitle>
           <CardDescription>
-            Adaptez les termes affichés à votre ASBL sans modifier le code.
+            Adaptez les termes affichés à votre organisation sans modifier le code.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="coaching-instance-name">Nom de l’instance</Label>
+        <CardContent className="flex flex-col gap-6">
+          <FieldGroup className="grid gap-6 sm:grid-cols-3">
+            <Field>
+              <FieldLabel htmlFor="coaching-instance-name">Nom de l’instance</FieldLabel>
               <Input
                 id="coaching-instance-name"
                 value={settings.name}
                 onChange={(event) => setSettings({ ...settings, name: event.target.value })}
               />
-            </div>
-            <div>
-              <Label htmlFor="coaching-locale">Langue</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="coaching-locale">Langue</FieldLabel>
               <Input
                 id="coaching-locale"
                 value={settings.locale}
                 onChange={(event) => setSettings({ ...settings, locale: event.target.value })}
               />
-            </div>
-            <div>
-              <Label htmlFor="coaching-timezone">Fuseau horaire</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="coaching-timezone">Fuseau horaire</FieldLabel>
               <Input
                 id="coaching-timezone"
                 value={settings.timezone}
                 onChange={(event) => setSettings({ ...settings, timezone: event.target.value })}
               />
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <FieldGroup className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {VOCABULARY_FIELDS.map((field) => (
-              <div key={field.key}>
-                <Label htmlFor={`vocab-${field.key}`}>{field.label}</Label>
+              <Field key={field.key}>
+                <FieldLabel htmlFor={`vocab-${field.key}`}>{field.label}</FieldLabel>
                 <Input
                   id={`vocab-${field.key}`}
                   value={settings.vocabulary[field.key] ?? ""}
@@ -190,12 +217,12 @@ export function AdminCoachingSection() {
                     })
                   }
                 />
-              </div>
+              </Field>
             ))}
-          </div>
+          </FieldGroup>
 
           <Button type="button" className="w-fit" onClick={() => void save()} disabled={saving}>
-            <Save className="size-4" />
+            <Save data-icon="inline-start" />
             {saving ? "Enregistrement…" : "Enregistrer"}
           </Button>
         </CardContent>
@@ -205,67 +232,77 @@ export function AdminCoachingSection() {
         <CardHeader>
           <CardTitle>Étapes du parcours</CardTitle>
           <CardDescription>
-            Adaptez les libellés et l&apos;ordre des étapes affichées aux coachs.
+            Adaptez les libellés et l’ordre des étapes affichées aux coachs.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {stages.map((stage) => (
-            <div key={stage.key} className="grid gap-2 sm:grid-cols-[1fr_80px_auto] sm:items-end">
-              <div>
-                <Label htmlFor={`stage-${stage.key}`}>{stage.key}</Label>
-                <Input
-                  id={`stage-${stage.key}`}
-                  value={stage.label}
-                  onChange={(event) =>
-                    setStages((current) =>
-                      current.map((entry) =>
-                        entry.key === stage.key ? { ...entry, label: event.target.value } : entry
-                      )
-                    )
-                  }
-                />
-              </div>
-              <div>
-                <Label htmlFor={`stage-order-${stage.key}`}>Ordre</Label>
-                <Input
-                  id={`stage-order-${stage.key}`}
-                  type="number"
-                  min={0}
-                  value={stage.position}
-                  onChange={(event) =>
-                    setStages((current) =>
-                      current.map((entry) =>
-                        entry.key === stage.key
-                          ? { ...entry, position: Number(event.target.value) }
-                          : entry
-                      )
-                    )
-                  }
-                />
-              </div>
-              <Badge variant="outline">{stage.category}</Badge>
-            </div>
-          ))}
+        <CardContent className="flex flex-col gap-5">
+          {stages.length === 0 ? (
+            <Empty className="rounded-xl border border-dashed p-8">
+              <EmptyHeader>
+                <EmptyTitle>Aucune étape configurée</EmptyTitle>
+                <EmptyDescription>
+                  Les étapes du parcours n’ont pas pu être chargées. Rechargez la page ; si le
+                  problème persiste, vérifiez la table journey_stages.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <FieldGroup className="gap-4">
+              {stages.map((stage) => (
+                <div
+                  key={stage.key}
+                  className="grid items-end gap-4 rounded-xl border border-border/60 p-4 sm:grid-cols-[auto_1fr_96px]"
+                >
+                  <Badge variant="outline" className="w-fit sm:mb-2">
+                    {stage.category}
+                  </Badge>
+                  <Field>
+                    <FieldLabel htmlFor={`stage-${stage.key}`}>{stage.key}</FieldLabel>
+                    <Input
+                      id={`stage-${stage.key}`}
+                      value={stage.label}
+                      onChange={(event) =>
+                        setStages((current) =>
+                          current.map((entry) =>
+                            entry.key === stage.key
+                              ? { ...entry, label: event.target.value }
+                              : entry
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`stage-order-${stage.key}`}>Ordre</FieldLabel>
+                    <Input
+                      id={`stage-order-${stage.key}`}
+                      type="number"
+                      min={0}
+                      value={stage.position}
+                      onChange={(event) =>
+                        setStages((current) =>
+                          current.map((entry) =>
+                            entry.key === stage.key
+                              ? { ...entry, position: Number(event.target.value) }
+                              : entry
+                          )
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+              ))}
+            </FieldGroup>
+          )}
+
           <Button
             type="button"
             className="w-fit"
-            onClick={async () => {
-              try {
-                const data = await request<{ stages: Stage[] }>("/api/admin/coaching/stages", {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ stages }),
-                });
-                setStages(data.stages);
-              } catch (stageError) {
-                setError(
-                  stageError instanceof Error ? stageError.message : "Mise à jour impossible."
-                );
-              }
-            }}
+            onClick={() => void saveStages()}
+            disabled={savingStages || stages.length === 0}
           >
-            <Save className="size-4" />
-            Enregistrer les étapes
+            <Save data-icon="inline-start" />
+            {savingStages ? "Enregistrement…" : "Enregistrer les étapes"}
           </Button>
         </CardContent>
       </Card>
@@ -277,18 +314,18 @@ export function AdminCoachingSection() {
             Regroupez les cohortes par programme (insertion, numérique, alpha...).
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
-            <div>
-              <Label htmlFor="new-program-name">Nom</Label>
+        <CardContent className="flex flex-col gap-5">
+          <FieldGroup className="grid gap-4 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
+            <Field>
+              <FieldLabel htmlFor="new-program-name">Nom</FieldLabel>
               <Input
                 id="new-program-name"
                 value={newProgram.name}
                 onChange={(event) => setNewProgram({ ...newProgram, name: event.target.value })}
               />
-            </div>
-            <div>
-              <Label htmlFor="new-program-description">Description</Label>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="new-program-description">Description</FieldLabel>
               <Input
                 id="new-program-description"
                 value={newProgram.description}
@@ -296,50 +333,65 @@ export function AdminCoachingSection() {
                   setNewProgram({ ...newProgram, description: event.target.value })
                 }
               />
-            </div>
-            <Button type="button" onClick={() => void createProgram()} disabled={!newProgram.name.trim()}>
-              <Plus className="size-4" />
+            </Field>
+            <Button
+              type="button"
+              onClick={() => void createProgram()}
+              disabled={!newProgram.name.trim()}
+            >
+              <Plus data-icon="inline-start" />
               Créer
             </Button>
-          </div>
+          </FieldGroup>
 
-          <div className="overflow-x-auto rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Programme</TableHead>
-                  <TableHead>Statut</TableHead>
-                  <TableHead className="w-12 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {programs.map((program) => (
-                  <TableRow key={program.id}>
-                    <TableCell>
-                      <p className="font-medium">{program.name}</p>
-                      <p className="text-xs text-muted-foreground">{program.description}</p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={program.status === "active" ? "success" : "outline"}>
-                        {program.status === "active" ? "Actif" : "Archivé"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void toggleProgram(program)}
-                      >
-                        <Archive className="size-4" />
-                        {program.status === "active" ? "Archiver" : "Réactiver"}
-                      </Button>
-                    </TableCell>
+          {programs.length === 0 ? (
+            <Empty className="rounded-xl border border-dashed p-8">
+              <EmptyHeader>
+                <EmptyTitle>Aucun programme</EmptyTitle>
+                <EmptyDescription>
+                  Créez un programme pour y rattacher vos cohortes.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Programme</TableHead>
+                    <TableHead>Statut</TableHead>
+                    <TableHead className="w-12 text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                </TableHeader>
+                <TableBody>
+                  {programs.map((program) => (
+                    <TableRow key={program.id}>
+                      <TableCell>
+                        <p className="font-medium">{program.name}</p>
+                        <p className="text-xs text-muted-foreground">{program.description}</p>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={program.status === "active" ? "success" : "outline"}>
+                          {program.status === "active" ? "Actif" : "Archivé"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => void toggleProgram(program)}
+                        >
+                          <Archive data-icon="inline-start" />
+                          {program.status === "active" ? "Archiver" : "Réactiver"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

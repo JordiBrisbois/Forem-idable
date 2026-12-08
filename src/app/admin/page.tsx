@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { useToastFeedback } from "@/hooks/useToastFeedback";
 import { CoachAdminSection } from "@/features/coach/components/CoachAdminSection";
@@ -28,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
 import { isMfaSatisfied } from "@/lib/auth/permissions";
 
-function isAdminSection(value: string): value is AdminSectionId {
+function isAdminSection(value: string | null): value is AdminSectionId {
   return ADMIN_SECTIONS.some((section) => section.id === value);
 }
 
@@ -42,11 +43,19 @@ function AdminPageSkeleton() {
   );
 }
 
-export default function AdminPage() {
+function AdminPageContent() {
   const page = useAdminPageState();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedSection = searchParams.get("section");
+  // Derived from the URL rather than copied into state, so a sidebar link (which
+  // changes the query without remounting) switches sections immediately, and a
+  // deep link / reload keeps the current section.
+  const section: AdminSectionId = isAdminSection(requestedSection)
+    ? requestedSection
+    : "overview";
   const [isLegalHoldDialogOpen, setIsLegalHoldDialogOpen] = useState(false);
   const [isCreateCoachOpen, setIsCreateCoachOpen] = useState(false);
-  const [section, setSection] = useState<AdminSectionId>("overview");
   const [legalHoldDraft, setLegalHoldDraft] = useState<{
     targetType: "user" | "conversation" | "application";
     targetId: number | null;
@@ -77,21 +86,28 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const applyHash = () => {
-      const hash = window.location.hash.replace("#", "");
-      if (isAdminSection(hash)) setSection(hash);
-    };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
+    const legacyHash = window.location.hash.replace("#", "");
+    if (!isAdminSection(legacyHash)) return;
+    // Back-compat: old deep links used /admin#audit. Rewrite them to the query
+    // form so the section is derived from one source of truth (the URL query).
+    window.history.replaceState({}, "", `?section=${legacyHash}`);
   }, []);
 
-  const changeSection = useCallback((next: AdminSectionId) => {
-    setSection(next);
-    if (typeof window !== "undefined") {
-      window.history.replaceState({}, "", `#${next}`);
-    }
-  }, []);
+  const changeSection = useCallback(
+    (next: AdminSectionId) => {
+      const params = new URLSearchParams(window.location.search);
+      if (next === "overview") {
+        params.delete("section");
+      } else {
+        params.set("section", next);
+      }
+      const query = params.toString();
+      router.replace(query ? `${window.location.pathname}?${query}` : window.location.pathname, {
+        scroll: false,
+      });
+    },
+    [router]
+  );
 
   const loadAuditLogs = page.loadAuditLogs;
 
@@ -168,7 +184,7 @@ export default function AdminPage() {
 
       <AdminSectionNav section={section} onChange={changeSection} />
 
-      <div id={section} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
 
       {section === "overview" ? (
         <AdminOverviewSection
@@ -178,7 +194,9 @@ export default function AdminPage() {
         />
       ) : null}
 
-      {section === "coaching" ? <AdminCoachingSection /> : null}\n\n      {section === "utilisateurs" ? (
+      {section === "coaching" ? <AdminCoachingSection /> : null}
+
+      {section === "utilisateurs" ? (
         <AdminUsersSection
           users={users}
           isLoading={page.isLoading}
@@ -303,5 +321,13 @@ export default function AdminPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminPageContent />
+    </Suspense>
   );
 }
