@@ -53,6 +53,11 @@ demande, ce taux n'est pas un objectif de remplissage.
 - **Un composant, un comportement** : les écrans de connexion de la sidebar et du
   compte partagent le même composant ; les tableaux de bord réutilisent les
   primitives shadcn (Card, Badge, Button, Tabs) plutôt que des styles ad hoc.
+- **Une ligne, un détail** : dans les tableaux de gestion (admin et coach),
+  cliquer une ligne ouvre un `SheetPanel` de détail ; le menu `...` ne garde que
+  les actions immédiates. Un seul geste au lieu d'un empilement de menus.
+- **Formulaires en `Field`/`FieldGroup`** : jamais `div` + `Label` empilés, qui
+  tassent les champs ; `FieldGroup` fournit le rythme vertical.
 - **Erreurs près du champ**, messages génériques, pas de toast pour une erreur de
   formulaire.
 - **Pas de console error** : vérifié sur tous les parcours capturés.
@@ -60,7 +65,6 @@ demande, ce taux n'est pas un objectif de remplissage.
 ## Reste à faire (backlog)
 
 - Raccourci compte/avatar dans la barre mobile (aujourd'hui dans le tiroir).
-- Compacter les cartes KPI de l'administration (hauteur excessive).
 - Ajouter des libellés visibles aux actions icône du pied de panneau d'offre.
 - Navigation par sections dans la page compte (elle est longue).
 - Vérifier le contraste des textes secondaires sur le fond crème.
