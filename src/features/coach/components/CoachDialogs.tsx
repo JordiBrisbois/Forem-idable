@@ -67,10 +67,10 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         onOpenChange={(open) => !open && page.setManagerPickerGroupId(null)}
         title={
           page.managerPickerGroup
-            ? `Définir le manager de ${page.managerPickerGroup.name}`
-            : "Définir le manager"
+            ? `Définir le responsable de ${page.managerPickerGroup.name}`
+            : "Définir le responsable"
         }
-        description="Le manager doit être un coach déjà attribué à cette cohorte."
+        description="Le responsable doit être un coach déjà attribué à cette cohorte. C'est un libellé : tout coach de la cohorte peut la gérer."
         users={page.assignableManagers}
         onSelect={(entry) =>
           void page.setGroupManager(page.managerPickerGroup?.id ?? 0, entry.id)

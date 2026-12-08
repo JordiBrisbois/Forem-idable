@@ -171,7 +171,7 @@ export function CoachCohortsTable({
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Nom, programme ou manager..."
+            placeholder="Nom, programme ou responsable..."
             className="pl-9"
             aria-label="Rechercher une cohorte"
           />
@@ -224,7 +224,7 @@ export function CoachCohortsTable({
               <TableHead className="hidden md:table-cell">Programme</TableHead>
               <TableHead className="hidden md:table-cell">Participants</TableHead>
               <TableHead className="hidden md:table-cell">Coachs</TableHead>
-              <TableHead className="hidden lg:table-cell">Manager</TableHead>
+              <TableHead className="hidden lg:table-cell">Responsable</TableHead>
               <TableHead>Statut</TableHead>
               <TableHead className="w-12 text-right">Actions</TableHead>
             </TableRow>
@@ -335,7 +335,7 @@ export function CoachCohortsTable({
                               </DropdownMenuItem>
                               <DropdownMenuItem onSelect={() => onSetManager(group.id)}>
                                 <UserCog className="size-4" />
-                                Définir le manager
+                                Définir le responsable
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem

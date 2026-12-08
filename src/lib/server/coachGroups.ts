@@ -43,24 +43,16 @@ export async function canManageCoachGroup(actor: CoachCapableUser, groupId: numb
   return Boolean(result.rows[0]?.exists);
 }
 
+/**
+ * Whether the actor may change who coaches a group, archive it or delete it.
+ *
+ * A cohort has one optional "responsable" (`manager_coach_user_id`) but it is a
+ * label only: any coach assigned to the cohort manages it, the same way any
+ * assigned coach can add members. Keeping a manager-only right blocked a team of
+ * coaches behind a role that nothing in the UI explained (ADR-0015).
+ */
 export async function canManageCoachAssignments(actor: CoachCapableUser, groupId: number) {
-  if (isAdmin(actor.role)) {
-    return true;
-  }
-
-  await ensureDatabase();
-  const result = await db.query<{ manager_coach_user_id: number | null }>(
-    `SELECT manager_coach_user_id
-     FROM coach_groups
-     WHERE id = $1
-     LIMIT 1`,
-    [groupId]
-  );
-
-  // pg hands back bigint columns as strings (int8 does not fit a JS number
-  // safely), so this must be normalised before comparing with actor.id —
-  // otherwise every non-admin manager silently fails this check.
-  return toNumericId(result.rows[0]?.manager_coach_user_id ?? null) === actor.id;
+  return canManageCoachGroup(actor, groupId);
 }
 
 export async function canRemoveCoachAssignmentFromGroup(

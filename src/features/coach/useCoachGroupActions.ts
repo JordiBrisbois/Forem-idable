@@ -214,13 +214,13 @@ export function useCoachGroupActions(input: {
             ),
           };
         });
-        input.setFeedback("Définition du manager impossible.");
+        input.setFeedback("Définition du responsable impossible.");
         return;
       }
 
       input.setManagerPickerGroupId(null);
       input.setUndoAction(null);
-      input.setFeedback("Manager de la cohorte mis à jour.");
+      input.setFeedback("Responsable de la cohorte mis à jour.");
     },
     [input]
   );

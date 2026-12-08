@@ -49,7 +49,7 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   group_member_removed: "Membre retiré de la cohorte",
   group_coach_assigned: "Coach assigné",
   group_coach_removed: "Coach retiré",
-  group_manager_changed: "Manager de cohorte modifié",
+  group_manager_changed: "Responsable de cohorte modifié",
   group_archived: "Cohorte archivée",
   group_unarchived: "Cohorte réactivée",
   api_key_revoked: "Clé API révoquée",

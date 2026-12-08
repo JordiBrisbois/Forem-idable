@@ -47,16 +47,19 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     expect(await canManageCoachGroup(admin, groupId)).toBe(true);
   });
 
-  it("reserves coach assignment changes for the group manager", async () => {
+  it("lets any assigned coach change assignments, not just the responsable", async () => {
     const manager = await createUser({ role: "coach" });
     const assignedCoach = await createUser({ role: "coach" });
     const groupId = await insertCoachGroup({ createdBy: manager, managerCoachUserId: manager.id });
     await addGroupCoach(groupId, assignedCoach.id);
 
-    // Being a coach of the group is not enough to hand out assignments.
+    // The "responsable" is a label (ADR-0015): any coach of the cohort manages it.
     expect(await canManageCoachGroup(assignedCoach, groupId)).toBe(true);
-    expect(await canManageCoachAssignments(assignedCoach, groupId)).toBe(false);
+    expect(await canManageCoachAssignments(assignedCoach, groupId)).toBe(true);
     expect(await canManageCoachAssignments(manager, groupId)).toBe(true);
+
+    const outsider = await createUser({ role: "coach" });
+    expect(await canManageCoachAssignments(outsider, groupId)).toBe(false);
   });
 
   it("scopes a coach's visibility to their own group members", async () => {

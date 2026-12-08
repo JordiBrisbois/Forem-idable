@@ -54,7 +54,7 @@ export function CoachCohortDetailHeader({
               ) : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Manager : {manager ? getCoachUserDisplayName(manager) : "non défini"} · Créée le{" "}
+              Responsable : {manager ? getCoachUserDisplayName(manager) : "non défini"} · Créée le{" "}
               {formatCoachDate(group.createdAt)}
             </p>
           </div>

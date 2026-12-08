@@ -40,7 +40,8 @@ export function CoachCohortCoachesCard({
         <div>
           <CardTitle>Coachs</CardTitle>
           <CardDescription>
-            {group.coaches.length} coach{group.coaches.length > 1 ? "s" : ""} · un seul manager.
+            {group.coaches.length} coach{group.coaches.length > 1 ? "s" : ""} · un seul
+            responsable, sans droit exclusif.
           </CardDescription>
         </div>
         {canManage ? (
@@ -77,9 +78,9 @@ export function CoachCohortCoachesCard({
                   </div>
                   <div className="flex items-center gap-2">
                     {isManager ? (
-                      <Badge variant="default" className="gap-1">
+                      <Badge variant="info" className="gap-1">
                         <Crown className="size-3" />
-                        Manager
+                        Responsable
                       </Badge>
                     ) : null}
                     {canManage && !isManager ? (
@@ -89,7 +90,7 @@ export function CoachCohortCoachesCard({
                         variant="outline"
                         onClick={() => onSetManager(coach.id)}
                       >
-                        Définir manager
+                        Définir responsable
                       </Button>
                     ) : null}
                     {canManage ? (
