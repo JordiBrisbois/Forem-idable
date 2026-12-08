@@ -203,6 +203,7 @@ const jobInputSchema = z
     company: z.string().optional(),
     location: z.string().trim().min(1, "Localisation requise."),
     contractType: z.string().trim().min(1, "Type de contrat requis.").transform(normalizeContractType),
+    contractTypeRaw: z.string().optional(),
     publicationDate: z.string().trim().min(1, "Date de publication requise."),
     url: z.string().trim().min(1, "Lien de l'offre requis."),
     description: z.string().optional(),
