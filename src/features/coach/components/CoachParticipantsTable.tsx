@@ -30,6 +30,7 @@ import {
 import { CoachStageBadge } from "@/features/coach/components/CoachStageBadge";
 import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils";
 import type { CoachUserSummary } from "@/types/coach";
+import { BENEFICIARY_STAGE_LABELS, type BeneficiaryStage } from "@/types/beneficiaryStage";
 
 interface CoachParticipantsTableProps {
   users: CoachUserSummary[];
@@ -123,7 +124,9 @@ export function CoachParticipantsTable({
             <SelectContent>
               <SelectItem value="all">Toutes les étapes</SelectItem>
               {stageOptions.map((value) => (
-                <SelectItem key={value} value={value}>{value.replaceAll("_", " ")}</SelectItem>
+                <SelectItem key={value} value={value}>
+                  {BENEFICIARY_STAGE_LABELS[value as BeneficiaryStage] ?? value}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>

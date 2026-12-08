@@ -95,7 +95,8 @@ export function CoachCohortsTable({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Cohorte</TableHead>\n                <TableHead className="hidden md:table-cell">Programme</TableHead>
+                <TableHead>Cohorte</TableHead>
+                <TableHead className="hidden md:table-cell">Programme</TableHead>
                 <TableHead>Participants</TableHead>
                 <TableHead className="hidden md:table-cell">Coachs</TableHead>
                 <TableHead className="hidden lg:table-cell">Manager</TableHead>
