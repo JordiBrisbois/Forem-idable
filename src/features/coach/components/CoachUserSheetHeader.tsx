@@ -11,11 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { CoachGoalBadge } from "@/features/coach/components/CoachGoalBadge";
 import { CoachStageBadge } from "@/features/coach/components/CoachStageBadge";
 import { CoachStatGrid } from "@/features/coach/components/CoachStatGrid";
@@ -51,16 +46,16 @@ export function CoachUserSheetHeader({
   onOpenStageChange,
 }: CoachUserSheetHeaderProps) {
   return (
-    <SheetHeader className="border-b bg-muted/30 p-5 pr-12">
+    <div className="border-b bg-muted/30 p-5 pr-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <SheetTitle>{getCoachUserDisplayName(user)}</SheetTitle>
+            <h2 className="text-lg font-semibold leading-none tracking-tight">{getCoachUserDisplayName(user)}</h2>
             <Badge variant="secondary" className="capitalize">
               {user.role}
             </Badge>
           </div>
-          <SheetDescription className="space-y-1">
+          <div className="space-y-1 text-sm text-muted-foreground">
             <span className="block text-sm">{user.email}</span>
             <span className="block">
               {user.groupNames.length > 0 ? user.groupNames.join(" • ") : "Aucune classe assignée"}
@@ -74,7 +69,7 @@ export function CoachUserSheetHeader({
                 hasAcceptedJob={user.hasAcceptedJob}
               />
             </span>
-          </SheetDescription>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -149,6 +144,6 @@ export function CoachUserSheetHeader({
           rejectedCount={user.rejectedCount}
         />
       </div>
-    </SheetHeader>
+    </div>
   );
 }
