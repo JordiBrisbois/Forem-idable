@@ -26,7 +26,7 @@
 - Toujours utiliser des requêtes paramétrées (`$1`, `$2`) — jamais d'interpolation
 
 ### Dépendances et lockfile
-- **Générer `package-lock.json` avec le npm de la CI** (Node 22 → npm 10). Un lock
+- **Générer `package-lock.json` avec le npm de la CI** (Node 24 → npm 11). Un lock
   écrit par une version plus récente peut être refusé par `npm ci` côté CI avec
   un `Missing: … from lock file` alors que tout fonctionne en local.
 - `npm ci` est la commande de référence, pas `npm install` : elle installe

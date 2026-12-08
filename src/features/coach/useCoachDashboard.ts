@@ -1,42 +1,11 @@
 "use client";
 
-import { canCoach } from "@/lib/authz";
-
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import {
-  fetchCoachDashboard,
-} from "@/features/coach/coachDashboardApi";
-import {
-  addMembershipToDashboard,
-  addCoachAssignmentToDashboard,
-  applyApplicationUpdateToDashboard,
-  insertGroupIntoDashboard,
-  removeApplicationFromDashboard,
-  removeCoachAssignmentFromDashboard,
-  removeGroupFromDashboard,
-  removeMembershipFromDashboard,
-  replaceGroupIdInDashboard,
-  setGroupManagerInDashboard,
-  updateManagedUserInDashboard,
-  updateUserStageInDashboard,
-} from "@/features/coach/dashboardState";
-import { ApiKeySummary } from "@/types/externalApi";
-import { JobApplication } from "@/types/application";
-import { CoachDashboardData, CoachUserSummary } from "@/types/coach";
-import {
-  CoachApiKeysTarget,
-  CoachCalendarRegenerationTarget,
-  CoachDeleteUserTarget,
-  CoachUndoAction,
-  CoachRemoveCoachTarget,
-  CoachUserFilter,
-  CoachRevokeApiKeyTarget,
-  CoachRemoveGroupTarget,
-  CoachRemoveMembershipTarget,
-} from "@/features/coach/types";
+import { CoachUserFilter } from "@/features/coach/types";
 import { useCoachDashboardDerivedState } from "@/features/coach/useCoachDashboardDerivedState";
+import { useCoachDashboardData } from "@/features/coach/useCoachDashboardData";
+import { useCoachDashboardDialogs } from "@/features/coach/useCoachDashboardDialogs";
 import { useCoachApplicationActions } from "@/features/coach/useCoachApplicationActions";
 import { useCoachAdminActions } from "@/features/coach/useCoachAdminActions";
 import { useCoachGroupActions } from "@/features/coach/useCoachGroupActions";
@@ -45,260 +14,55 @@ import { useCoachStageTabs } from "@/features/coach/useCoachStageTabs";
 
 export function useCoachDashboard() {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const [dashboard, setDashboard] = useState<CoachDashboardData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [undoAction, setUndoAction] = useState<CoachUndoAction | null>(null);
-  const [groupName, setGroupName] = useState("");
-  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
-  const [memberPickerGroupId, setMemberPickerGroupId] = useState<number | null>(null);
-  const [coachPickerGroupId, setCoachPickerGroupId] = useState<number | null>(null);
-  const [managerPickerGroupId, setManagerPickerGroupId] = useState<number | null>(null);
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const [removeMembership, setRemoveMembership] = useState<CoachRemoveMembershipTarget | null>(null);
-  const [removeCoach, setRemoveCoach] = useState<CoachRemoveCoachTarget | null>(null);
-  const [removeGroup, setRemoveGroup] = useState<CoachRemoveGroupTarget | null>(null);
-  const [apiKeysTarget, setApiKeysTarget] = useState<CoachApiKeysTarget | null>(null);
-  const [importTargetUserId, setImportTargetUserId] = useState<number | null>(null);
-  const [managedApiKeys, setManagedApiKeys] = useState<ApiKeySummary[]>([]);
-  const [apiKeysFeedback, setApiKeysFeedback] = useState<string | null>(null);
-  const [isApiKeysLoading, setIsApiKeysLoading] = useState(false);
-  const [revokeApiKeyTarget, setRevokeApiKeyTarget] = useState<CoachRevokeApiKeyTarget | null>(null);
-  const [deleteUserTarget, setDeleteUserTarget] = useState<CoachDeleteUserTarget | null>(null);
-  const [isDeletingUser, setIsDeletingUser] = useState(false);
-  const [calendarRegenerationTarget, setCalendarRegenerationTarget] =
-    useState<CoachCalendarRegenerationTarget | null>(null);
-  const [stageDialogUser, setStageDialogUser] = useState<CoachUserSummary | null>(null);
   const [search, setSearch] = useState("");
   const [userFilter, setUserFilter] = useState<CoachUserFilter>("all");
   const { stageFilter, setStageFilter } = useCoachStageTabs();
-  const [isDeletingGroup, setIsDeletingGroup] = useState(false);
 
-  const applyApplicationUpdate = (userId: number, application: JobApplication) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return applyApplicationUpdateToDashboard(current, userId, application);
-    });
-  };
-
-  const removeApplicationLocally = (userId: number, jobId: string) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return removeApplicationFromDashboard(current, userId, jobId);
-    });
-  };
-
-  const removeMembershipLocally = (groupId: number, userId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return removeMembershipFromDashboard(current, groupId, userId);
-    });
-  };
-
-  const addMembershipLocally = (groupId: number, userId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return addMembershipToDashboard(current, groupId, userId);
-    });
-  };
-
-  const addCoachLocally = (groupId: number, coachId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return addCoachAssignmentToDashboard(current, groupId, coachId);
-    });
-  };
-
-  const removeCoachLocally = (groupId: number, coachId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return removeCoachAssignmentFromDashboard(current, groupId, coachId);
-    });
-  };
-
-  const setGroupManagerLocally = (groupId: number, coachId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return setGroupManagerInDashboard(current, groupId, coachId);
-    });
-  };
-
-  const updateManagedUserLocally = (
-    userId: number,
-    patch: Pick<CoachUserSummary, "firstName" | "lastName">
-  ) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return updateManagedUserInDashboard(current, userId, patch);
-    });
-  };
-
-  const updateBeneficiaryStage = useCallback(
-    async (userId: number, stage: string, reason?: string) => {
-      const previousStage = dashboard?.users.find((u) => u.id === userId)?.beneficiaryStage;
-
-      setDashboard((current) => {
-        if (!current) return current;
-        return updateUserStageInDashboard(
-          current,
-          userId,
-          stage as CoachUserSummary["beneficiaryStage"]
-        );
-      });
-
-      const response = await fetch(`/api/coach/users/${userId}/stage`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage, reason }),
-      });
-
-      if (!response.ok) {
-        setDashboard((current) => {
-          if (!current || !previousStage) return current;
-          return updateUserStageInDashboard(current, userId, previousStage);
-        });
-        toast.error("Changement d'étape impossible.");
-        return;
-      }
-
-      toast.success("Étape mise à jour.");
-    },
-    [dashboard, setDashboard]
-  );
-
-  const addGroupLocally = (input: {
-    id: number;
-    name: string;
-    createdAt: string;
-    createdBy: {
-      id: number;
-      email: string;
-      firstName: string;
-      lastName: string;
-    };
-    managerCoachId: number | null;
-    initialCoach?: Pick<
-      CoachUserSummary,
-      "id" | "email" | "firstName" | "lastName" | "role" | "lastSeenAt"
-    > | null;
-  }) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return insertGroupIntoDashboard(current, input);
-    });
-  };
-
-  const replaceGroupIdLocally = (currentGroupId: number, nextGroupId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return replaceGroupIdInDashboard(current, currentGroupId, nextGroupId);
-    });
-  };
-
-  const removeGroupLocally = (groupId: number) => {
-    setDashboard((current) => {
-      if (!current) return current;
-      return removeGroupFromDashboard(current, groupId);
-    });
-  };
-
-  const loadDashboard = async (options?: { preserveFeedback?: boolean }) => {
-    setIsLoading(true);
-    if (!options?.preserveFeedback) {
-      setFeedback(null);
-    }
-
-    try {
-      const { response, data } = await fetchCoachDashboard();
-
-      if (!response.ok || !data.dashboard) {
-        setDashboard(null);
-        setFeedback(data.error || "Accès coach indisponible.");
-        return;
-      }
-
-      setDashboard(data.dashboard);
-    } catch {
-      setDashboard(null);
-      setFeedback("Accès coach indisponible.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void (async () => {
-      if (isAuthLoading) return;
-      if (!user || !canCoach(user.role)) {
-        setIsLoading(false);
-        return;
-      }
-
-      await loadDashboard();
-    })();
-  }, [isAuthLoading, user]);
+  const dialogs = useCoachDashboardDialogs();
+  const data = useCoachDashboardData({ user, isAuthLoading });
 
   const coachApplicationActions = useCoachApplicationActions({
-    applyApplicationUpdate,
-    loadDashboard,
-    removeApplicationLocally,
-    setFeedback,
+    applyApplicationUpdate: data.applyApplicationUpdate,
+    loadDashboard: data.loadDashboard,
+    removeApplicationLocally: data.removeApplicationLocally,
+    setFeedback: data.setFeedback,
     onImportComplete: () => {
-      setImportTargetUserId(null);
+      dialogs.setImportTargetUserId(null);
     },
   });
 
   const coachGroupActions = useCoachGroupActions({
     user,
-    dashboard,
-    groupName,
-    addCoachLocally,
-    addGroupLocally,
-    addMembershipLocally,
-    loadDashboard,
-    removeCoachLocally,
-    removeGroupLocally,
-    removeMembershipLocally,
-    replaceGroupIdLocally,
-    setCoachPickerGroupId,
-    setDashboard,
-    setFeedback,
-    setGroupManagerLocally,
-    setGroupName,
-    setIsCreateGroupOpen,
-    setManagerPickerGroupId,
-    setMemberPickerGroupId,
-    setUndoAction,
-    setIsDeletingGroup,
+    dashboard: data.dashboard,
+    groupName: dialogs.groupName,
+    addCoachLocally: data.addCoachLocally,
+    addGroupLocally: data.addGroupLocally,
+    addMembershipLocally: data.addMembershipLocally,
+    loadDashboard: data.loadDashboard,
+    removeCoachLocally: data.removeCoachLocally,
+    removeGroupLocally: data.removeGroupLocally,
+    removeMembershipLocally: data.removeMembershipLocally,
+    replaceGroupIdLocally: data.replaceGroupIdLocally,
+    setCoachPickerGroupId: dialogs.setCoachPickerGroupId,
+    setDashboard: data.setDashboard,
+    setFeedback: data.setFeedback,
+    setGroupManagerLocally: data.setGroupManagerLocally,
+    setGroupName: dialogs.setGroupName,
+    setIsCreateGroupOpen: dialogs.setIsCreateGroupOpen,
+    setManagerPickerGroupId: dialogs.setManagerPickerGroupId,
+    setMemberPickerGroupId: dialogs.setMemberPickerGroupId,
+    setUndoAction: dialogs.setUndoAction,
+    setIsDeletingGroup: dialogs.setIsDeletingGroup,
   });
 
-  const {
-    selectedUser,
-    memberPickerGroup,
-    coachPickerGroup,
-    managerPickerGroup,
-    assignableUsers,
-    assignableCoaches,
-    assignableManagers,
-    groupedUsers,
-    recentActivity,
-    importTargetUser,
-    canEditSelectedUser,
-    canManageSelectedUserApiKeys,
-    totalApplications,
-    totalInterviews,
-    totalDue,
-    totalAccepted,
-    totalRejected,
-    stageCounts,
-  } = useCoachDashboardDerivedState({
-    dashboard,
+  const derived = useCoachDashboardDerivedState({
+    dashboard: data.dashboard,
     user,
-    selectedUserId,
-    memberPickerGroupId,
-    coachPickerGroupId,
-    managerPickerGroupId,
-    importTargetUserId,
+    selectedUserId: dialogs.selectedUserId,
+    memberPickerGroupId: dialogs.memberPickerGroupId,
+    coachPickerGroupId: dialogs.coachPickerGroupId,
+    managerPickerGroupId: dialogs.managerPickerGroupId,
+    importTargetUserId: dialogs.importTargetUserId,
     search,
     userFilter,
     stageFilter,
@@ -306,84 +70,84 @@ export function useCoachDashboard() {
 
   const coachAdminActions = useCoachAdminActions({
     user,
-    selectedUser,
-    selectedUserId,
-    apiKeysTarget,
-    revokeApiKeyTarget,
-    deleteUserTarget,
-    loadDashboard,
-    setApiKeysFeedback,
-    setApiKeysTarget,
-    setDeleteUserTarget,
-    setFeedback,
-    setIsApiKeysLoading,
-    setIsDeletingUser,
-    setManagedApiKeys,
-    setRevokeApiKeyTarget,
-    setSelectedUserId,
-    setUndoAction,
-    updateManagedUserLocally,
+    selectedUser: derived.selectedUser,
+    selectedUserId: dialogs.selectedUserId,
+    apiKeysTarget: dialogs.apiKeysTarget,
+    revokeApiKeyTarget: dialogs.revokeApiKeyTarget,
+    deleteUserTarget: dialogs.deleteUserTarget,
+    loadDashboard: data.loadDashboard,
+    setApiKeysFeedback: dialogs.setApiKeysFeedback,
+    setApiKeysTarget: dialogs.setApiKeysTarget,
+    setDeleteUserTarget: dialogs.setDeleteUserTarget,
+    setFeedback: data.setFeedback,
+    setIsApiKeysLoading: dialogs.setIsApiKeysLoading,
+    setIsDeletingUser: dialogs.setIsDeletingUser,
+    setManagedApiKeys: dialogs.setManagedApiKeys,
+    setRevokeApiKeyTarget: dialogs.setRevokeApiKeyTarget,
+    setSelectedUserId: dialogs.setSelectedUserId,
+    setUndoAction: dialogs.setUndoAction,
+    updateManagedUserLocally: data.updateManagedUserLocally,
   });
 
   const coachUtilities = useCoachUtilities({
-    calendarRegenerationTarget,
-    selectedUser,
-    setCalendarRegenerationTarget,
-    setFeedback,
+    calendarRegenerationTarget: dialogs.calendarRegenerationTarget,
+    selectedUser: derived.selectedUser,
+    setCalendarRegenerationTarget: dialogs.setCalendarRegenerationTarget,
+    setFeedback: data.setFeedback,
   });
 
   const undoLastAction = async () => {
-    if (!undoAction) return;
+    if (!dialogs.undoAction) return;
 
-    if (undoAction.type === "remove-membership") {
-      await coachGroupActions.restoreMembership(undoAction);
+    if (dialogs.undoAction.type === "remove-membership") {
+      await coachGroupActions.restoreMembership(dialogs.undoAction);
     }
   };
 
   return {
     user,
     isAuthLoading,
-    dashboard,
-    isLoading,
-    feedback,
-    setFeedback,
-    undoAction,
-    groupName,
-    setGroupName,
-    isCreateGroupOpen,
-    setIsCreateGroupOpen,
-    memberPickerGroupId,
-    setMemberPickerGroupId,
-    coachPickerGroupId,
-    setCoachPickerGroupId,
-    managerPickerGroupId,
-    setManagerPickerGroupId,
-    selectedUserId,
-    setSelectedUserId,
-    removeMembership,
-    setRemoveMembership,
-    removeCoach,
-    setRemoveCoach,
-    removeGroup,
-    setRemoveGroup,
-    apiKeysTarget,
-    setApiKeysTarget,
-    importTargetUser,
-    importTargetUserId,
-    setImportTargetUserId,
-    managedApiKeys,
-    apiKeysFeedback,
-    isApiKeysLoading,
+    dashboard: data.dashboard,
+    isLoading: data.isLoading,
+    feedback: data.feedback,
+    setFeedback: data.setFeedback,
+    undoAction: dialogs.undoAction,
+    groupName: dialogs.groupName,
+    setGroupName: dialogs.setGroupName,
+    isCreateGroupOpen: dialogs.isCreateGroupOpen,
+    setIsCreateGroupOpen: dialogs.setIsCreateGroupOpen,
+    memberPickerGroupId: dialogs.memberPickerGroupId,
+    setMemberPickerGroupId: dialogs.setMemberPickerGroupId,
+    coachPickerGroupId: dialogs.coachPickerGroupId,
+    setCoachPickerGroupId: dialogs.setCoachPickerGroupId,
+    managerPickerGroupId: dialogs.managerPickerGroupId,
+    setManagerPickerGroupId: dialogs.setManagerPickerGroupId,
+    selectedUserId: dialogs.selectedUserId,
+    setSelectedUserId: dialogs.setSelectedUserId,
+    removeMembership: dialogs.removeMembership,
+    setRemoveMembership: dialogs.setRemoveMembership,
+    removeCoach: dialogs.removeCoach,
+    setRemoveCoach: dialogs.setRemoveCoach,
+    removeGroup: dialogs.removeGroup,
+    setRemoveGroup: dialogs.setRemoveGroup,
+    apiKeysTarget: dialogs.apiKeysTarget,
+    setApiKeysTarget: dialogs.setApiKeysTarget,
+    importTargetUser: derived.importTargetUser,
+    importTargetUserId: dialogs.importTargetUserId,
+    setImportTargetUserId: dialogs.setImportTargetUserId,
+    managedApiKeys: dialogs.managedApiKeys,
+    apiKeysFeedback: dialogs.apiKeysFeedback,
+    isApiKeysLoading: dialogs.isApiKeysLoading,
     isImportingApplications: coachApplicationActions.isImportingApplications,
-    revokeApiKeyTarget,
-    setRevokeApiKeyTarget,
-    deleteUserTarget,
-    isDeletingUser,
-    setDeleteUserTarget,
-    calendarRegenerationTarget,
-    setCalendarRegenerationTarget,
-    stageDialogUser,
-    setStageDialogUser,
+    revokeApiKeyTarget: dialogs.revokeApiKeyTarget,
+    setRevokeApiKeyTarget: dialogs.setRevokeApiKeyTarget,
+    deleteUserTarget: dialogs.deleteUserTarget,
+    isDeletingUser: dialogs.isDeletingUser,
+    setDeleteUserTarget: dialogs.setDeleteUserTarget,
+    calendarRegenerationTarget: dialogs.calendarRegenerationTarget,
+    setCalendarRegenerationTarget: dialogs.setCalendarRegenerationTarget,
+    stageDialogUser: dialogs.stageDialogUser,
+    setStageDialogUser: dialogs.setStageDialogUser,
     savingCoachNoteKey: coachApplicationActions.savingCoachNoteKey,
     search,
     setSearch,
@@ -391,25 +155,25 @@ export function useCoachDashboard() {
     setUserFilter,
     stageFilter,
     setStageFilter,
-    selectedUser,
-    canEditSelectedUser,
-    canManageSelectedUserApiKeys,
-    memberPickerGroup,
-    coachPickerGroup,
-    managerPickerGroup,
-    assignableUsers,
-    assignableCoaches,
-    assignableManagers,
-    groupedUsers,
-    recentActivity,
-    totalApplications,
-    totalInterviews,
-    totalDue,
-    totalAccepted,
-    totalRejected,
-    stageCounts,
-    isDeletingGroup,
-    loadDashboard,
+    selectedUser: derived.selectedUser,
+    canEditSelectedUser: derived.canEditSelectedUser,
+    canManageSelectedUserApiKeys: derived.canManageSelectedUserApiKeys,
+    memberPickerGroup: derived.memberPickerGroup,
+    coachPickerGroup: derived.coachPickerGroup,
+    managerPickerGroup: derived.managerPickerGroup,
+    assignableUsers: derived.assignableUsers,
+    assignableCoaches: derived.assignableCoaches,
+    assignableManagers: derived.assignableManagers,
+    groupedUsers: derived.groupedUsers,
+    recentActivity: derived.recentActivity,
+    totalApplications: derived.totalApplications,
+    totalInterviews: derived.totalInterviews,
+    totalDue: derived.totalDue,
+    totalAccepted: derived.totalAccepted,
+    totalRejected: derived.totalRejected,
+    stageCounts: derived.stageCounts,
+    isDeletingGroup: dialogs.isDeletingGroup,
+    loadDashboard: data.loadDashboard,
     createGroup: coachGroupActions.createGroup,
     addMember: coachGroupActions.addMember,
     addCoach: coachGroupActions.addCoach,
@@ -422,7 +186,7 @@ export function useCoachDashboard() {
     openManagedUserApiKeys: coachAdminActions.openManagedUserApiKeys,
     revokeManagedApiKey: coachAdminActions.revokeManagedApiKey,
     deleteUser: coachAdminActions.deleteUser,
-    updateBeneficiaryStage,
+    updateBeneficiaryStage: data.updateBeneficiaryStage,
     savePrivateCoachNote: coachApplicationActions.savePrivateCoachNote,
     createSharedCoachNote: coachApplicationActions.createSharedCoachNote,
     updateSharedCoachNote: coachApplicationActions.updateSharedCoachNote,

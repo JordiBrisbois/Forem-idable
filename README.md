@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/JordiBrisbois/Forem-idable/actions/workflows/ci.yml/badge.svg)](https://github.com/JordiBrisbois/Forem-idable/actions/workflows/ci.yml)
 [![Licence : AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
-[![Node ≥ 22](https://img.shields.io/badge/node-%E2%89%A522-339933.svg)](.nvmrc)
+[![Node ≥ 24](https://img.shields.io/badge/node-%E2%89%A524-339933.svg)](.nvmrc)
 
 **[Démo en ligne → forem.brisbois.dev](https://forem.brisbois.dev)** · **Code source : AGPL-3.0**
 
@@ -80,7 +80,7 @@ Les captures sont générées depuis l'instance déployée avec
 
 ## Stack
 
-- **Next.js** (App Router) · **TypeScript** strict · Node ≥ 22
+- **Next.js** (App Router) · **TypeScript** strict · Node ≥ 24
 - **PostgreSQL** + **Drizzle ORM**
 - **Zod** pour la validation des entrées
 - **Tailwind CSS** + **shadcn/ui**
@@ -118,33 +118,39 @@ Postgres (Drizzle, migrations versionnées)   ·   Redis (optionnel)
 
 Les choix structurants sont documentés en ADR dans [`docs/adr/`](docs/adr/).
 
-### Fait maison — par choix, pas par défaut
+### Bibliothèques ciblées, autorisation maison
 
-Plusieurs briques sont implémentées **à la main** volontairement (authentification,
-sessions, CSRF, injection de configuration, wrappers de routes). Le raisonnement :
+Le projet s'appuie sur une bibliothèque auditée pour ce qui est difficile à
+maintenir seul, et garde la main sur ce qui exprime son métier :
 
-- **Contrôle et lisibilité** : le flux d'authentification est explicite et auditable,
-  plutôt qu'opaque derrière un framework.
-- **Surface réduite** : aucune dépendance d'authentification côté runtime, moins de CVE
-  à suivre, pas de couplage à une API tierce.
-- **Portabilité auto-hébergée** : sessions en base (Drizzle) et CSRF par vérification
-  d'origine → aucune configuration d'IdP externe n'est requise pour déployer.
-- **Besoin réel** : rôles simples et fixes (admin ⊇ coach ⊇ bénéficiaire) et règle
-  « dernier admin » plus directs à exprimer qu'à plier dans une bibliothèque.
+- **Authentification** : [Better Auth](docs/adr/0013-better-auth.md) auto-hébergé
+  dans le Postgres existant — sessions par appareil, 2FA TOTP/email, codes de
+  secours, passkeys WebAuthn. C'est une dépendance d'authentification assumée
+  côté runtime, plutôt que du code maison à maintenir et à faire relire.
+- **Autorisation maison** : les rôles (`admin ⊇ coach ⊇ user`), la matrice de
+  permissions typée (`src/lib/auth/permissions.ts`), la règle « dernier admin » et
+  les gardes de routes restent dans l'application — Better Auth authentifie, il ne
+  décide pas qui peut administrer.
+- **Surface applicative réduite** : sessions et 2FA en base (Drizzle), CSRF par
+  vérification d'origine, injection de configuration et wrappers de routes restent
+  explicites et auditables.
+- **Portabilité auto-hébergée** : aucune configuration d'IdP externe n'est requise
+  pour déployer ; `BETTER_AUTH_SECRET` est le seul secret critique ajouté.
 
-Les contreparties sont **assumées** et couvertes par des tests : comparaison de mot de
-passe en temps constant, token de réinitialisation à usage unique, purge des sessions,
-protection du dernier administrateur. Si un SSO devenait nécessaire, l'autorisation
-étant déjà isolée (`authz.ts`), la migration vers une bibliothèque vetted ne toucherait
-pas les features.
+Les contreparties sont **assumées** et couvertes par des tests : 2FA staff
+appliquée à trois endroits (interface, garde API, hook serveur), révocation des
+sessions à la réinitialisation, purge des sessions expirées, protection du dernier
+administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 
 ## Tests & CI
 
-- **247 tests unitaires et d'intégration** (Vitest) : logique métier, hooks,
+- **643 tests unitaires et d'intégration** (Vitest) : logique métier, hooks,
   utilitaires serveur, et tests d'**intégration** sur les wrappers de routes
-  (CSRF, garde d'accès, validation Zod, mapping d'erreurs).
-- **12 parcours E2E** (Playwright) contre un vrai Postgres : auth, coach,
-  messagerie, admin, conformité, recherche.
+  (CSRF, garde d'accès, validation Zod, mapping d'erreurs). En local sans
+  Postgres/Redis, les suites `*.integration.test.ts` sont ignorées ; la CI les
+  exécute dans ses jobs dédiés.
+- **36 parcours E2E** (Playwright, 17 fichiers) contre un vrai Postgres : auth,
+  coach, messagerie, admin, conformité, recherche, panneau d'offre, statistiques.
 - **Couverture** : `npm run test:coverage` mesure les modules de logique — les
   entrées App Router sont couvertes en E2E — et **bloque la CI** sous les seuils
   définis dans `vitest.config.mts` (cliquet, pas objectif).

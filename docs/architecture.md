@@ -40,9 +40,10 @@ propre base et son propre branding injecté par variables d'environnement.
 
 ## Cycle d'une requête API
 
-1. **`src/proxy.ts`** — vérifie la présence du cookie de session et applique le
-   gating des modules optionnels (par exemple `FEATURE_JOB_SEARCH`) avant
-   d'atteindre la route.
+1. **`src/proxy.ts`** — vérifie la présence du cookie de session (nom configuré
+   et forme préfixée `__Secure-` en production) et applique le gating des modules
+   optionnels (par exemple `FEATURE_JOB_SEARCH`) avant d'atteindre la route. Il
+   génère aussi la CSP à nonce par requête.
 2. **`src/app/api/**/route.ts`** — handler mince : il choisit le wrapper, décrit
    le schéma du corps et délègue.
 3. **`withSessionHandler`** (`src/lib/server/apiHandler.ts`) :
@@ -99,18 +100,21 @@ propre base et son propre branding injecté par variables d'environnement.
 
 Les arbitrages sont documentés en ADR :
 
-- [0001 — authentification maison](adr/0001-auth-maison.md)
+- [0001 — authentification maison (historique)](adr/0001-auth-maison.md)
 - [0002 — wrappers d'API](adr/0002-wrappers-api.md)
 - [0003 — configuration runtime](adr/0003-config-runtime.md)
 - [0004 — vocabulaire « classe »](adr/0004-vocabulaire-classe.md)
 - [0005 — tables mortes](adr/0005-tables-mortes.md)
 - [0006 — cache et budget d'offres](adr/0006-cache-budget-offres.md)
+- [0013 — Better Auth, 2FA et passkeys](adr/0013-better-auth.md)
 
 ## Limites connues
 
 - **Mono-tenant** : pas de partition multi-établissements dans une même base.
-- **Authentification maison** : pas de SSO ni de MFA ; l'autorisation étant
-  isolée dans `src/lib/authz.ts`, une migration resterait localisée (ADR-0001).
+- **Authentification Better Auth** : sessions, 2FA (TOTP/email/codes de secours) et
+  passkeys gérées par la bibliothèque (ADR-0013) ; l'autorisation reste isolée
+  dans `src/lib/authz.ts` et `src/lib/auth/permissions.ts`, donc un futur SSO
+  resterait localisé.
 - **Couverture unitaire partielle** : les pages et handlers App Router sont
   couverts par les tests E2E plutôt que par des tests unitaires, ce qui explique
   le chiffre global (voir [testing.md](testing.md)).

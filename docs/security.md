@@ -20,68 +20,122 @@ requêtes, et une dépendance compromise en amont.
 
 ## Authentification et sessions
 
-- **Mots de passe** : `scrypt` (sel aléatoire de 16 octets, 64 octets dérivés),
-  comparaison en temps constant (`timingSafeEqual`). Voir `src/lib/server/auth.ts`.
-- **Sessions** : jeton aléatoire de 32 octets (`base64url`), stocké en base dans
-  `sessions` avec une échéance de **7 jours**. Aucun jeton auto-porteur : la
-  révocation est une suppression de ligne, donc immédiate.
-- **Cookie** : `httpOnly`, `sameSite=lax`, `secure`, nom issu de la configuration
-  runtime — donc un cookie volé par script ne peut pas être lu par le JavaScript
-  de la page, et un cookie d'une instance ne vaut pas pour une autre.
-- **Réinitialisation** : jetons à usage unique en base (`passwordResetTokens`),
-  consommés à l'usage.
-- **Déconnexion** : supprime la ligne de session, pas seulement le cookie.
+L'authentification repose sur **Better Auth 1.7**, auto-hébergé dans le Postgres
+existant (adaptateur Drizzle, IDs numériques conservés) — voir
+[ADR-0013](adr/0013-better-auth.md). L'autorisation, elle, reste dans
+l'application. Configuration : `src/lib/server/auth/betterAuth.ts`.
+
+- **Mots de passe** : hachage Better Auth (`scrypt`, asynchrone). Le vérificateur
+  `src/lib/server/auth/password.ts` accepte en plus les anciens hash maison
+  (`salt:hex`, `r=8`) le temps de la rotation ; les nouveaux mots de passe sont
+  écrits au format Better Auth et les sessions sont révoquées à chaque
+  réinitialisation (`revokeSessionsOnPasswordReset`).
+- **Sessions** : stockées en base dans `auth_sessions` (jeton, IP, user-agent,
+  expiration), durée de vie **7 jours** avec renouvellement glissant
+  (`updateAge: 24 h`). La révocation est une suppression de ligne, donc immédiate.
+- **Cookie de session** : nom configurable (`APP_SESSION_COOKIE_NAME`, préfixé par
+  l'espace de noms de l'instance). Better Auth émet le cookie avec `httpOnly`,
+  `secure` et `sameSite=lax`. En production, le navigateur le préfixe
+  **`__Secure-`** ; `src/proxy.ts` lit donc les deux formes. Un cookie volé par
+  script ne peut pas être lu, et un cookie d'une instance ne vaut pas pour une
+  autre.
+- **Création de compte** : désactivée sur l'endpoint public de la bibliothèque
+  (`disableSignUp`) ; les comptes sont créés par les wrappers audités, qui
+  conservent la maîtrise des IDs et de l'attribution des rôles.
+- **Réinitialisation** : gérée par Better Auth (`auth_verifications`), avec
+  révocation des sessions à l'usage.
+- **Déconnexion** : `signOut` supprime la session côté serveur, pas seulement le
+  cookie.
+
+### Double authentification (2FA) et passkeys
+
+- **Obligatoire pour `coach` et `admin`**, optionnelle pour les `user`. Appliquée
+  à trois endroits : interface, garde des routes API
+  (`withSessionHandler` renvoie `403 2FA_REQUIRED`) et hook serveur Better Auth
+  qui **refuse la désactivation** de la 2FA aux rôles élevés.
+- **Méthodes** : TOTP (par défaut), code à usage unique par email (repli via
+  Resend), codes de secours, appareils de confiance (2 semaines au plus). La
+  méthode réellement utilisée est enregistrée par session dans `mfaMethod`
+  (`passkey`, `totp`, `otp`, `backup`, `trusted`, `password`) — un mot de passe
+  seul ne satisfait jamais la règle, même si le compte possède une passkey.
+- **Passkeys (WebAuthn)** : disponibles pour tous. Une passkey ne satisfait la
+  MFA que si l'authentificateur a **vérifié l'utilisateur** (biométrie ou PIN,
+  `userVerification: required`).
+- La logique de décision vit dans `src/lib/auth/permissions.ts` :
+  `requiresTwoFactor`, `isMfaSatisfied`, `hasMfaFactor`.
+- La récupération (activation/désactivation d'urgence) passe par un administrateur
+  (`POST /api/admin/users/:id/two-factor`) et est tracée dans l'audit ;
+  l'activation ou le retrait d'un TOTP révoque aussi les appareils de confiance
+  (`src/lib/server/auth/trustedDevices.ts`).
 
 ## CSRF et contrôle d'origine
 
 Les mutations passent par `withSessionHandler`, qui rejette toute requête dont
-l'origine ne correspond pas à l'instance (`rejectCrossOriginRequest`). L'origine
-attendue est `APP_BASE_URL` si elle est configurée, sinon reconstruite depuis
-`x-forwarded-proto` / `x-forwarded-host` (cas du reverse proxy). Le cookie
-`sameSite=lax` est la seconde barrière, pas la seule.
+l'origine ne correspond pas à l'instance (`rejectCrossOriginRequest`,
+`src/lib/server/requestOrigin.ts`). L'origine attendue est `APP_BASE_URL` si elle
+est configurée, sinon reconstruite depuis `x-forwarded-proto` /
+`x-forwarded-host` (cas du reverse proxy). En l'absence d'en-tête `Origin`, le
+contrôle s'appuie sur `Referer` puis sur `Sec-Fetch-Site` : une requête
+`cross-site` ou sans indication est refusée. Le cookie `sameSite=lax` est la
+seconde barrière, pas la seule. Les endpoints Better Auth (`/api/auth/*`)
+appliquent le même contrôle d'origine et la limitation de débit de la
+bibliothèque.
 
 ## Autorisation
 
-- Les rôles sont **fixes** : `admin`, `coach`, `user`. La hiérarchie et toutes
-  les comparaisons vivent dans `src/lib/authz.ts` — aucun handler ne compare un
-  rôle à la main.
-- Les wrappers exposent `access: "user" | "coach" | "admin"` ; le type de
-  l'utilisateur reçu est affiné en conséquence (le compilateur refuse un accès
-  admin sur un handler coach).
+- Les rôles sont **fixes** : `admin`, `coach`, `user`. Les raccourcis de rôle
+  (`isAdmin`, `isCoach`, `canCoach`, `isBeneficiary`) vivent dans
+  `src/lib/authz.ts` — aucun handler ne compare un rôle à la main.
+- La **matrice de permissions typée** (`src/lib/auth/permissions.ts`) accorde des
+  capacités (`offers:read`, `coach:manage-beneficiaries`, `admin:users`, …) ;
+  Better Auth authentifie, l'application décide qui peut administrer.
+- Les wrappers exposent `access: "user" | "coach" | "admin"` et une `permission`
+  fine optionnelle ; le type de l'utilisateur reçu est affiné en conséquence (le
+  compilateur refuse un accès admin sur un handler coach).
 - La règle **« dernier administrateur »** empêche de supprimer ou rétrograder le
   dernier compte admin de l'instance.
 
 ## Limitation de débit
 
 `src/lib/server/rateLimit.ts` applique une fenêtre glissante par portée
-(`scope`) et par IP (en tenant compte de `x-forwarded-for`, `x-real-ip`,
-`cf-connecting-ip`). Avec Redis, l'incrément et l'expiration sont atomiques
-(script Lua `INCR` + `PEXPIRE`) ; sans Redis, un compteur mémoire prend le
-relais — le service fonctionne donc sans Redis, avec une protection moindre
-entre instances.
+(`scope`) et par identifiant (IP via `x-forwarded-for`, `x-real-ip`,
+`cf-connecting-ip`, ou email pour la connexion). Avec Redis, l'incrément et
+l'expiration sont atomiques (script Lua `INCR` + `PEXPIRE`) ; sans Redis, un
+compteur mémoire prend le relais — le service fonctionne donc sans Redis, avec
+une protection moindre entre instances. La connexion est plafonnée à 8
+tentatives / 10 min par identifiant ; Better Auth applique en plus sa propre
+limite (`120 req / 60 s`).
 
 ## En-têtes HTTP et CSP
 
-Définis dans `next.config.ts` pour toutes les réponses :
+Les en-têtes de sécurité de base sont posés dans `next.config.ts` pour toutes les
+réponses :
 
 | En-tête | Valeur |
 |---|---|
-| `Content-Security-Policy` | `default-src 'self'`, `frame-ancestors 'none'`, `form-action 'self'`, `base-uri 'self'`, `script-src 'self' 'unsafe-inline'`, `connect-src` limité aux API réellement appelées |
-| `Strict-Transport-Security` | HSTS (instance servie en HTTPS) |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload` |
 | `X-Frame-Options` | `DENY` |
 | `X-Content-Type-Options` | `nosniff` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
-| `Permissions-Policy` | fonctionnalités navigateur désactivées par défaut |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), browsing-topics=()` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+| `X-DNS-Prefetch-Control` / `X-Permitted-Cross-Domain-Policies` | `off` / `none` |
 
-`'unsafe-inline'` reste nécessaire pour l'amorçage inline de Next.js ; il ne
-permet pas d'injecter un script tiers puisque `script-src` n'autorise ni `http:`
-ni domaine externe (Umami n'est ajouté à la CSP que s'il est explicitement
-activé et servi en HTTPS).
+La **Content-Security-Policy est construite par requête dans `src/proxy.ts`**
+(`src/lib/security/csp.ts`), avec un **nonce aléatoire par requête** injecté dans
+`script-src` et `script-src-attr 'none'`. Next.js estampille ses propres scripts
+avec ce nonce, et **`strict-dynamic`** permet à l'amorçage autorisé de charger le
+reste sans liste de hash. Autres directives notables : `default-src 'self'`,
+`frame-ancestors 'none'`, `frame-src 'none'`, `object-src 'none'`,
+`base-uri 'self'`, `form-action 'self'`, `style-src 'self' 'unsafe-inline'`,
+`connect-src` limité aux API réellement appelées (ODWB, Le Forem, Adzuna), et
+`upgrade-insecure-requests`. Umami n'est ajouté à `script-src`/`connect-src` que
+s'il est explicitement activé et servi en HTTPS.
 
 ## API externe
 
-Les endpoints de reporting utilisent `withExternalHandler` : authentification
-par **clé d'API** (`src/lib/server/apiKeys.ts`), clés créées et révoquées depuis
+Les endpoints de reporting utilisent `withExternalHandler` : authentification par
+**clé d'API** (`src/lib/server/apiKeys.ts`), clés créées et révoquées depuis
 l'administration, jamais dans le client. Ces routes ne partagent pas le chemin
 d'authentification par session et ne donnent pas accès aux mutations.
 
@@ -93,7 +147,10 @@ d'authentification par session et ne donnent pas accès aux mutations.
   remplacé par un HMAC-SHA256 tronqué calculé avec `AUDIT_HASH_SECRET`, ce qui
   garde les lignes corrélables sans exposer l'identité.
 - Le **journal d'audit** (`src/lib/server/auditLog.ts`) enregistre les actions
-  sensibles pour la conformité : qui, quoi, quand, sur quelle cible.
+  sensibles —connexions, activations/désactivations de 2FA, changements de rôle,
+  sessions révoquées, reset de mot de passe — avec acteur, cible, IP et
+  user-agent, sans jamais contenir de mot de passe, de code TOTP, de code de
+  secours ni de jeton de session (`src/lib/server/auth/audit.ts`).
 - Les messages d'erreur renvoyés au client sont génériques : la cause détaillée
   reste dans les logs, jamais dans la réponse HTTP.
 
@@ -102,7 +159,8 @@ d'authentification par session et ne donnent pas accès aux mutations.
 Voir [COMPLIANCE.md](../COMPLIANCE.md) pour le détail RGPD. Côté technique :
 
 - **purge** des données au-delà de la durée de conservation
-  (`npm run maintenance:purge`) ;
+  (`npm run maintenance:purge`), y compris les sessions (`auth_sessions`) et
+  jetons (`auth_verifications`) Better Auth expirés ;
 - **legal hold** : un compte sous obligation de conservation est exclu des
   purges et des suppressions, et l'interface l'indique ;
 - export et suppression de compte côté bénéficiaire, tracés dans l'audit.
@@ -125,10 +183,13 @@ avis de sécurité GitHub, pas d'issue publique.
 
 ## Hors périmètre / limites assumées
 
-- **Pas de MFA** ni de SSO : l'authentification est maison et volontairement
-  simple (ADR-0001). Si un SSO devient nécessaire, l'autorisation étant isolée,
-  la migration resterait localisée.
+- **Pas de SSO** : Better Auth gère l'authentification locale, pas de fédération
+  d'identité (SAML, OIDC d'entreprise). Si un SSO devenait nécessaire,
+  l'autorisation étant isolée, la migration resterait localisée.
 - **Pas de protection anti-abus distribuée** sans Redis : la limitation de débit
   mémoire est locale au processus.
 - **Pas de chiffrement applicatif au repos** : la protection repose sur le
   chiffrement disque et les sauvegardes de l'hébergeur.
+- **Hash historiques en base** : les comptes qui n'ont pas encore réinitialisé
+  leur mot de passe conservent un hash `r=8` lisible par le vérificateur de
+  compatibilité ; il disparaît à la prochaine rotation.

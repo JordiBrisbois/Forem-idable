@@ -43,11 +43,15 @@ Variables d'environnement optionnelles:
 ## Sécurité et intégrité
 
 - middleware de routage qui vérifie la **présence** du cookie de session sur les routes
-  protégées (la validation de session et l'autorisation réelles sont faites dans les routes API)
+  protégées (y compris la forme préfixée `__Secure-` émise en production ; la
+  validation de session et l'autorisation réelles sont faites dans les routes API)
+- 2FA obligatoire pour les rôles coach et admin (TOTP, code email, codes de secours
+  ou passkey vérifiée), appliquée côté interface, garde API et hook serveur
 - rate limiting sur les endpoints sensibles (authentification, messages)
 - validation des origines (CSRF) sur les routes mutantes
 - échappement du contenu des messages côté serveur (prévention XSS)
 - durée de session limitée à 7 jours avec renouvellement glissant à chaque utilisation
+- CSP par requête avec nonce et `strict-dynamic` (`src/proxy.ts`, `src/lib/security/csp.ts`)
 
 ## Alertes email
 

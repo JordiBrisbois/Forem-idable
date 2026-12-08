@@ -3,10 +3,13 @@
 Ce dossier conserve les décisions d'architecture structurantes (ADR) : **le
 contexte**, **la décision**, **les conséquences**. Elles documentent surtout les
 choix « faits maison » : ils sont **volontaires**, et cet index explique pourquoi.
+L'authentification, d'abord maison (ADR-0001), est passée à Better Auth
+(ADR-0013) ; les autres briques (CSRF, configuration runtime, wrappers de routes)
+restent implémentées à la main.
 
 | # | Décision | Statut |
 |---|---|---|
-| [0001](0001-auth-maison.md) | Authentification, sessions et CSRF faits maison | Accepté |
+| [0001](0001-auth-maison.md) | Authentification, sessions et CSRF faits maison | Remplacé par 0013 (auth) |
 | [0002](0002-wrappers-api.md) | Wrappers de routes API + autorisation centralisée | Accepté |
 | [0003](0003-config-runtime.md) | Configuration white-label injectée au runtime | Accepté |
 | [0004](0004-vocabulaire-classe.md) | Vocabulaire UI « classe » / modèle technique « group » | Accepté |
@@ -28,8 +31,11 @@ Conséquences.
 
 ## Pourquoi documenter le « fait maison »
 
-Plusieurs briques clés (auth, CSRF, injection de configuration, wrappers de routes)
+Plusieurs briques clés (CSRF, injection de configuration, wrappers de routes)
 sont implémentées à la main plutôt que via des bibliothèques. C'est un **choix
 assumé**, motivé par le contrôle, la surface réduite et la portabilité
-auto-hébergée — voir ADR-0001. Les ADR rendent ce raisonnement explicite pour un
-relecteur externe, qui peut alors juger le compromis plutôt que supposer un oubli.
+auto-hébergée — voir ADR-0001. L'authentification a depuis rejoint Better Auth
+(ADR-0013) pour bénéficier d'une bibliothèque auditée sur les briques difficiles à
+maintenir seul (TOTP, WebAuthn, sessions), tout en gardant l'autorisation dans le
+code applicatif. Les ADR rendent ces raisonnements explicites pour un relecteur
+externe, qui peut alors juger le compromis plutôt que supposer un oubli.

@@ -5,7 +5,7 @@ Une instance = un établissement (mono-tenant). Aucune donnée n'est partagée e
 
 ## 1. Pré-requis
 
-- **Node.js ≥ 22** (ou Docker)
+- **Node.js ≥ 24** (ou Docker)
 - **PostgreSQL ≥ 15**
 - **Redis** (optionnel : rate limiting distribué et messagerie temps réel)
 - Un reverse proxy avec HTTPS (Nginx, Caddy, Traefik…) en production
