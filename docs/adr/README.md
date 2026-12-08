@@ -23,6 +23,7 @@ restent implémentées à la main.
 | [0012](0012-offres-similaires.md) | Offres similaires : secteurs, région et contrat, sans personnalisation | Accepté |
 | [0013](0013-better-auth.md) | Better Auth, 2FA obligatoire pour coach/admin et journalisation | Accepté |
 | [0014](0014-gestion-cohortes.md) | Gestion des cohortes : renommage, programme et manager | Accepté |
+| [0015](0015-admin-navigation-et-cohortes.md) | Admin : navigation par section, supervision des cohortes, « responsable » sans droit exclusif | Accepté |
 
 ## Format
 

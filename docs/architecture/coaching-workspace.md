@@ -14,6 +14,10 @@ exports adaptés à l’accompagnement.
 - Calendrier
 - Exports
 
+La section active est un query param (`/coach?section=…`), dérivé de l’URL : les
+liens de la sidebar changent de section sans remonter la page, et un rechargement
+conserve la section.
+
 Le coach peut filtrer les participants par cohorte et étape, ouvrir une fiche
 complète et retrouver les priorités du jour.
 
@@ -55,10 +59,12 @@ La fiche réutilise les dialogues partagés (`CoachDialogs`, `UserPickerDialog`,
 
 ### Manager
 
-`coach_groups.manager_coach_user_id` porte un manager unique et nullable. Il est
-désigné par `PUT /api/coach/groups/[groupId]/manager`, ouvert aux coachs
-affectés à la cohorte (et aux admins) ; la cible doit déjà être affectée. Voir
-[ADR-0014](../adr/0014-gestion-cohortes.md).
+`coach_groups.manager_coach_user_id` porte au plus un **responsable**, affiché
+avec un badge « Responsable ». C’est un **libellé** : il ne débloque aucun droit
+exclusif. Tout coach affecté à la cohorte peut l’archiver, la supprimer, y
+ajouter ou retirer des membres et des coachs, et désigner le responsable. Voir
+[ADR-0014](../adr/0014-gestion-cohortes.md) et
+[ADR-0015](../adr/0015-admin-navigation-et-cohortes.md).
 
 ## Exports
 

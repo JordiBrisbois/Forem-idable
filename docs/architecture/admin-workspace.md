@@ -2,38 +2,55 @@
 
 ## Structure
 
-`/admin` est un espace de travail en sections, pas un document à ancres :
+`/admin` est un espace de travail en sections. La section active est un **query
+param** (`?section=…`), comme `/coach`, donc un clic dans la sidebar change de
+section, un rechargement la conserve et chaque section est partageable par URL.
+Les anciens liens `#section` sont réécrits une fois au chargement.
 
-- Vue d’ensemble
-- Coaching
-- Utilisateurs
-- Cohortes
-- Coachs
-- IA
-- Recherches
-- Clés API
-- Suppressions
-- Conformité
-- Audit
+- Vue d’ensemble (`/admin`)
+- Coaching (`?section=coaching`)
+- Utilisateurs (`?section=utilisateurs`)
+- Cohortes (`?section=cohortes`)
+- Coachs (`?section=coachs`)
+- IA (`?section=ia`)
+- Recherches (`?section=recherches`)
+- Clés API (`?section=cles-api`)
+- Suppressions (`?section=suppression-comptes`)
+- Conformité (`?section=conformite`)
+- Audit (`?section=audit`)
 
-L’onglet actif est conservé dans le hash (`#utilisateurs`, `#audit`, `#cohortes`,
-etc.), donc un lien profond ouvre directement la bonne section.
+## Interaction
+
+- **Cliquer une ligne** d’un tableau (Utilisateurs, Cohortes, Coachs) ouvre un
+  `SheetPanel` à droite : détail, entités liées et actions. Le menu `...` ne garde
+  que les actions immédiates et stoppe la propagation du clic.
+- Les formulaires courts (créer, modifier) restent des `Dialog`.
+- Les formulaires utilisent `Field`/`FieldGroup`, les états vides `Empty`, les
+  statuts `Badge`.
 
 ## Tables
 
 - **Utilisateurs** : recherche, filtre de rôle, plan Standard/Premium, cohortes,
-  candidatures, dernière activité ; création, édition, promotion/rétrogradation
-  coach, changement de plan, suppression.
-- **Cohortes** : nom, membres, coachs, manager, statut ; gestion des membres et
-  coachs dans un dialogue, archivage et suppression.
-- **Coachs** : cohortes coachées, cohortes managées, dernière action ;
-  rétrogradation avec récapitulatif des cohortes perdues.
-- **Audit** : table desktop, cartes mobile, recherche, filtre d’action, pagination.
+  candidatures, dernière activité ; le sheet expose l’édition, le changement de
+  plan, la promotion/rétrogradation coach et la suppression.
+- **Cohortes** : **supervision en lecture seule** (programme, statut,
+  responsable, membres, coachs). La création et la gestion des membres se font
+  dans l’espace coaching ; le sheet renvoie vers `/coach/cohorts/[id]`. Voir
+  [ADR-0015](../adr/0015-admin-navigation-et-cohortes.md).
+- **Coachs** : cohortes coachées, cohortes dont il est responsable, dernière
+  action ; le sheet permet la rétrogradation.
+- **Audit** : table desktop, cartes mobile, recherche, filtre d’action,
+  pagination.
 
-L’espace admin partage le modèle et le vocabulaire de l’espace coach : une
-**cohorte** est la même entité que le `coach_groups` technique, et son manager
-est désigné par les coachs affectés (voir
-[ADR-0014](../adr/0014-gestion-cohortes.md)).
+## Cohortes et « responsable »
+
+Une cohorte est le même objet (`coach_groups`) que dans l’espace coach. Un
+**responsable** (`manager_coach_user_id`) peut être désigné, mais c’est un
+**libellé** : il ne débloque aucun droit exclusif. Tout coach affecté à la
+cohorte peut l’archiver, la supprimer, y ajouter ou retirer des membres et des
+coachs, et changer le responsable. Voir
+[ADR-0014](../adr/0014-gestion-cohortes.md) et
+[ADR-0015](../adr/0015-admin-navigation-et-cohortes.md).
 
 ## Journal
 
@@ -45,7 +62,7 @@ section apparaît sans rechargement complet de la page.
 Toutes les mutations sensibles passent par `recordAuditEvent` :
 
 - rôles et profils utilisateurs ;
-- cohortes, membres, coachs et managers (création, renommage, programme,
+- cohortes, membres, coachs et responsables (création, renommage, programme,
   archivage) ;
 - clés API ;
 - plans et quotas IA (plans, cohortes, dérogations) ;
@@ -57,6 +74,6 @@ Les libellés d’actions sont humanisés dans l’UI (actions `group_*` libell�
 
 ## Vérifications
 
-- tests composants du tableau utilisateurs ;
+- tests composants du tableau utilisateurs et du shell de navigation ;
 - E2E : création de cohorte, conformité, demandes de suppression ;
 - CI 5/5.

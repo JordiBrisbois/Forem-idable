@@ -108,6 +108,7 @@ Les arbitrages sont documentés en ADR :
 - [0006 — cache et budget d'offres](adr/0006-cache-budget-offres.md)
 - [0013 — Better Auth, 2FA et passkeys](adr/0013-better-auth.md)
 - [0014 — gestion des cohortes (renommage, programme, manager)](adr/0014-gestion-cohortes.md)
+- [0015 — admin : navigation, supervision des cohortes, « responsable »](adr/0015-admin-navigation-et-cohortes.md)
 
 ## Limites connues
 
