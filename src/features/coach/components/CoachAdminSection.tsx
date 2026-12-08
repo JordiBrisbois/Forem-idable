@@ -1,28 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MoreHorizontal, ShieldPlus, ShieldX } from "lucide-react";
+import { Crown, GraduationCap, Search, ShieldPlus } from "lucide-react";
 import { UserPickerDialog } from "@/components/coach/UserPickerDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { LocalPagination } from "@/components/ui/local-pagination";
 import {
   Dialog,
   DialogContent,
@@ -31,8 +14,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { LocalPagination } from "@/components/ui/local-pagination";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { AdminCoachSheet } from "@/features/admin/components/AdminCoachSheet";
 import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils";
-import { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
+import type { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
 
 interface CoachAdminSectionProps {
   coaches: CoachUserSummary[];
@@ -45,6 +39,8 @@ interface CoachAdminSectionProps {
   onOpenCreateCoach: () => void;
 }
 
+const PAGE_SIZE = 8;
+
 export function CoachAdminSection({
   coaches,
   groups,
@@ -55,39 +51,40 @@ export function CoachAdminSection({
   onDemoteCoach,
   onOpenCreateCoach,
 }: CoachAdminSectionProps) {
-  const [demotionTargetId, setDemotionTargetId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const demotionTarget = coaches.find((entry) => entry.id === demotionTargetId) ?? null;
+  const [sheetCoach, setSheetCoach] = useState<CoachUserSummary | null>(null);
+  const [demotionTarget, setDemotionTarget] = useState<CoachUserSummary | null>(null);
+
   const demotionSummary = useMemo(() => {
     if (!demotionTarget) return null;
-
-    const coachedGroups = groups
-      .filter((group) => group.coaches.some((coach) => coach.id === demotionTarget.id))
-      .map((group) => group.name);
-    const managedGroups = groups
-      .filter((group) => group.managerCoachId === demotionTarget.id)
-      .map((group) => group.name);
-
     return {
-      coachedGroups,
-      managedGroups,
+      coachedGroups: groups
+        .filter((group) => group.coaches.some((coach) => coach.id === demotionTarget.id))
+        .map((group) => group.name),
+      managedGroups: groups
+        .filter((group) => group.managerCoachId === demotionTarget.id)
+        .map((group) => group.name),
     };
   }, [demotionTarget, groups]);
+
   const filteredCoaches = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     if (!normalizedSearch) return coaches;
 
     return coaches.filter((entry) =>
-      [entry.firstName, entry.lastName, entry.email].join(" ").toLowerCase().includes(normalizedSearch)
+      [entry.firstName, entry.lastName, entry.email]
+        .join(" ")
+        .toLowerCase()
+        .includes(normalizedSearch)
     );
   }, [coaches, search]);
-  const pageSize = 8;
-  const pageCount = Math.max(1, Math.ceil(filteredCoaches.length / pageSize));
+
+  const pageCount = Math.max(1, Math.ceil(filteredCoaches.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
-  const visibleCoaches = useMemo(
-    () => filteredCoaches.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filteredCoaches, safePage]
+  const visibleCoaches = filteredCoaches.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
   );
 
   return (
@@ -95,9 +92,9 @@ export function CoachAdminSection({
       <CardHeader className="border-b border-border/60 px-5 py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <CardTitle className="text-xl">Administration des coachs</CardTitle>
+            <CardTitle className="text-xl">Coachs</CardTitle>
             <CardDescription>
-              Gestion des accès coach, des promotions globales et des rétrogradations.
+              Accès coach, promotions et rétrogradations. Cliquez une ligne pour le détail.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -107,42 +104,41 @@ export function CoachAdminSection({
             </Button>
             <Button type="button" onClick={() => onPromoteCoachOpenChange(true)}>
               <ShieldPlus data-icon="inline-start" />
-              Promouvoir un coach
+              Promouvoir
             </Button>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="px-5 pb-5">
-        <FieldGroup className="mb-4 gap-3">
-          <Field>
-            <FieldLabel htmlFor="admin-coach-search">Recherche</FieldLabel>
-            <Input
-              id="admin-coach-search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Nom ou email..."
-            />
-          </Field>
-        </FieldGroup>
+      <CardContent className="flex flex-col gap-4 px-5 pb-5">
+        <div className="relative min-w-56">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder="Nom ou email..."
+            className="pl-9"
+            aria-label="Rechercher un coach"
+          />
+        </div>
+
         <div className="overflow-x-auto rounded-xl border">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Coach</TableHead>
                 <TableHead className="hidden md:table-cell">Cohortes coachées</TableHead>
-                <TableHead className="hidden lg:table-cell">Manager</TableHead>
+                <TableHead className="hidden lg:table-cell">Responsable de</TableHead>
                 <TableHead className="hidden xl:table-cell">Dernière action</TableHead>
-                <TableHead className="w-12 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visibleCoaches.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">
                     Aucun coach pour l’instant.
                   </TableCell>
                 </TableRow>
@@ -156,48 +152,45 @@ export function CoachAdminSection({
                     .map((group) => group.name);
 
                   return (
-                    <TableRow key={entry.id}>
+                    <TableRow
+                      key={entry.id}
+                      className="cursor-pointer"
+                      onClick={() => setSheetCoach(entry)}
+                    >
                       <TableCell>
                         <p className="font-medium">{getCoachUserDisplayName(entry)}</p>
                         <p className="text-xs text-muted-foreground">{entry.email}</p>
-                        <Badge variant="secondary" className="mt-1">coach</Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         {coachedGroups.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {coachedGroups.map((name) => (
-                              <Badge key={name} variant="outline">{name}</Badge>
+                              <Badge key={name} variant="outline">
+                                <GraduationCap data-icon="inline-start" />
+                                {name}
+                              </Badge>
                             ))}
                           </div>
                         ) : (
                           <span className="text-xs text-muted-foreground">Aucune</span>
                         )}
                       </TableCell>
-                      <TableCell className="hidden lg:table-cell text-xs text-muted-foreground">
-                        {managedGroups.length > 0 ? managedGroups.join(" • ") : "—"}
+                      <TableCell className="hidden lg:table-cell">
+                        {managedGroups.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {managedGroups.map((name) => (
+                              <Badge key={name} variant="info">
+                                <Crown data-icon="inline-start" />
+                                {name}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">
                         {formatCoachDate(entry.lastCoachActionAt, true)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`Actions pour ${getCoachUserDisplayName(entry)}`}
-                            >
-                              <MoreHorizontal className="size-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => setDemotionTargetId(entry.id)}>
-                              <ShieldX className="size-4" />
-                              Rétrograder
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );
@@ -206,20 +199,27 @@ export function CoachAdminSection({
             </TableBody>
           </Table>
         </div>
-        {filteredCoaches.length > 0 ? (
-          <div className="mt-4">
-              <LocalPagination
-              currentPage={safePage}
-              pageCount={pageCount}
-              totalCount={filteredCoaches.length}
-              pageSize={pageSize}
-              itemLabel="coachs"
-              compact
-              onPageChange={setPage}
-            />
-          </div>
-        ) : null}
+
+        <LocalPagination
+          currentPage={safePage}
+          pageCount={pageCount}
+          totalCount={filteredCoaches.length}
+          pageSize={PAGE_SIZE}
+          itemLabel="coachs"
+          compact
+          onPageChange={setPage}
+        />
       </CardContent>
+
+      <AdminCoachSheet
+        coach={sheetCoach}
+        groups={groups}
+        onOpenChange={(open) => !open && setSheetCoach(null)}
+        onDemote={(coach) => {
+          setSheetCoach(null);
+          setDemotionTarget(coach);
+        }}
+      />
 
       <UserPickerDialog
         open={isPromoteCoachOpen}
@@ -232,14 +232,14 @@ export function CoachAdminSection({
 
       <Dialog
         open={Boolean(demotionTarget)}
-        onOpenChange={(open) => !open && setDemotionTargetId(null)}
+        onOpenChange={(open) => !open && setDemotionTarget(null)}
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Rétrograder ce coach ?</DialogTitle>
             <DialogDescription>
               {demotionTarget
-                ? `${demotionTarget.email} perdra son rôle coach, ses attributions de cohorte et ses éventuels rôles de manager.`
+                ? `${demotionTarget.email} perdra son rôle coach, ses attributions de cohorte et ses éventuels rôles de responsable.`
                 : "Ce coach perdra son rôle."}
             </DialogDescription>
           </DialogHeader>
@@ -254,17 +254,17 @@ export function CoachAdminSection({
                 </p>
               </div>
               <div>
-                <p className="font-medium text-foreground">Cohortes managées</p>
+                <p className="font-medium text-foreground">Cohortes dont il est responsable</p>
                 <p>
                   {demotionSummary.managedGroups.length > 0
                     ? demotionSummary.managedGroups.join(" • ")
-                    : "Aucune cohorte managée"}
+                    : "Aucune cohorte"}
                 </p>
               </div>
             </div>
           ) : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDemotionTargetId(null)}>
+            <Button type="button" variant="outline" onClick={() => setDemotionTarget(null)}>
               Annuler
             </Button>
             <Button
@@ -273,7 +273,7 @@ export function CoachAdminSection({
               onClick={() => {
                 if (!demotionTarget) return;
                 onDemoteCoach(demotionTarget.id);
-                setDemotionTargetId(null);
+                setDemotionTarget(null);
               }}
             >
               Confirmer la rétrogradation

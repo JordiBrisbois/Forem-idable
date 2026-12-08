@@ -199,6 +199,7 @@ function AdminPageContent() {
       {section === "utilisateurs" ? (
         <AdminUsersSection
           users={users}
+          groups={groups}
           isLoading={page.isLoading}
           currentUserId={page.user.id}
           onRefresh={() => page.loadDashboard()}
@@ -212,12 +213,7 @@ function AdminPageContent() {
       ) : null}
 
       {section === "cohortes" ? (
-        <AdminCohortsSection
-          groups={groups}
-          users={users}
-          isLoading={page.isLoading}
-          onRefresh={() => page.loadDashboard()}
-        />
+        <AdminCohortsSection groups={groups} />
       ) : null}
 
       {section === "coachs" ? (

@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AdminUsersTable } from "@/features/admin/components/AdminUsersTable";
+import { AdminUserSheet } from "@/features/admin/components/AdminUserSheet";
 import { AdminUserDeleteDialog } from "@/features/admin/components/AdminUserDeleteDialog";
 import {
   AdminUserCreateDialog,
@@ -21,11 +22,12 @@ import {
 import { useAdminUsersDirectory } from "@/features/admin/components/useAdminUsersDirectory";
 import type { AdminCreatedAccountResponse } from "@/features/admin/adminApi";
 import type { UserRole } from "@/types/auth";
-import type { CoachUserSummary } from "@/types/coach";
+import type { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
 import type { SearchGoal } from "@/types/preferences";
 
 interface AdminUsersSectionProps {
   users: CoachUserSummary[];
+  groups?: CoachGroupSummary[];
   isLoading: boolean;
   currentUserId?: number;
   onRefresh: () => Promise<void> | void;
@@ -48,6 +50,7 @@ interface AdminUsersSectionProps {
 
 export function AdminUsersSection({
   users,
+  groups = [],
   isLoading,
   currentUserId,
   onPromoteCoach,
@@ -59,6 +62,7 @@ export function AdminUsersSection({
 }: AdminUsersSectionProps) {
   const directory = useAdminUsersDirectory(users);
   const [createOpen, setCreateOpen] = useState(false);
+  const [sheetUser, setSheetUser] = useState<CoachUserSummary | null>(null);
   const [editTarget, setEditTarget] = useState<CoachUserSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CoachUserSummary | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -137,10 +141,8 @@ export function AdminUsersSection({
         visibleUsers={directory.visible}
         isLoading={isLoading}
         currentUserId={currentUserId}
+        onOpenUser={setSheetUser}
         onEdit={setEditTarget}
-        onSetPlan={onSetPlan}
-        onPromoteCoach={onPromoteCoach}
-        onDemoteCoach={onDemoteCoach}
         onDelete={setDeleteTarget}
       />
 
@@ -151,6 +153,24 @@ export function AdminUsersSection({
         pageSize={directory.pageSize}
         itemLabel="utilisateurs"
         onPageChange={directory.setPage}
+      />
+
+      <AdminUserSheet
+        user={sheetUser}
+        groups={groups}
+        currentUserId={currentUserId ?? 0}
+        onOpenChange={(open) => !open && setSheetUser(null)}
+        onEdit={(user) => {
+          setSheetUser(null);
+          setEditTarget(user);
+        }}
+        onSetPlan={(userId, plan) => void onSetPlan(userId, plan)}
+        onPromoteCoach={(userId) => void onPromoteCoach(userId)}
+        onDemoteCoach={(userId) => void onDemoteCoach(userId)}
+        onDelete={(user) => {
+          setSheetUser(null);
+          setDeleteTarget(user);
+        }}
       />
 
       <AdminUserCreateDialog

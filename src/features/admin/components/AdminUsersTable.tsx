@@ -2,9 +2,6 @@
 
 import {
   MoreHorizontal,
-  ShieldMinus,
-  ShieldPlus,
-  Sparkles,
   Trash2,
   UserPen,
 } from "lucide-react";
@@ -53,10 +50,8 @@ interface AdminUsersTableProps {
   visibleUsers: CoachUserSummary[];
   isLoading: boolean;
   currentUserId?: number;
+  onOpenUser: (user: CoachUserSummary) => void;
   onEdit: (user: CoachUserSummary) => void;
-  onSetPlan: (userId: number, plan: "standard" | "premium") => Promise<boolean>;
-  onPromoteCoach: (userId: number) => Promise<boolean>;
-  onDemoteCoach: (userId: number) => Promise<boolean>;
   onDelete: (user: CoachUserSummary) => void;
 }
 
@@ -65,10 +60,8 @@ export function AdminUsersTable({
   visibleUsers,
   isLoading,
   currentUserId,
+  onOpenUser,
   onEdit,
-  onSetPlan,
-  onPromoteCoach,
-  onDemoteCoach,
   onDelete,
 }: AdminUsersTableProps) {
   return (
@@ -105,7 +98,11 @@ export function AdminUsersTable({
             </TableRow>
           ) : (
             visibleUsers.map((entry) => (
-              <TableRow key={entry.id}>
+              <TableRow
+                key={entry.id}
+                className="cursor-pointer"
+                onClick={() => onOpenUser(entry)}
+              >
                 <TableCell>
                   <div className="flex flex-col">
                     <span className="font-medium">{getCoachUserDisplayName(entry)}</span>
@@ -147,7 +144,7 @@ export function AdminUsersTable({
                 <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">
                   {formatCoachDate(entry.lastSeenAt, true)}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -160,41 +157,19 @@ export function AdminUsersTable({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => onOpenUser(entry)}>
+                        Ouvrir la fiche
+                      </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onEdit(entry)}>
                         <UserPen className="size-4" />
                         Modifier
                       </DropdownMenuItem>
-                      {entry.role === "user" && entry.aiPlan !== "premium" ? (
-                        <DropdownMenuItem onSelect={() => void onSetPlan(entry.id, "premium")}>
-                          <Sparkles className="size-4" />
-                          Passer en Premium
-                        </DropdownMenuItem>
-                      ) : null}
-                      {entry.role === "user" && entry.aiPlan === "premium" ? (
-                        <DropdownMenuItem onSelect={() => void onSetPlan(entry.id, "standard")}>
-                          Repasser en Standard
-                        </DropdownMenuItem>
-                      ) : null}
-                      {entry.role === "user" ? (
-                        <DropdownMenuItem onSelect={() => void onPromoteCoach(entry.id)}>
-                          <ShieldPlus className="size-4" />
-                          Promouvoir coach
-                        </DropdownMenuItem>
-                      ) : null}
-                      {entry.role === "coach" ? (
-                        <DropdownMenuItem onSelect={() => void onDemoteCoach(entry.id)}>
-                          <ShieldMinus className="size-4" />
-                          Rétrograder
-                        </DropdownMenuItem>
-                      ) : null}
+                      <DropdownMenuSeparator />
                       {entry.id !== currentUserId ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={() => onDelete(entry)}>
-                            <Trash2 className="size-4" />
-                            Supprimer
-                          </DropdownMenuItem>
-                        </>
+                        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(entry)}>
+                          <Trash2 className="size-4" />
+                          Supprimer
+                        </DropdownMenuItem>
                       ) : null}
                     </DropdownMenuContent>
                   </DropdownMenu>

@@ -1,23 +1,15 @@
 "use client";
 
-import {
-  Archive,
-  ArchiveRestore,
-  GraduationCap,
-  MoreHorizontal,
-  Trash2,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, GraduationCap, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -26,35 +18,42 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CoachGroupSummary } from "@/types/coach";
 import { groupMemberLabel } from "@/features/admin/components/adminCohortUtils";
+import { formatCoachDate } from "@/features/coach/utils";
+import type { CoachGroupSummary } from "@/types/coach";
 
 interface AdminCohortsTableProps {
   groups: CoachGroupSummary[];
   onOpenDetail: (group: CoachGroupSummary) => void;
-  onOpenMember: (group: CoachGroupSummary) => void;
-  onOpenCoach: (group: CoachGroupSummary) => void;
-  onOpenArchive: (group: CoachGroupSummary) => void;
-  onOpenDelete: (group: CoachGroupSummary) => void;
 }
 
-export function AdminCohortsTable({
-  groups,
-  onOpenDetail,
-  onOpenMember,
-  onOpenCoach,
-  onOpenArchive,
-  onOpenDelete,
-}: AdminCohortsTableProps) {
+export function AdminCohortsTable({ groups, onOpenDetail }: AdminCohortsTableProps) {
+  if (groups.length === 0) {
+    return (
+      <div className="p-5">
+        <Empty className="rounded-xl border border-dashed p-8">
+          <EmptyHeader>
+            <EmptyTitle>Aucune cohorte</EmptyTitle>
+            <EmptyDescription>
+              Les cohortes se créent depuis l’espace coaching. Elles apparaîtront ici dès la
+              première création.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    );
+  }
+
   return (
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Cohorte</TableHead>
+            <TableHead className="hidden sm:table-cell">Programme</TableHead>
             <TableHead>Membres</TableHead>
             <TableHead className="hidden md:table-cell">Coachs</TableHead>
-            <TableHead className="hidden lg:table-cell">Manager</TableHead>
+            <TableHead className="hidden lg:table-cell">Responsable</TableHead>
             <TableHead>Statut</TableHead>
             <TableHead className="w-12 text-right">Actions</TableHead>
           </TableRow>
@@ -63,22 +62,29 @@ export function AdminCohortsTable({
           {groups.map((group) => {
             const manager = group.coaches.find((coach) => coach.id === group.managerCoachId);
             return (
-              <TableRow key={group.id}>
+              <TableRow
+                key={group.id}
+                className="cursor-pointer"
+                onClick={() => onOpenDetail(group)}
+              >
                 <TableCell>
                   <p className="font-medium">{group.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    Créée le {new Date(group.createdAt).toLocaleDateString("fr-BE")}
+                    Créée le {formatCoachDate(group.createdAt)}
                   </p>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell text-sm">
+                  {group.programName ?? <span className="text-muted-foreground">—</span>}
                 </TableCell>
                 <TableCell>
                   <Badge variant="secondary">
-                    <Users className="size-3" />
+                    <Users data-icon="inline-start" />
                     {group.members.length}
                   </Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   <Badge variant="secondary">
-                    <GraduationCap className="size-3" />
+                    <GraduationCap data-icon="inline-start" />
                     {group.coaches.length}
                   </Badge>
                 </TableCell>
@@ -92,45 +98,12 @@ export function AdminCohortsTable({
                     <Badge variant="success">Active</Badge>
                   )}
                 </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Actions pour ${group.name}`}
-                      >
-                        <MoreHorizontal className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onSelect={() => onOpenDetail(group)}>
-                        Gérer la cohorte
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onOpenMember(group)}>
-                        <UserPlus className="size-4" />
-                        Ajouter un membre
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => onOpenCoach(group)}>
-                        <GraduationCap className="size-4" />
-                        Assigner un coach
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => onOpenArchive(group)}>
-                        {group.archivedAt ? (
-                          <ArchiveRestore className="size-4" />
-                        ) : (
-                          <Archive className="size-4" />
-                        )}
-                        {group.archivedAt ? "Réactiver" : "Archiver"}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem variant="destructive" onSelect={() => onOpenDelete(group)}>
-                        <Trash2 className="size-4" />
-                        Supprimer
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
+                  <Button asChild variant="ghost" size="icon-sm" aria-label={`Gérer ${group.name}`}>
+                    <Link href={`/coach/cohorts/${group.id}`}>
+                      <ArrowUpRight />
+                    </Link>
+                  </Button>
                 </TableCell>
               </TableRow>
             );
