@@ -353,7 +353,7 @@ export default function AccountPage() {
             <SectionHeader
               icon={Database}
               title="Données"
-              description="Exportez vos données ou demandez la suppression du compte."
+              description="Exportez vos données ou demandez leur suppression."
             />
             <div className="grid gap-4 xl:grid-cols-2">
               <DataExportSection
