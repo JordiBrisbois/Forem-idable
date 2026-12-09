@@ -1,4 +1,8 @@
-import { sanitizeUmamiScriptUrl } from "@/lib/analytics";
+import {
+  getAnalyticsProviderName,
+  isAnalyticsFlagEnabled,
+  sanitizeAnalyticsScriptUrl,
+} from "@/lib/analytics";
 import { isSearchGoal, type SearchGoal } from "@/types/preferences";
 
 export function sanitizeDisplayText(value?: string) {
@@ -53,8 +57,9 @@ export interface AppRuntimeConfig {
   auth: {
     passwordResetEnabled: boolean;
   };
-  umami: {
+  analytics: {
     enabled: boolean;
+    providerName: string;
     websiteId: string;
     scriptUrl: string;
   };
@@ -124,10 +129,20 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
         env.NEXT_PUBLIC_PASSWORD_RESET_ENABLED === "true" ||
         env.PASSWORD_RESET_ENABLED === "true",
     },
-    umami: {
-      enabled: env.UMAMI_ENABLED === "true",
-      websiteId: env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim() || "",
-      scriptUrl: sanitizeUmamiScriptUrl(env.NEXT_PUBLIC_UMAMI_SCRIPT_URL),
+    analytics: {
+      enabled: isAnalyticsFlagEnabled(
+        env.ANALYTICS_ENABLED ?? env.UMAMI_ENABLED
+      ),
+      providerName: getAnalyticsProviderName(
+        env.ANALYTICS_PROVIDER_NAME ?? env.UMAMI_PROVIDER_NAME
+      ),
+      websiteId:
+        env.NEXT_PUBLIC_ANALYTICS_WEBSITE_ID?.trim() ||
+        env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim() ||
+        "",
+      scriptUrl: sanitizeAnalyticsScriptUrl(
+        env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL ?? env.NEXT_PUBLIC_UMAMI_SCRIPT_URL
+      ),
     },
     features: {
       jobSearch: env.FEATURE_JOB_SEARCH !== "false",
@@ -167,7 +182,12 @@ function readEnvSource(): RuntimeEnvSource {
     ALLOW_PUBLIC_REGISTRATION: process.env.ALLOW_PUBLIC_REGISTRATION,
     FEATURE_JOB_SEARCH: process.env.FEATURE_JOB_SEARCH,
     DEFAULT_SEARCH_GOAL: process.env.DEFAULT_SEARCH_GOAL,
+    ANALYTICS_ENABLED: process.env.ANALYTICS_ENABLED,
+    ANALYTICS_PROVIDER_NAME: process.env.ANALYTICS_PROVIDER_NAME,
+    NEXT_PUBLIC_ANALYTICS_WEBSITE_ID: process.env.NEXT_PUBLIC_ANALYTICS_WEBSITE_ID,
+    NEXT_PUBLIC_ANALYTICS_SCRIPT_URL: process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL,
     UMAMI_ENABLED: process.env.UMAMI_ENABLED,
+    UMAMI_PROVIDER_NAME: process.env.UMAMI_PROVIDER_NAME,
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
     NEXT_PUBLIC_UMAMI_SCRIPT_URL: process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL,
   };

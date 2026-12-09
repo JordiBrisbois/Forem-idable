@@ -209,7 +209,7 @@ changer le nom du produit.
 | Fonctionnalités | `FEATURE_JOB_SEARCH`, `ALLOW_PUBLIC_REGISTRATION`, `DEFAULT_SEARCH_GOAL` |
 | Recherche d'offres | `ODWB_API_KEY` (synchronisation), `OFFERS_SYNC_ENABLED`, `ADZUNA_ENABLED` (+ `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`) |
 | Conformité | `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL`, `PRIVACY_SOURCE_URL` |
-| Analytics | `UMAMI_ENABLED`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_ALLOWED_HOSTS` |
+| Analytics | `ANALYTICS_ENABLED`, `ANALYTICS_PROVIDER_NAME`, `NEXT_PUBLIC_ANALYTICS_WEBSITE_ID`, `ANALYTICS_ALLOWED_HOSTS` (alias `UMAMI_*` acceptés) |
 
 `env.example` fait foi pour la liste complète.
 

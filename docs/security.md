@@ -129,8 +129,9 @@ reste sans liste de hash. Autres directives notables : `default-src 'self'`,
 `frame-ancestors 'none'`, `frame-src 'none'`, `object-src 'none'`,
 `base-uri 'self'`, `form-action 'self'`, `style-src 'self' 'unsafe-inline'`,
 `connect-src` limité aux API réellement appelées (ODWB, Le Forem, Adzuna), et
-`upgrade-insecure-requests`. Umami n'est ajouté à `script-src`/`connect-src` que
-s'il est explicitement activé et servi en HTTPS.
+`upgrade-insecure-requests`. Le script de mesure d'audience n'est ajouté à
+`script-src`/`connect-src` que s'il est explicitement activé, servi en HTTPS et
+hébergé sur un domaine de `ANALYTICS_ALLOWED_HOSTS` (alias `UMAMI_ALLOWED_HOSTS`).
 
 ## API externe
 

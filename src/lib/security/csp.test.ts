@@ -21,7 +21,7 @@ describe("Content-Security-Policy", () => {
   it("allows eval only in development and the analytics origin when enabled", () => {
     expect(buildCsp("abc123", { dev: true })).toContain("'unsafe-eval'");
 
-    const csp = buildCsp("abc123", { umamiOrigin: "https://stats.example.test" });
+    const csp = buildCsp("abc123", { analyticsOrigin: "https://stats.example.test" });
     expect(csp).toContain("https://stats.example.test");
   });
 });

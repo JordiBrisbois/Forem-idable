@@ -11,9 +11,10 @@ import {
 } from "@/features/consent/analyticsConsent";
 
 interface AnalyticsConsentProps {
-  umamiEnabled: boolean;
-  umamiWebsiteId: string;
-  umamiScriptUrl: string;
+  analyticsEnabled: boolean;
+  analyticsWebsiteId: string;
+  analyticsScriptUrl: string;
+  analyticsProviderName: string;
 }
 
 function subscribeHydration() {
@@ -21,20 +22,21 @@ function subscribeHydration() {
 }
 
 export function AnalyticsConsent({
-  umamiEnabled,
-  umamiWebsiteId,
-  umamiScriptUrl,
+  analyticsEnabled,
+  analyticsWebsiteId,
+  analyticsScriptUrl,
+  analyticsProviderName,
 }: AnalyticsConsentProps) {
   const effectiveChoice = useAnalyticsConsentChoice();
   const isHydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
 
-  const shouldShowBanner = isHydrated && umamiEnabled && effectiveChoice === null;
-  const shouldLoadUmami =
+  const shouldShowBanner = isHydrated && analyticsEnabled && effectiveChoice === null;
+  const shouldLoadAnalytics =
     isHydrated &&
-    umamiEnabled &&
+    analyticsEnabled &&
     effectiveChoice === "accepted" &&
-    umamiWebsiteId.length > 0 &&
-    umamiScriptUrl.length > 0;
+    analyticsWebsiteId.length > 0 &&
+    analyticsScriptUrl.length > 0;
 
   const handleAccept = () => {
     setAnalyticsConsentChoice("accepted");
@@ -46,10 +48,10 @@ export function AnalyticsConsent({
 
   return (
     <>
-      {shouldLoadUmami ? (
+      {shouldLoadAnalytics ? (
         <Script
-          src={umamiScriptUrl}
-          data-website-id={umamiWebsiteId}
+          src={analyticsScriptUrl}
+          data-website-id={analyticsWebsiteId}
           strategy="afterInteractive"
         />
       ) : null}
@@ -63,14 +65,14 @@ export function AnalyticsConsent({
         >
           <div className="space-y-2">
             <p className="text-sm leading-relaxed text-card-foreground">
-              {runtimeConfig.app.name} stocke localement les donn&eacute;es n&eacute;cessaires &agrave; son
-              fonctionnement, comme vos pr&eacute;f&eacute;rences d&apos;interface et votre choix de consentement.
-              Si vous vous connectez, vos candidatures et votre historique de recherche sont alors
-              enregistr&eacute;s dans votre compte.
+              {runtimeConfig.app.name} enregistre dans votre navigateur ce qui est nécessaire à son
+              fonctionnement : préférences d&apos;interface et choix de consentement. Si vous vous
+              connectez, vos candidatures et votre historique de recherche sont liés à votre compte.
             </p>
             <p className="text-sm leading-relaxed text-card-foreground">
-              Les statistiques anonymes de navigation via Umami sont facultatives. Voulez-vous les
-              autoriser pour nous aider &agrave; am&eacute;liorer l&apos;exp&eacute;rience ?
+              La mesure d&apos;audience via {analyticsProviderName} est facultative et anonyme.
+              L&apos;accepter nous aide à améliorer l&apos;expérience ; la refuser n&apos;enlève
+              aucune fonctionnalité.
             </p>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">

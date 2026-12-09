@@ -52,10 +52,10 @@ export default async function RootLayout({
   const pathname = requestHeaders.get("x-pathname") ?? "";
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
 
-  const umamiEnabled =
-    runtimeConfig.umami.enabled &&
-    runtimeConfig.umami.websiteId.length > 0 &&
-    runtimeConfig.umami.scriptUrl.length > 0;
+  const analyticsEnabled =
+    runtimeConfig.analytics.enabled &&
+    runtimeConfig.analytics.websiteId.length > 0 &&
+    runtimeConfig.analytics.scriptUrl.length > 0;
 
   // Validate the operator-supplied colour before it reaches the CSS block: an
   // invalid value is dropped rather than interpolated.
@@ -132,9 +132,10 @@ export default async function RootLayout({
           <Toaster richColors position="top-right" />
         </ThemeProvider>
         <AnalyticsConsent
-          umamiEnabled={umamiEnabled}
-          umamiWebsiteId={runtimeConfig.umami.websiteId}
-          umamiScriptUrl={runtimeConfig.umami.scriptUrl}
+          analyticsEnabled={analyticsEnabled}
+          analyticsWebsiteId={runtimeConfig.analytics.websiteId}
+          analyticsScriptUrl={runtimeConfig.analytics.scriptUrl}
+          analyticsProviderName={runtimeConfig.analytics.providerName}
         />
       </body>
     </html>

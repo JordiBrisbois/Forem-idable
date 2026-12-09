@@ -6,10 +6,14 @@
  * it explicitly. `strict-dynamic` lets the nonce-authorized bootstrap load the
  * rest without an allow-list of hashes.
  */
-export function getEnabledUmamiOrigin(): string | null {
-  if (process.env.UMAMI_ENABLED !== "true") return null;
+export function getEnabledAnalyticsOrigin(): string | null {
+  const enabled =
+    (process.env.ANALYTICS_ENABLED ?? process.env.UMAMI_ENABLED)?.trim().toLowerCase() === "true";
+  if (!enabled) return null;
 
-  const rawUrl = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL?.trim();
+  const rawUrl = (
+    process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL ?? process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL
+  )?.trim();
   if (!rawUrl) return null;
 
   try {
@@ -28,7 +32,7 @@ export function createNonce(): string {
 
 export function buildCsp(
   nonce: string,
-  options: { dev?: boolean; umamiOrigin?: string | null } = {}
+  options: { dev?: boolean; analyticsOrigin?: string | null } = {}
 ): string {
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (options.dev) {
@@ -42,9 +46,9 @@ export function buildCsp(
     "https://api.adzuna.com",
   ];
 
-  if (options.umamiOrigin) {
-    scriptSrc.push(options.umamiOrigin);
-    connectSrc.push(options.umamiOrigin);
+  if (options.analyticsOrigin) {
+    scriptSrc.push(options.analyticsOrigin);
+    connectSrc.push(options.analyticsOrigin);
   }
 
   return [
