@@ -5,9 +5,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ConditionalSiteFooter } from "@/components/conditional-site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { PublicSiteHeader } from "@/components/public-site-header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { runtimeConfig, serializeRuntimeConfig } from "@/config/runtime";
 import { sanitizeBrandColor } from "@/lib/brandColor";
+import { getCurrentUserReadOnly } from "@/lib/server/auth";
 import { AnalyticsConsent } from "@/components/consent/AnalyticsConsent";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -21,6 +23,9 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only code and credential strings use the mono face; preloading it makes
+  // every page download a font the landing never draws.
+  preload: false,
 });
 
 const logoFont = Sora({
@@ -55,6 +60,12 @@ export default async function RootLayout({
   // Validate the operator-supplied colour before it reaches the CSS block: an
   // invalid value is dropped rather than interpolated.
   const brandColor = sanitizeBrandColor(runtimeConfig.brand.color);
+  const isBare = isBareLayout(pathname);
+
+  // Resolve the session before rendering so the first paint already reflects it:
+  // signed-in visitors never see the anonymous CTA, and the client saves an
+  // `/api/auth/me` round-trip on every page.
+  const initialUser = isBare ? null : await getCurrentUserReadOnly();
 
   return (
     <html lang="fr" suppressHydrationWarning>
@@ -84,22 +95,38 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {isBareLayout(pathname) ? (
+          {isBare ? (
             children
           ) : (
-            <AuthProvider>
-              <SidebarProvider>
-                <AppSidebar />
-                <main className="flex min-h-screen w-full flex-1 flex-col overflow-x-hidden">
-                  <SiteHeader />
-                  <div className="flex-1 bg-muted/10">
+            <AuthProvider initialUser={initialUser}>
+              {initialUser ? (
+                <SidebarProvider>
+                  <AppSidebar />
+                  <main className="flex min-h-screen w-full flex-1 flex-col overflow-x-hidden">
+                    <SiteHeader />
+                    <div className="flex-1 bg-muted/10">
+                      <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
+                        {children}
+                      </div>
+                    </div>
+                    <ConditionalSiteFooter />
+                  </main>
+                </SidebarProvider>
+              ) : (
+                // Visitors get a server-rendered header instead of the app
+                // shell: the sidebar, its messaging hooks and its Radix menus
+                // are the bulk of the JS and none of it is usable without a
+                // session. Signing in swaps this branch on the next refresh.
+                <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
+                  <PublicSiteHeader />
+                  <main className="flex w-full flex-1 flex-col bg-muted/10">
                     <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
                       {children}
                     </div>
-                  </div>
+                  </main>
                   <ConditionalSiteFooter />
-                </main>
-              </SidebarProvider>
+                </div>
+              )}
             </AuthProvider>
           )}
           <Toaster richColors position="top-right" />

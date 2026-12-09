@@ -73,6 +73,20 @@ export const FOOTER_NAV_ITEMS: AppSidebarNavItem[] = [
   { title: "Confidentialité", url: "/privacy", icon: ShieldCheck },
 ];
 
+/**
+ * Navigation shown to visitors without a session, in the public header.
+ *
+ * The sidebar is not rendered for them: it would show account and workspace
+ * entries the middleware bounces back home. Only the public surfaces remain,
+ * plus the footer links that live in the sidebar for signed-in users.
+ */
+export function getPublicNavItems(): AppSidebarNavItem[] {
+  return [
+    ...getSidebarNavItems(undefined, false).filter((item) => item.url !== "/account"),
+    ...FOOTER_NAV_ITEMS,
+  ];
+}
+
 export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): AppSidebarNavItem[] {
   let items = [...BASE_NAV_ITEMS];
 

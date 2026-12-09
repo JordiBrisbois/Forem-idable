@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessagesSquare, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { AppLogo } from "@/components/branding/AppLogo";
@@ -18,7 +17,6 @@ import { AuthSidebarPanel } from "@/components/auth/AuthSidebarPanel";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchConversations } from "@/features/messages/messages.api";
 import { useMessagesStream } from "@/features/messages/hooks/useMessagesStream";
-import { Button } from "@/components/ui/button";
 import { runtimeConfig } from "@/config/runtime";
 import {
   Sidebar,
@@ -39,6 +37,7 @@ import {
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { ConversationPreview } from "@/types/messaging";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function AppSidebarBrand() {
   return (
@@ -127,25 +126,6 @@ function AppSidebarFooterLinks({ pathname }: { pathname: string }) {
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
-  );
-}
-
-function ThemeToggleButton() {
-  const { resolvedTheme, setTheme } = useTheme();
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => {
-        setTheme(resolvedTheme === "dark" ? "light" : "dark");
-      }}
-      className="rounded-full"
-    >
-      <Sun className="rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Changer le thème</span>
-    </Button>
   );
 }
 
@@ -322,7 +302,7 @@ export function AppSidebar() {
           <AuthSidebarPanel />
           <div className="flex items-center gap-2">
             <AppSidebarFooterLinks pathname={pathname} />
-            <ThemeToggleButton />
+            <ThemeToggle />
           </div>
         </div>
         <p className="mt-2 px-2 text-[11px] leading-4 text-muted-foreground">
