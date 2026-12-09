@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   SheetPanel,
   SheetPanelBody,
@@ -75,73 +76,80 @@ export function OfferPanel({
     : "N/A";
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetPanel size="xl" aria-label={`Offre : ${job.title}`}>
-        <SheetPanelHeader className="gap-1">
-          <SheetTitle className="text-base leading-snug sm:text-lg">{job.title}</SheetTitle>
-          <SheetDescription className="truncate text-xs sm:text-sm">
-            {job.company || "Entreprise non précisée"} • {job.location}
-          </SheetDescription>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-            <ContractTypeBadge contractType={job.contractType} />
-            {deadline ? (
-              <Badge
-                variant={deadline.urgent ? "destructive" : "outline"}
-                title={`Date de fin de diffusion : ${deadline.date}`}
-              >
-                {deadline.label}
+    <TooltipProvider delayDuration={120}>
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetPanel size="xl" aria-label={`Offre : ${job.title}`}>
+          <SheetPanelHeader className="gap-1">
+            <SheetTitle className="text-base leading-snug sm:text-lg">{job.title}</SheetTitle>
+            <SheetDescription className="truncate text-xs sm:text-sm">
+              {job.company || "Entreprise non précisée"} • {job.location}
+            </SheetDescription>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+              <ContractTypeBadge contractType={job.contractType} />
+              {deadline ? (
+                <Badge
+                  variant={deadline.urgent ? "destructive" : "outline"}
+                  title={`Date de fin de diffusion : ${deadline.date}`}
+                >
+                  {deadline.label}
+                </Badge>
+              ) : null}
+              <Badge variant="outline" className="hidden sm:inline-flex">
+                Publiée le {publicationLabel}
               </Badge>
-            ) : null}
-            <Badge variant="outline" className="hidden sm:inline-flex">
-              Publiée le {publicationLabel}
-            </Badge>
-            {pageHref ? (
-              <Button asChild variant="ghost" size="sm" className="ml-auto h-8 px-2">
-                <a href={pageHref} target="_blank" rel="noreferrer" aria-label="Ouvrir l'offre dans un onglet">
-                  <ExternalLink data-icon="inline-start" />
-                  <span className="hidden sm:inline">Ouvrir dans un onglet</span>
-                </a>
-              </Button>
-            ) : null}
-          </div>
-        </SheetPanelHeader>
-
-        <SheetPanelBody>
-          {status === "loading" ? (
-            <OfferDetailSkeleton />
-          ) : status === "error" ? (
-            <div className="flex flex-col gap-3">
-              <OfferDetailView
-                job={job}
-                details={details ? { ...details, description: undefined } : null}
-              />
-              <p className="text-xs text-muted-foreground">
-                {error ?? "Le détail complet n'a pas pu être chargé."}
-              </p>
+              {pageHref ? (
+                <Button asChild variant="ghost" size="sm" className="ml-auto h-8 px-2">
+                  <a
+                    href={pageHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Ouvrir l'offre dans un onglet"
+                  >
+                    <ExternalLink data-icon="inline-start" />
+                    <span className="hidden sm:inline">Ouvrir dans un onglet</span>
+                  </a>
+                </Button>
+              ) : null}
             </div>
-          ) : (
-            <div className="flex flex-col gap-5">
-              <OfferDetailView job={job} details={details} />
-              <OfferCvAdvice offerId={job.id} />
-              <SimilarOffers jobs={similar} onSelect={onOpenOffer} />
-            </div>
-          )}
-        </SheetPanelBody>
+          </SheetPanelHeader>
 
-        <SheetPanelFooter>
-          <OfferActions
-            job={job}
-            applied={applied}
-            isAuthenticated={isAuthenticated}
-            isApplicationsLoaded={isApplicationsLoaded}
-            onTrackApplication={onTrackApplication}
-            onRequireAuth={onRequireAuth}
-            mailtoHref={buildOfferMailtoLink(job, publicationLabel)}
-            pdfUrl={getJobPdfUrl(job)}
-            externalHref={getJobExternalUrl(job)}
-          />
-        </SheetPanelFooter>
-      </SheetPanel>
-    </Sheet>
+          <SheetPanelBody>
+            {status === "loading" ? (
+              <OfferDetailSkeleton />
+            ) : status === "error" ? (
+              <div className="flex flex-col gap-3">
+                <OfferDetailView
+                  job={job}
+                  details={details ? { ...details, description: undefined } : null}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {error ?? "Le détail complet n'a pas pu être chargé."}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5">
+                <OfferDetailView job={job} details={details} />
+                <OfferCvAdvice offerId={job.id} />
+                <SimilarOffers jobs={similar} onSelect={onOpenOffer} />
+              </div>
+            )}
+          </SheetPanelBody>
+
+          <SheetPanelFooter>
+            <OfferActions
+              job={job}
+              applied={applied}
+              isAuthenticated={isAuthenticated}
+              isApplicationsLoaded={isApplicationsLoaded}
+              onTrackApplication={onTrackApplication}
+              onRequireAuth={onRequireAuth}
+              mailtoHref={buildOfferMailtoLink(job, publicationLabel)}
+              pdfUrl={getJobPdfUrl(job)}
+              externalHref={getJobExternalUrl(job)}
+            />
+          </SheetPanelFooter>
+        </SheetPanel>
+      </Sheet>
+    </TooltipProvider>
   );
 }
