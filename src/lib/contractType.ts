@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 export const CONTRACT_TYPES = [
   "STAGE",
   "CDI",
@@ -13,8 +11,6 @@ export const CONTRACT_TYPES = [
 ] as const;
 
 export type ContractType = (typeof CONTRACT_TYPES)[number];
-
-export const contractTypeSchema = z.enum(CONTRACT_TYPES);
 
 /** Human-readable French labels for contract types. */
 export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {

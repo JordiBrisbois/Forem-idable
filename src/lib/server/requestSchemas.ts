@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { normalizeContractType } from "@/lib/contractType";
-import { searchHistoryEntrySchema } from "@/features/jobs/types/searchHistory";
+import { searchHistoryEntrySchema } from "@/features/jobs/types/searchHistory.schemas";
 import { Job } from "@/types/job";
-import { searchGoalSchema } from "@/types/preferences";
+import { searchGoalSchema } from "@/types/preferences.schemas";
 import { beneficiaryStageSchema } from "@/types/beneficiaryStage";
 
 export const applicationStatusSchema = z.enum([

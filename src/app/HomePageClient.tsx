@@ -1,13 +1,11 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import dynamic from "next/dynamic";
 import { SearchEngine, SearchState } from "@/components/search/SearchEngine";
 import { FeaturedSearch } from "@/types/featuredSearch";
 import type { PageSize } from "@/types/search";
 import { SearchHistoryPanel } from "@/features/jobs/components/SearchHistoryPanel";
-import { ExportDialog } from "@/features/jobs/components/ExportDialog";
-import { OfferPanel } from "@/features/jobs/components/offer-panel/OfferPanel";
-import { AuthRequiredDialog } from "@/components/auth/AuthRequiredDialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -20,9 +18,36 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HomePageHero } from "@/features/jobs/components/HomePageHero";
-import { HomeSearchResultsSection } from "@/features/jobs/components/HomeSearchResultsSection";
 import { useHomePageState } from "@/features/jobs/hooks/useHomePageState";
 import { runtimeConfig } from "@/config/runtime";
+
+// The results section pulls the table, the filters and their Radix primitives
+// (~180 KB raw). It only exists after a search, so it is split out of the
+// landing bundle and fetched when the first query returns.
+const HomeSearchResultsSection = dynamic(
+  () =>
+    import("@/features/jobs/components/HomeSearchResultsSection").then(
+      (module) => module.HomeSearchResultsSection
+    ),
+  {
+    loading: () => (
+      <div className="flex h-64 items-center justify-center rounded-2xl border border-border/60 bg-card">
+        <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    ),
+  }
+);
+const ExportDialog = dynamic(() =>
+  import("@/features/jobs/components/ExportDialog").then((module) => module.ExportDialog)
+);
+const OfferPanel = dynamic(() =>
+  import("@/features/jobs/components/offer-panel/OfferPanel").then(
+    (module) => module.OfferPanel
+  )
+);
+const AuthRequiredDialog = dynamic(() =>
+  import("@/components/auth/AuthRequiredDialog").then((module) => module.AuthRequiredDialog)
+);
 
 function DashboardPageSkeleton() {
   return (
@@ -92,8 +117,6 @@ function DashboardPageContent() {
   const page = useHomePageState();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
-  if (!page.isPageReady) return <DashboardPageSkeleton />;
-
   const featuredSearches = page.featuredSearches ?? [];
   const availableFeaturedSearches = !page.isFeaturedSearchesLoading ? featuredSearches : [];
   const searchFormInitialState = page.urlQuery ?? { booleanMode: page.settings.defaultSearchMode, goal: runtimeConfig.defaults.searchGoal };
@@ -121,7 +144,7 @@ function DashboardPageContent() {
   };
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 animate-in fade-in duration-500">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6">
       {page.hasSearched ? (
         <>
           <SearchFormSection
@@ -221,54 +244,60 @@ function DashboardPageContent() {
         </>
       )}
 
-      <ExportDialog
-        open={page.isExportDialogOpen}
-        onOpenChange={page.setIsExportDialogOpen}
-        exportTarget={page.exportTarget}
-        jobsCount={page.jobs.length}
-        selectedCount={page.selectedJobs.length}
-        selectedColumns={page.selectedExportColumns}
-        onToggleColumn={page.toggleColumn}
-        onSelectAllColumns={page.selectAllColumns}
-        onExport={() =>
-          page.applyExport({
-            jobs: page.jobs,
-            selectedJobs: page.selectedJobs,
-            lastSearchQuery: page.lastSearchQuery,
-          })
-        }
-      />
-
-      <OfferPanel
-        job={page.selectedJob}
-        open={page.isDetailsOpen}
-        onOpenChange={(open) => {
-          if (!open) page.closeJobDetails();
-        }}
-        details={page.offerDetails}
-        status={page.offerDetailsStatus}
-        error={page.offerDetailsError}
-        applied={page.selectedJob ? page.isApplied(page.selectedJob.id) : false}
-        isAuthenticated={page.isApplicationAuth}
-        isApplicationsLoaded={page.areApplicationsLoaded}
-        onTrackApplication={async (job) => {
-          await page.addApplication(job);
-        }}
-        onOpenOffer={(job) => page.openJobDetails(job)}
-        onRequireAuth={() => {
-          if (page.selectedJob) {
-            page.requestAuthForApplications([page.selectedJob]);
-          } else {
-            page.setIsAuthRequiredOpen(true);
+      {page.isExportDialogOpen ? (
+        <ExportDialog
+          open
+          onOpenChange={page.setIsExportDialogOpen}
+          exportTarget={page.exportTarget}
+          jobsCount={page.jobs.length}
+          selectedCount={page.selectedJobs.length}
+          selectedColumns={page.selectedExportColumns}
+          onToggleColumn={page.toggleColumn}
+          onSelectAllColumns={page.selectAllColumns}
+          onExport={() =>
+            page.applyExport({
+              jobs: page.jobs,
+              selectedJobs: page.selectedJobs,
+              lastSearchQuery: page.lastSearchQuery,
+            })
           }
-        }}
-      />
+        />
+      ) : null}
 
-      <AuthRequiredDialog
-        open={page.isAuthRequiredOpen}
-        onOpenChange={page.setIsAuthRequiredOpen}
-        onSuccess={page.replayPendingApplications}
-      />
+      {page.isDetailsOpen ? (
+        <OfferPanel
+          job={page.selectedJob}
+          open
+          onOpenChange={(open) => {
+            if (!open) page.closeJobDetails();
+          }}
+          details={page.offerDetails}
+          status={page.offerDetailsStatus}
+          error={page.offerDetailsError}
+          applied={page.selectedJob ? page.isApplied(page.selectedJob.id) : false}
+          isAuthenticated={page.isApplicationAuth}
+          isApplicationsLoaded={page.areApplicationsLoaded}
+          onTrackApplication={async (job) => {
+            await page.addApplication(job);
+          }}
+          onOpenOffer={(job) => page.openJobDetails(job)}
+          onRequireAuth={() => {
+            if (page.selectedJob) {
+              page.requestAuthForApplications([page.selectedJob]);
+            } else {
+              page.setIsAuthRequiredOpen(true);
+            }
+          }}
+        />
+      ) : null}
+
+      {page.isAuthRequiredOpen ? (
+        <AuthRequiredDialog
+          open
+          onOpenChange={page.setIsAuthRequiredOpen}
+          onSuccess={page.replayPendingApplications}
+        />
+      ) : null}
 
       <Dialog open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
         <DialogContent className="max-w-3xl">

@@ -3,15 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { SearchQuery } from "@/types/search";
-import {
-  SearchHistoryEntry,
-  searchHistoryArraySchema,
-} from "@/features/jobs/types/searchHistory";
+import { SearchHistoryEntry } from "@/features/jobs/types/searchHistory";
 import {
   fetchSearchHistory,
   addSearchHistoryEntry as apiAddSearchHistoryEntry,
   clearSearchHistory as apiClearSearchHistory,
 } from "@/lib/api/searchHistory";
+
+// Zod only runs when a signed-in visitor actually loads history. Keeping the
+// import here means the public landing never downloads the validator (~105 KB
+// raw) for a request it will not make.
+async function parseHistory(value: unknown): Promise<SearchHistoryEntry[]> {
+  const { searchHistoryArraySchema } = await import(
+    "@/features/jobs/types/searchHistory.schemas"
+  );
+  const parsed = searchHistoryArraySchema.safeParse(value);
+  return parsed.success ? parsed.data : [];
+}
 
 export function useSearchHistory() {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -29,8 +37,7 @@ export function useSearchHistory() {
 
     try {
       const { data } = await fetchSearchHistory();
-      const parsedHistory = searchHistoryArraySchema.safeParse(data.history);
-      setHistory(parsedHistory.success ? parsedHistory.data : []);
+      setHistory(await parseHistory(data.history));
     } catch {
       setHistory([]);
     } finally {
@@ -58,8 +65,7 @@ export function useSearchHistory() {
 
     try {
       const { data } = await apiAddSearchHistoryEntry(entry);
-      const parsedHistory = searchHistoryArraySchema.safeParse(data.history);
-      setHistory(parsedHistory.success ? parsedHistory.data : []);
+      setHistory(await parseHistory(data.history));
       return true;
     } catch {
       return false;

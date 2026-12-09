@@ -102,6 +102,7 @@ export function LocationAutocomplete({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
+                    aria-label="Lieu de travail"
                     className="w-full justify-between h-12 px-4 rounded-full bg-transparent border border-border focus:ring-2 focus:ring-primary/20 hover:bg-muted/20 text-left font-normal"
                 >
                     <div className="flex items-center gap-2 overflow-hidden text-muted-foreground w-full">

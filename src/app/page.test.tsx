@@ -44,6 +44,25 @@ vi.mock("@/components/jobs/JobTable", () => ({
   JobTable: () => <div>job-table</div>,
 }));
 
+vi.mock("@/features/jobs/components/HomeSearchResultsSection", () => ({
+  HomeSearchResultsSection: ({
+    onExportAll,
+    onExportSelected,
+  }: {
+    onExportAll: () => void;
+    onExportSelected: () => void;
+  }) => (
+    <div>
+      <button type="button" onClick={onExportAll}>
+        export-all
+      </button>
+      <button type="button" onClick={onExportSelected}>
+        export-selected
+      </button>
+    </div>
+  ),
+}));
+
 vi.mock("@/features/jobs/components/SearchHistoryPanel", () => ({
   SearchHistoryPanel: ({
     history,
@@ -127,7 +146,6 @@ describe("DashboardPage integration", () => {
         lastName: "User",
         role: "user",
       },
-      isPageReady: true,
       settings: { defaultSearchMode: "OR" },
       jobs: [sampleJob],
       isSearching: false,
@@ -237,8 +255,8 @@ describe("DashboardPage integration", () => {
   it("opens export dialog for all and selected targets", async () => {
     render(<DashboardPage />);
 
-    fireEvent.click(screen.getByText("export-all"));
-    fireEvent.click(screen.getByText("export-selected"));
+    fireEvent.click(await screen.findByText("export-all"));
+    fireEvent.click(await screen.findByText("export-selected"));
 
     const { openExportDialog } = mockUseHomePageState.mock.results[0].value as {
       openExportDialog: ReturnType<typeof vi.fn>;

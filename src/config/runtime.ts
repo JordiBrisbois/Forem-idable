@@ -1,5 +1,5 @@
 import { sanitizeUmamiScriptUrl } from "@/lib/analytics";
-import { searchGoalSchema, type SearchGoal } from "@/types/preferences";
+import { isSearchGoal, type SearchGoal } from "@/types/preferences";
 
 export function sanitizeDisplayText(value?: string) {
   return value?.trim().replace(/\\(['"])/g, "$1") || "";
@@ -81,7 +81,9 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
     env.APP_EXPORT_FILENAME_PREFIX?.trim() || sanitizeHyphenSlug(appName) || "app";
   const storageNamespace =
     env.APP_STORAGE_NAMESPACE?.trim() || sanitizeUnderscoreSlug(exportFilenamePrefix) || "app";
-  const parsedGoal = searchGoalSchema.safeParse(env.DEFAULT_SEARCH_GOAL);
+  const parsedGoal = isSearchGoal(env.DEFAULT_SEARCH_GOAL)
+    ? env.DEFAULT_SEARCH_GOAL
+    : undefined;
   const currentYear = new Date().getFullYear();
 
   return {
@@ -132,7 +134,7 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
       publicRegistration: env.ALLOW_PUBLIC_REGISTRATION !== "false",
     },
     defaults: {
-      searchGoal: parsedGoal.success ? parsedGoal.data : "job",
+      searchGoal: parsedGoal ?? "job",
     },
   };
 }

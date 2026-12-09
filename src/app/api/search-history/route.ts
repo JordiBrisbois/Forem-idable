@@ -5,7 +5,7 @@ import {
   clearSearchHistoryForUser,
   listSearchHistoryForUser,
 } from "@/lib/server/searchHistory";
-import { searchHistoryArraySchema } from "@/features/jobs/types/searchHistory";
+import { searchHistoryArraySchema } from "@/features/jobs/types/searchHistory.schemas";
 import { searchHistorySaveSchema } from "@/lib/server/requestSchemas";
 
 export const GET = withSessionHandler(

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import { contractTypeSchema } from "@/lib/contractType";
+import { contractTypeSchema } from "@/lib/contractType.schema";
 import { createJobAlert, deleteAllJobAlerts, listJobAlerts } from "@/lib/server/alerts/repository";
 
 function publicAlert(alert: Awaited<ReturnType<typeof createJobAlert>>) {

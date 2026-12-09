@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { contractTypeSchema } from "@/lib/contractType";
+import { contractTypeSchema } from "@/lib/contractType.schema";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { needsInitialSync, searchOffers } from "@/lib/server/offers/repository";
 import { suggestKeywords } from "@/lib/server/offers/taxonomy";

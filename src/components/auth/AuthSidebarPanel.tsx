@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ChevronsUpDown, LogIn, LogOut, UserPlus, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -26,7 +27,12 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 import { useAuth } from "@/components/auth/AuthProvider";
 import { logoutUser } from "@/lib/api/auth";
 import { toast } from "sonner";
-import { AuthFlow } from "@/components/auth/AuthFlow";
+
+// The sign-in form pulls in the Better Auth client and the passkey plugin.
+// Load it when the dialog opens instead of on every page of the shell.
+const AuthFlow = dynamic(() =>
+  import("@/components/auth/AuthFlow").then((module) => module.AuthFlow)
+);
 
 type AuthMode = "signin" | "signup";
 
@@ -206,19 +212,21 @@ export function AuthSidebarPanel() {
         </div>
       ) : null}
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogTitle className="sr-only">Connexion ou création de compte</DialogTitle>
-          <DialogDescription className="sr-only">
-            Connectez-vous par clé d&apos;accès ou mot de passe, ou créez un compte.
-          </DialogDescription>
-          <AuthFlow
-            initialMode={mode}
-            onModeChange={setMode}
-            onDone={() => setIsOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
+      {isOpen ? (
+        <Dialog open onOpenChange={setIsOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogTitle className="sr-only">Connexion ou création de compte</DialogTitle>
+            <DialogDescription className="sr-only">
+              Connectez-vous par clé d&apos;accès ou mot de passe, ou créez un compte.
+            </DialogDescription>
+            <AuthFlow
+              initialMode={mode}
+              onModeChange={setMode}
+              onDone={() => setIsOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </>
   );
 }

@@ -13,9 +13,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function AuthProvider({
+  children,
+  initialUser,
+}: {
+  children: React.ReactNode;
+  /**
+   * Session resolved by the root layout. When provided, the first render
+   * already knows whether the visitor is signed in, so the server can render
+   * the authenticated or anonymous UI directly and the client skips the
+   * `/api/auth/me` round-trip. `undefined` keeps the old fetch-on-mount path.
+   */
+  initialUser?: AuthUser | null;
+}) {
+  const [user, setUser] = useState<AuthUser | null>(initialUser ?? null);
+  const [isLoading, setIsLoading] = useState(initialUser === undefined);
 
   const refresh = async () => {
     setIsLoading(true);
@@ -31,10 +43,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
+    if (initialUser !== undefined) return;
+
     void (async () => {
       await refresh();
     })();
-  }, []);
+  }, [initialUser]);
 
   return (
     <AuthContext.Provider value={{ user, isLoading, refresh, setUser }}>

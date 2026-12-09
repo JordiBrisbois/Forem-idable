@@ -1,8 +1,6 @@
-import { z } from "zod";
+export const SEARCH_GOALS = ["internship", "job"] as const;
 
-export const searchGoalSchema = z.enum(["internship", "job"]);
-
-export type SearchGoal = z.infer<typeof searchGoalSchema>;
+export type SearchGoal = (typeof SEARCH_GOALS)[number];
 
 export const SEARCH_GOAL_LABELS: Record<SearchGoal, string> = {
   internship: "Stage",
@@ -10,5 +8,5 @@ export const SEARCH_GOAL_LABELS: Record<SearchGoal, string> = {
 };
 
 export function isSearchGoal(value: unknown): value is SearchGoal {
-  return searchGoalSchema.safeParse(value).success;
+  return typeof value === "string" && (SEARCH_GOALS as readonly string[]).includes(value);
 }

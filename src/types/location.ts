@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /** Belgian administrative division levels, ordered from broadest to narrowest. */
 export type LocationCategory =
   | "Pays"
@@ -30,15 +28,3 @@ export const LOCATION_CATEGORIES = [
 
 /** Display order used by the autocomplete groups. */
 export const CATEGORIES_ORDER: LocationCategory[] = [...LOCATION_CATEGORIES];
-
-export const locationCategorySchema = z.enum(LOCATION_CATEGORIES);
-
-export const locationEntrySchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  type: locationCategorySchema,
-  parentId: z.string().optional(),
-  code: z.string().optional(),
-  level: z.number().optional(),
-  postalCode: z.string().optional(),
-});

@@ -21,7 +21,7 @@ export function useHomePageState() {
   const searchParams = useSearchParams();
   const hasAppliedInitialUrlQuery = useRef(false);
   const { user } = useAuth();
-  const { settings, isLoaded } = useSettings();
+  const { settings } = useSettings();
   const jobSearch = useJobSearch();
   const selection = useSelectionJobs();
   const applications = useApplications();
@@ -254,7 +254,6 @@ export function useHomePageState() {
 
   return {
     user,
-    isPageReady: isLoaded,
     settings,
     selectedJob,
     isDetailsOpen: Boolean(location.offerId && selectedJob),

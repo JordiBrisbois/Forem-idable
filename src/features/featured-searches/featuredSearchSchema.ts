@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { searchGoalSchema } from "@/types/preferences";
+import { searchGoalSchema } from "@/types/preferences.schemas";
 
 const locationTypeSchema = z.enum([
   "Pays",
