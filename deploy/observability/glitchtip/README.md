@@ -68,6 +68,34 @@ ou publiez `127.0.0.1:8000:8000`.
    (`glitchtip-cli send-event -m "smoke test"`).
 6. Ajouter un monitor uptime **externe** sur l’app (pas GlitchTip lui-même).
 
+## MCP (optionnel)
+
+GlitchTip embarque un serveur MCP (Streamable HTTP) sur `/mcp`. Pour l’activer :
+
+1. Service `GlitchTip/Stack` → Environment Variables → `GLITCHTIP_ENABLE_MCP=True`
+2. Restart. Vérifier : `curl -i https://glitch.brisbois.dev/mcp` → `401` avec
+   `Www-Authenticate` (et non `404`).
+
+Côté Command Code (scope utilisateur, réutilisable entre projets) :
+
+```bash
+cmd mcp add --scope user --transport http glitchtip https://glitch.brisbois.dev/mcp
+```
+
+Puis `/mcp` dans une session (ou `cmd mcp auth glitchtip`) pour le flux OAuth.
+Si le client n’utilise pas OAuth, créer un token `mcp-command-code` avec
+`Organization: read`, `Projects: read`, `Events: read` (+ `Events: write` pour
+`update_issue`), puis :
+
+```bash
+cmd mcp add --scope user --transport http glitchtip https://glitch.brisbois.dev/mcp \
+  --header "Authorization: Bearer <TOKEN>"
+```
+
+Les outils `list_logs`/`get_log` restent vides tant que
+`GLITCHTIP_ENABLE_LOGS=False` ; les outils performance restent vides tant que
+l’application n’envoie pas de traces.
+
 ## Exploitation
 
 - **Sauvegardes** : `pg_dump` du Postgres GlitchTip + volume `glitchtip-uploads`
