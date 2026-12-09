@@ -32,6 +32,11 @@ Ne publiez **pas** `8000:8000` sur l’hôte : Coolify écoute déjà sur 8000. 
 `expose: ["8000"]` et laissez Traefik router le domaine. C’est ce qui a bloqué le
 premier déploiement.
 
+Ne mettez **pas** de healthcheck HTTP `wget`/`curl` sur le conteneur GlitchTip :
+l’image n’embarque pas ces outils, le healthcheck échoue et Traefik renvoie 503.
+Le compose se contente du healthcheck Postgres ; surveillez GlitchTip avec un
+monitor externe.
+
 ### Fallback sans MCP
 
 Même compose via l’UI Coolify (Service → Docker Compose), puis le même parcours
