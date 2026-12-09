@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, resetPasswordRequestSchema } from "@/lib/server/requestSchemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -60,7 +61,18 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json({ success: true });
-    } catch {
+    } catch (error) {
+      logServerEvent({
+        category: "auth",
+        action: "reset_password_error",
+        level: "error",
+        meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "auth",
+        action: "reset_password_error",
+        route: "/api/auth/reset-password",
+      });
       return NextResponse.json({ error: "Réinitialisation impossible." }, { status: 500 });
     }
   });

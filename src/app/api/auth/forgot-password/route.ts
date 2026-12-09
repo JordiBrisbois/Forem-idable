@@ -3,6 +3,7 @@ import { appBaseUrl } from "@/lib/server/mailer";
 import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { forgotPasswordRequestSchema, readValidatedJson } from "@/lib/server/requestSchemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -70,7 +71,18 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json({ message: GENERIC_SUCCESS_MESSAGE });
-    } catch {
+    } catch (error) {
+      logServerEvent({
+        category: "auth",
+        action: "forgot_password_error",
+        level: "error",
+        meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "auth",
+        action: "forgot_password_error",
+        route: "/api/auth/forgot-password",
+      });
       return NextResponse.json({ error: "Envoi impossible." }, { status: 500 });
     }
   });

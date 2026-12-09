@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { countOffersFirstSeenSince, getMirrorStatus } from "@/lib/server/offers/repository";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +39,18 @@ export async function GET(request: Request) {
       { ...status, newOffers },
       { headers: { "cache-control": "no-store" } }
     );
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "offers",
+      action: "status_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "status_failed",
+      route: "/api/offers/status",
+    });
     return NextResponse.json(
       { offers: 0, lastSyncAt: null, lastSyncStatus: null, ageMinutes: null, stale: true, newOffers: null },
       { status: 503 }

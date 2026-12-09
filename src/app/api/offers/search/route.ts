@@ -4,6 +4,8 @@ import { contractTypeSchema } from "@/lib/contractType.schema";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { needsInitialSync, searchOffers } from "@/lib/server/offers/repository";
 import { suggestKeywords } from "@/lib/server/offers/taxonomy";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -124,8 +126,19 @@ export async function POST(request: Request) {
       { ...result, suggestions, fuzzy: fuzzyApplied },
       { headers: { "x-offers-source": "mirror" } }
     );
-  } catch {
+  } catch (error) {
     // The mirror is a database read: a failure here is ours, not the provider's.
+    logServerEvent({
+      category: "offers",
+      action: "search_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "search_failed",
+      route: "/api/offers/search",
+    });
     return NextResponse.json(
       { error: "Service d'offres indisponible.", reason: "unavailable" },
       { status: 503 }

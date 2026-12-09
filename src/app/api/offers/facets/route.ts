@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { getOfferFacets } from "@/lib/server/offers/repository";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +30,18 @@ export async function GET() {
         "cache-control": "public, max-age=60",
       },
     });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "offers",
+      action: "facets_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "facets_failed",
+      route: "/api/offers/facets",
+    });
     return NextResponse.json({ regimes: [], sectors: [], languages: [] });
   }
 }

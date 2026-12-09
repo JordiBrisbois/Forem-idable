@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
 import { getSimilarOffers } from "@/lib/server/offers/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,18 @@ export async function GET(
   try {
     const jobs = await getSimilarOffers(id, 3);
     return NextResponse.json({ jobs }, { headers: { "cache-control": "public, max-age=300" } });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "offers",
+      action: "similar_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "similar_failed",
+      route: "/api/offers/[id]/similar",
+    });
     return NextResponse.json({ jobs: [] }, { status: 503 });
   }
 }

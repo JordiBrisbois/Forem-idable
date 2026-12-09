@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { listActiveFeaturedSearches } from "@/lib/server/featuredSearches";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export async function GET() {
   try {
@@ -17,7 +19,18 @@ export async function GET() {
     }
     const featuredSearches = await listActiveFeaturedSearches();
     return NextResponse.json({ featuredSearches });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "offers",
+      action: "featured_searches_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "featured_searches_failed",
+      route: "/api/featured-searches",
+    });
     return NextResponse.json(
       { error: "Chargement des recherches mises en avant impossible." },
       { status: 500 }

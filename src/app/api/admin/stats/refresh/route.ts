@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { refreshOfferStats } from "@/lib/server/stats/repository";
 import { notifyStatsChanged } from "@/lib/server/realtimePublishers";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,11 @@ export const POST = withSessionHandler(
         computedAt: snapshot.computedAt,
       });
     } catch (error) {
+      void captureServerException(error, {
+        category: "stats",
+        action: "manual_refresh_failed",
+        route: "/api/admin/stats/refresh",
+      });
       return NextResponse.json(
         { ok: false, error: error instanceof Error ? error.message : "unknown" },
         { status: 502 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { countOffersByContractType } from "@/lib/server/offers/repository";
 import { CONTRACT_TYPE_LABELS } from "@/lib/contractType";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -37,8 +39,19 @@ export async function GET() {
     }));
 
     return NextResponse.json({ types }, { headers: { "x-offers-source": "mirror" } });
-  } catch {
+  } catch (error) {
     // Never break the UI: an empty list makes the client fall back to defaults.
+    logServerEvent({
+      category: "offers",
+      action: "contract_types_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "contract_types_failed",
+      route: "/api/offers/contract-types",
+    });
     return NextResponse.json({ types: [] });
   }
 }

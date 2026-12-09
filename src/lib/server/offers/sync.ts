@@ -1,4 +1,5 @@
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { refreshOfferStats } from "@/lib/server/stats/repository";
 import {
   deleteOffersSyncedBefore,
@@ -58,6 +59,11 @@ export async function runOffersSync(options: SyncOptions = {}): Promise<SyncResu
         level: "warn",
         meta: { error: error instanceof Error ? error.message : "unknown" },
       });
+      void captureServerException(error, {
+        category: "offers",
+        action: "neighbors_refresh_failed",
+        worker: "offers",
+      });
     });
 
     // The stats page reads precomputed snapshots; a stats failure must never
@@ -68,6 +74,11 @@ export async function runOffersSync(options: SyncOptions = {}): Promise<SyncResu
         action: "refresh_failed",
         level: "warn",
         meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "stats",
+        action: "refresh_failed",
+        worker: "offers",
       });
     });
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
 import { getOfferJob } from "@/lib/server/offers/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
@@ -46,6 +47,11 @@ export async function GET(
       action: "detail_route_error",
       level: "error",
       meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "detail_route_error",
+      route: "/api/offers/[id]",
     });
     return NextResponse.json(EMPTY);
   }

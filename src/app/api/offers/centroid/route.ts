@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { getLocationCentroid } from "@/lib/server/offers/repository";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +39,18 @@ export async function GET(request: Request) {
     return NextResponse.json(centroid, {
       headers: { "cache-control": "public, max-age=300" },
     });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "offers",
+      action: "centroid_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "offers",
+      action: "centroid_failed",
+      route: "/api/offers/centroid",
+    });
     return NextResponse.json({ error: "Indisponible." }, { status: 503 });
   }
 }

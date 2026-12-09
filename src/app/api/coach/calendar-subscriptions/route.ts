@@ -13,6 +13,7 @@ import {
   ValidationError,
 } from "@/lib/server/errors";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import {
   calendarSubscriptionCreateSchema,
   readValidatedJson,
@@ -88,6 +89,13 @@ export async function POST(request: NextRequest) {
           error: message || "unknown",
         },
       });
+      if (!isExpected) {
+        void captureServerException(error, {
+          category: "coach",
+          action: "calendar_subscription_failed",
+          route: "/api/coach/calendar-subscriptions",
+        });
+      }
 
       return handleApiError(error, {
         fallbackMessage: "Gestion du calendrier impossible.",

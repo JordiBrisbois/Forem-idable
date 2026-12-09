@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { runtimeConfig } from "@/config/runtime";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import * as schema from "@/lib/server/schema";
 
 declare global {
@@ -59,6 +60,10 @@ function createPool() {
       action: "pool_error",
       level: "error",
       meta: { error: error instanceof Error ? error.message : String(error) },
+    });
+    void captureServerException(error, {
+      category: "db",
+      action: "pool_error",
     });
   });
 

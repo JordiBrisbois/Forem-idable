@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
 import { buildCalendarSubscriptionIcs } from "@/lib/server/calendarSubscriptions";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export async function GET(
   _request: NextRequest,
@@ -36,7 +38,18 @@ export async function GET(
         "X-Robots-Tag": "noindex, nofollow, noarchive",
       },
     });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "calendar",
+      action: "subscription_feed_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "calendar",
+      action: "subscription_feed_failed",
+      route: "/api/calendar/subscriptions/[token]",
+    });
     return new NextResponse("Calendar unavailable", { status: 500 });
   }
 }

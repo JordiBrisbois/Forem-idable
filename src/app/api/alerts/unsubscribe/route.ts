@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { unsubscribeJobAlert } from "@/lib/server/alerts/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +68,18 @@ export async function GET(request: Request) {
     return updated
       ? page("Alerte désactivée", "Vous ne recevrez plus d'emails pour cette recherche.")
       : page("Lien inconnu", "Cette alerte n'existe plus ou a déjà été supprimée.");
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "alerts",
+      action: "unsubscribe_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "alerts",
+      action: "unsubscribe_failed",
+      route: "/api/alerts/unsubscribe",
+    });
     return page(
       "Service indisponible",
       "La désinscription n'a pas pu être enregistrée. Réessayez dans quelques instants."

@@ -1,4 +1,5 @@
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { isResendConfigured } from "@/lib/server/mailer";
 import { searchOffers } from "@/lib/server/offers/repository";
 import { sendAlertsDigestEmail, type AlertEmailSection } from "./email";
@@ -103,6 +104,11 @@ export async function runAlertsDigest(options: {
           level: "warn",
           meta: { alertId: alert.id, error: error instanceof Error ? error.message : "unknown" },
         });
+        void captureServerException(error, {
+          category: "alerts",
+          action: "digest_failed",
+          worker: "alerts",
+        });
       }
     }
 
@@ -124,6 +130,11 @@ export async function runAlertsDigest(options: {
         action: "digest_failed",
         level: "warn",
         meta: { userId: recipient.userId, error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "alerts",
+        action: "digest_failed",
+        worker: "alerts",
       });
     }
   }

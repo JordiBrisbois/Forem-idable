@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getOfferStatsCached } from "@/lib/server/stats/repository";
 import { JOB_FAMILY_LABEL_BY_ID } from "@/lib/server/offers/taxonomy";
 import { formatStatPercent } from "@/lib/stats/format";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,20 @@ function escapeCsv(value: string | number): string {
  * the numbers in a spreadsheet. Aggregated data only, no personal information.
  */
 export async function GET() {
-  const { snapshot } = await getOfferStatsCached().catch(() => ({ snapshot: null }));
+  const { snapshot } = await getOfferStatsCached().catch((error: unknown) => {
+    logServerEvent({
+      category: "stats",
+      action: "csv_export_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "stats",
+      action: "csv_export_failed",
+      route: "/api/offers/stats/csv",
+    });
+    return { snapshot: null };
+  });
 
   if (!snapshot) {
     return NextResponse.json({ error: "Aucune donnée disponible." }, { status: 503 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { runOffersSync } from "@/lib/server/offers/sync";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,11 @@ export const POST = withSessionHandler(
       const result = await runOffersSync();
       return NextResponse.json({ ok: true, ...result });
     } catch (error) {
+      void captureServerException(error, {
+        category: "offers",
+        action: "manual_sync_failed",
+        route: "/api/admin/offers/sync",
+      });
       return NextResponse.json(
         {
           ok: false,

@@ -6,6 +6,7 @@ import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { isEmailUniqueViolation } from "@/lib/server/errors";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson, registerRequestSchema } from "@/lib/server/requestSchemas";
@@ -75,13 +76,26 @@ export async function POST(request: NextRequest) {
         })) as { headers?: Headers };
 
         return withAuthCookies(NextResponse.json({ user }), result.headers);
-      } catch {
+      } catch (error) {
         // The account exists; the client can log in manually if the session
         // creation failed.
+        void captureServerException(error, {
+          category: "auth",
+          action: "register_session_failed",
+          route: "/api/auth/register",
+        });
         return NextResponse.json({ user });
       }
     } catch (error) {
       const isDuplicate = isEmailUniqueViolation(error);
+
+      if (!isDuplicate) {
+        void captureServerException(error, {
+          category: "auth",
+          action: "register_failed",
+          route: "/api/auth/register",
+        });
+      }
 
       return NextResponse.json(
         {

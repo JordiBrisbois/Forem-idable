@@ -35,8 +35,18 @@ conteneur, pas un rebuild d’image.
   `captureServerException()` (`src/lib/server/observability/sentry.ts`) :
   - `withSessionHandler` / `withExternalHandler` pour les 5xx non métier ;
   - migration au boot (`instrumentation.ts`) ;
-  - workers offres, alertes et Scout.
+  - workers offres, alertes et Scout, y compris les échecs par destinataire
+    du digest ;
+  - routes publiques qui dégradent leur réponse (recherche/offres, lieux, PDF,
+    calendrier, mise en avant) ;
+  - authentification (`login`, `logout`, mot de passe, inscription) et `setup` ;
+  - conseil CV quand le fournisseur IA échoue (`CvAiError`) ;
+  - erreur du pool Postgres (perte de connexion).
   Les `AppError` 400/403/404/409 attendues ne sont pas envoyées.
+  Les erreurs de credentials et de demande de reset (qui peuvent contenir
+  l’adresse email) ne sont volontairement pas remontées. `/api/health` (sonde
+  liveness) et `/api/auth/me` (appelé en boucle) ne le sont pas non plus, pour
+  éviter de saturer le tracker quand la base est momentanément indisponible.
 
 ## Client
 

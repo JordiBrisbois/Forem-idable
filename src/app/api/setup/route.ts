@@ -4,6 +4,7 @@ import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { ConflictError, handleApiError, isEmailUniqueViolation } from "@/lib/server/errors";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -69,6 +70,11 @@ export async function POST(request: NextRequest) {
         action: "setup_failed",
         level: "error",
         meta: { error: message },
+      });
+      void captureServerException(error, {
+        category: "admin",
+        action: "setup_failed",
+        route: "/api/setup",
       });
 
       return handleApiError(error, { fallbackMessage: "Configuration impossible." });

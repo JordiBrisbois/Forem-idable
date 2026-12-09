@@ -6,6 +6,7 @@ import type { LocationEntry } from "@/types/location";
 import { serverConfig } from "@/config/runtime.server";
 import { getCurrentUser } from "@/lib/server/auth";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 
@@ -291,6 +292,11 @@ export async function POST(request: NextRequest) {
       action: "adzuna_provider_error",
       level: "error",
       meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "external",
+      action: "adzuna_provider_error",
+      route: "/api/providers/adzuna/search",
     });
     return NextResponse.json({ jobs: [], total: 0, enabled: true }, { status: 500 });
   }

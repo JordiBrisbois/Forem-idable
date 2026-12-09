@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/server/auth";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 const encoder = new TextEncoder();
 
@@ -124,7 +126,21 @@ export async function GET(
           }
           shouldContinue = await poll();
         }
-      } catch {
+      } catch (error) {
+        logServerEvent({
+          category: "scout",
+          action: "stream_failed",
+          level: "error",
+          meta: {
+            jobId,
+            error: error instanceof Error ? error.message : "unknown",
+          },
+        });
+        void captureServerException(error, {
+          category: "scout",
+          action: "stream_failed",
+          route: "/api/scout/jobs/[jobId]/stream",
+        });
         controller.close();
       }
     },

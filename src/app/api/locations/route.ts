@@ -4,6 +4,7 @@ import { getLocationsCacheStore } from "@/lib/server/cache";
 import { cachedResource, type LoaderResult } from "@/lib/server/cache/cached";
 import { reserveOdwbCall } from "@/lib/server/cache/budget";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import type { LocationCategory, LocationEntry } from "@/types/location";
 
@@ -309,6 +310,11 @@ export async function GET(request: NextRequest) {
       action: "locations_api_error",
       level: "error",
       meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "locations",
+      action: "locations_api_error",
+      route: "/api/locations",
     });
     return NextResponse.json({ entries: [], total: 0, source: "error" }, { status: 500 });
   }

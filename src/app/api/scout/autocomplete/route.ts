@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { searchPlaces } from "@/lib/server/scoutNominatim";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -37,7 +39,18 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ suggestions });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "scout",
+      action: "autocomplete_failed",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "scout",
+      action: "autocomplete_failed",
+      route: "/api/scout/autocomplete",
+    });
     return NextResponse.json({ suggestions: [] });
   }
 }

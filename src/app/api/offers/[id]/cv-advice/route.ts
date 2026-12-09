@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { isValidForemOfferId } from "@/lib/forem";
 import { checkRateLimit } from "@/lib/server/rateLimit";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import {
   CvAiError,
   CvOfferNotFoundError,
@@ -64,6 +65,11 @@ export const POST = withSessionHandler(
         return NextResponse.json({ error: error.message }, { status: 429 });
       }
       if (error instanceof CvAiError) {
+        void captureServerException(error, {
+          category: "cv",
+          action: `ai_${error.code}`,
+          route: "/api/offers/[id]/cv-advice",
+        });
         const status = error.code === "not_configured" ? 503 : 502;
         return NextResponse.json({ error: error.message }, { status });
       }

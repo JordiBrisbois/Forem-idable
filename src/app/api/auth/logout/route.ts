@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
 import { deleteSession, getCurrentUser } from "@/lib/server/auth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 
@@ -49,7 +51,18 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    logServerEvent({
+      category: "auth",
+      action: "logout_error",
+      level: "error",
+      meta: { error: error instanceof Error ? error.message : "unknown" },
+    });
+    void captureServerException(error, {
+      category: "auth",
+      action: "logout_error",
+      route: "/api/auth/logout",
+    });
     return NextResponse.json({ error: "Déconnexion impossible." }, { status: 500 });
   }
 }

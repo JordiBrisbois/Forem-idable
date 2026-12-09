@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -85,6 +86,11 @@ export async function GET(
             action: "pdf_proxy_failed",
             level: "error",
             meta: { error: error instanceof Error ? error.message : "unknown" },
+        });
+        void captureServerException(error, {
+            category: "offers",
+            action: "pdf_proxy_failed",
+            route: "/api/pdf/[id]",
         });
         return new NextResponse("Internal proxy server error", { status: 500 });
     }
