@@ -19,6 +19,17 @@ const optionalNumber = z.preprocess(
   z.number().int().positive().optional()
 );
 
+const optionalSampleRate = z.preprocess(
+  (value) => {
+    if (typeof value !== "string") return value;
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : value;
+  },
+  z.number().min(0).max(1).optional()
+);
+
 const booleanFlag = z.preprocess((value) => {
   if (typeof value !== "string") return value;
   return value.trim().toLowerCase() === "true";
@@ -51,6 +62,18 @@ const baseServerEnvSchema = z.object({
   RATE_LIMIT_MEMORY_MAX_ENTRIES: optionalNumber,
   SERVER_TIMING_LOGS: optionalString,
   SERVER_AUDIT_LOGS: optionalString,
+
+  // Observability (optional). Runtime DSN/enable flags drive the SDK at boot;
+  // the build-time names are only used by the source-map upload plugin.
+  SENTRY_DSN: optionalString,
+  SENTRY_ENABLED: optionalString,
+  SENTRY_ENVIRONMENT: optionalString,
+  SENTRY_RELEASE: optionalString,
+  SENTRY_TRACES_SAMPLE_RATE: optionalSampleRate,
+  SENTRY_URL: optionalString,
+  SENTRY_ORG: optionalString,
+  SENTRY_PROJECT: optionalString,
+  SENTRY_AUTH_TOKEN: optionalString,
 
   AUDIT_HASH_SECRET: z
     .string()

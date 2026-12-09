@@ -21,6 +21,11 @@ function hashUserId(userId: number): string {
   return createHmac("sha256", secret).update(String(userId)).digest("hex").slice(0, 16);
 }
 
+/** Hashed user id, safe to attach to an external error tracker. */
+export function getHashedUserId(userId: number): string {
+  return hashUserId(userId);
+}
+
 function isTimingEnabled() {
   return process.env.SERVER_TIMING_LOGS?.trim().toLowerCase() === "true";
 }

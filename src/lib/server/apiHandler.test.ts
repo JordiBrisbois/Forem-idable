@@ -8,6 +8,11 @@ const mockGetCurrentUser = vi.fn();
 const mockRequireCoachAccess = vi.fn();
 const mockRequireAdminAccess = vi.fn();
 const mockRequireExternalApiAccess = vi.fn();
+const mockCaptureServerException = vi.fn();
+
+vi.mock("@/lib/server/observability/sentry", () => ({
+  captureServerException: (...args: unknown[]) => mockCaptureServerException(...args),
+}));
 
 // Only the access layer is mocked. The wrapper under test uses the real CSRF
 // check, Zod schemas, and error mapping so this exercises their integration.
@@ -158,6 +163,14 @@ describe("withSessionHandler", () => {
     const unexpectedResponse = await unexpected(getRequest("/api/account"));
     expect(unexpectedResponse.status).toBe(500);
     await expect(unexpectedResponse.json()).resolves.toEqual({ error: "Échec inattendu." });
+
+    // 4xx domain errors are expected and must not pollute GlitchTip; only the
+    // unexpected 500 is captured.
+    expect(mockCaptureServerException).toHaveBeenCalledTimes(1);
+    expect(mockCaptureServerException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ category: "user", route: "/api/account" })
+    );
   });
 
   it("does not map an arbitrary message that merely contains a domain word", async () => {

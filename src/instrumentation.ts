@@ -1,5 +1,17 @@
+import * as Sentry from "@sentry/nextjs";
+
 export async function register() {
-  if (process.env.NEXT_PHASE === "phase-production-build") {
+  const isBuild = process.env.NEXT_PHASE === "phase-production-build";
+
+  if (!isBuild && process.env.NEXT_RUNTIME === "nodejs") {
+    await import("./sentry.server.config");
+  }
+
+  if (!isBuild && process.env.NEXT_RUNTIME === "edge") {
+    await import("./sentry.edge.config");
+  }
+
+  if (isBuild) {
     return;
   }
 
@@ -23,6 +35,13 @@ export async function register() {
         level: "error",
         meta: { error: error instanceof Error ? error.message : "unknown" },
       });
+      const { captureServerException } = await import(
+        "@/lib/server/observability/sentry"
+      );
+      void captureServerException(error, {
+        category: "db",
+        action: "boot_migration_failed",
+      });
     }
 
     // Keeps the local Forem offers mirror fresh; search reads only that mirror.
@@ -34,3 +53,7 @@ export async function register() {
     startAlertsWorker();
   }
 }
+
+// Captures server component, proxy and uncaught request errors. No-op when
+// observability is disabled (Sentry was never initialized).
+export const onRequestError = Sentry.captureRequestError;

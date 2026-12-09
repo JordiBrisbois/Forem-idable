@@ -70,11 +70,38 @@ export interface AppRuntimeConfig {
   defaults: {
     searchGoal: SearchGoal;
   };
+  observability: {
+    enabled: boolean;
+    sentryDsn: string;
+    environment: string;
+    release: string;
+    tracesSampleRate: number;
+  };
 }
 
 export type RuntimeEnvSource = Record<string, string | undefined>;
 
 export const DEFAULT_APP_NAME = "Mon établissement";
+
+function sanitizeSentryDsn(value: string | undefined, nodeEnv: string | undefined) {
+  const raw = value?.trim();
+  if (!raw) return "";
+
+  try {
+    const url = new URL(raw);
+    const isHttps = url.protocol === "https:";
+    const isDevHttp = url.protocol === "http:" && nodeEnv !== "production";
+    return isHttps || isDevHttp ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+function parseSampleRate(value: string | undefined) {
+  const parsed = Number(value?.trim());
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.min(1, Math.max(0, parsed));
+}
 
 export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
   const appName =
@@ -90,6 +117,16 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
     ? env.DEFAULT_SEARCH_GOAL
     : undefined;
   const currentYear = new Date().getFullYear();
+  const sentryDsn = sanitizeSentryDsn(env.SENTRY_DSN, env.NODE_ENV);
+  const sentryEnabled =
+    env.SENTRY_ENABLED?.trim().toLowerCase() !== "false" && Boolean(sentryDsn);
+  const sentryEnvironment =
+    sanitizeDisplayText(env.SENTRY_ENVIRONMENT) || env.NODE_ENV || "development";
+  const sentryRelease =
+    sanitizeDisplayText(env.SENTRY_RELEASE) ||
+    sanitizeDisplayText(env.SOURCE_COMMIT) ||
+    sanitizeDisplayText(env.COOLIFY_COMMIT) ||
+    sanitizeDisplayText(env.GIT_SHA);
 
   return {
     app: {
@@ -151,6 +188,13 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
     defaults: {
       searchGoal: parsedGoal ?? "job",
     },
+    observability: {
+      enabled: sentryEnabled,
+      sentryDsn,
+      environment: sentryEnvironment,
+      release: sentryRelease,
+      tracesSampleRate: parseSampleRate(env.SENTRY_TRACES_SAMPLE_RATE),
+    },
   };
 }
 
@@ -190,6 +234,15 @@ function readEnvSource(): RuntimeEnvSource {
     UMAMI_PROVIDER_NAME: process.env.UMAMI_PROVIDER_NAME,
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
     NEXT_PUBLIC_UMAMI_SCRIPT_URL: process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL,
+    NODE_ENV: process.env.NODE_ENV,
+    SENTRY_DSN: process.env.SENTRY_DSN,
+    SENTRY_ENABLED: process.env.SENTRY_ENABLED,
+    SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT,
+    SENTRY_RELEASE: process.env.SENTRY_RELEASE,
+    SENTRY_TRACES_SAMPLE_RATE: process.env.SENTRY_TRACES_SAMPLE_RATE,
+    SOURCE_COMMIT: process.env.SOURCE_COMMIT,
+    COOLIFY_COMMIT: process.env.COOLIFY_COMMIT,
+    GIT_SHA: process.env.GIT_SHA,
   };
 }
 

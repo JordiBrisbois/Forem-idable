@@ -1,0 +1,65 @@
+services:
+  glitchtip:
+    image: glitchtip/glitchtip:7
+    restart: unless-stopped
+    # Coolify/Traefik route the domain to this internal port. Do NOT publish
+    # 8000:8000 on the host: Coolify itself listens on 8000 and the container
+    # would fail to start. For plain Docker outside Coolify, use a reverse proxy
+    # on this network or add `ports: ["127.0.0.1:8000:8000"]` locally.
+    expose:
+      - "8000"
+    environment:
+      DATABASE_URL: postgres://glitchtip:${POSTGRES_PASSWORD}@postgres:5432/glitchtip
+      # Empty string disables Valkey: Postgres handles the task queue/cache.
+      VALKEY_URL: ""
+      SECRET_KEY: ${SECRET_KEY}
+      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-https://glitch.brisbois.dev}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@brisbois.dev}
+      # consolemail writes emails to the container logs. Use an SMTP URL for
+      # invitations/password resets in a multi-user setup.
+      EMAIL_URL: ${EMAIL_URL:-consolemail://}
+      # The first user can still register; self-signup is closed afterwards.
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      ENABLE_ADMIN: "False"
+      GLITCHTIP_ENABLE_UPTIME: "False"
+      GLITCHTIP_ENABLE_LOGS: "False"
+      GLITCHTIP_ENABLE_MCP: "False"
+      GLITCHTIP_ENABLE_DUCKDB: "False"
+      GLITCHTIP_RETENTION_DAYS: "30"
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-glitch.brisbois.dev}
+      CSRF_TRUSTED_ORIGINS: ${GLITCHTIP_DOMAIN:-https://glitch.brisbois.dev}
+      # `private` covers Coolify/Traefik on the Docker network. Use
+      # `cloudflare,private` when Cloudflare proxies the domain.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private}
+      SECURE_HSTS_SECONDS: "31536000"
+      GLITCHTIP_INSTANCE_NAME: "Brisbois observability"
+    volumes:
+      - glitchtip-uploads:/code/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8000/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    # GlitchTip partitions its tables; the default lock budget is too small.
+    command: -c max_locks_per_transaction=512
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - glitchtip-pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  glitchtip-uploads:
+  glitchtip-pg-data:

@@ -1,4 +1,5 @@
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { isMirrorFresh } from "./repository";
 import { nextRunAfter } from "./schedule";
 import { runOffersSync } from "./sync";
@@ -79,6 +80,11 @@ export function startOffersSyncWorker(): void {
           error: error instanceof Error ? error.message : "unknown",
           retryInMinutes: retryMs() / MINUTE_MS,
         },
+      });
+      void captureServerException(error, {
+        category: "offers",
+        action: "sync_tick_failed",
+        worker: "offers",
       });
       schedule(retryMs());
     } finally {

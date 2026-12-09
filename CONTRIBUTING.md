@@ -38,6 +38,19 @@
 - Le flux `GET /api/realtime/stream` est authentifié et limité par utilisateur ;
   ne pas y ajouter de données sensibles, seulement des signaux.
 
+### Observabilité
+- L’observabilité est optionnelle : ne jamais la rendre obligatoire ni logger un
+  DSN/token dans le code ou les tests.
+- Utiliser `captureServerException(error, { category, action, route|worker })`
+  pour les erreurs **inattendues** attrapées (5xx, workers). Les `AppError`
+  400/403/404/409 attendues ne doivent pas être envoyées.
+- Ne jamais attacher d’email, de cookie, de header ou de body à un événement.
+  L’identifiant utilisateur passe par `getHashedUserId` (HMAC existant).
+- Toute nouvelle surface de capture doit avoir un test (no-op désactivé, capture
+  activée, absence de PII) et rester best-effort : jamais de throw.
+- Le DSN runtime se configure par `SENTRY_DSN` (restart suffit) ; le token de
+  source maps est un secret de build (`SENTRY_AUTH_TOKEN`).
+
 ### Base de données
 - Drizzle ORM pour le CRUD standard et les queries simples
 - SQL brut accepté pour les requêtes complexes (CTE, LATERAL, agrégations)

@@ -31,7 +31,8 @@ si elle concerne les déploiements existants.
 ## Périmètre
 
 **Couvert** : le code de ce dépôt (authentification, autorisation, messagerie,
-flux SSE temps réel, API externe, conformité, configuration runtime).
+flux SSE temps réel, API externe, conformité, configuration runtime) et
+l’instance GlitchTip auto-hébergée de la plateforme.
 
 **Hors périmètre** : les instances déployées par des tiers, leur configuration
 (secrets, proxy, base de données), et les vulnérabilités des dépendances amont —
@@ -46,3 +47,7 @@ Dependabot et bloque les avis `high`/`critical` en CI (`npm run audit:prod`).
   utilisateur dans les logs (HMAC-SHA256) ; le changer casse la corrélation
   entre les lignes déjà écrites et les nouvelles.
 - Sauvegarder la base ; la procédure est décrite dans `SELF_HOSTING.md`.
+- L’instance GlitchTip est **admin-only** après le premier compte : inscription
+  et création d’organisation fermées, HTTPS/HSTS, sauvegardes Postgres et
+  `uploads`, rétention bornée. Le DSN est public par conception ; le token de
+  source maps reste un secret de build.

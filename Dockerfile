@@ -21,6 +21,13 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Declaring them is inert: with no value passed, the build behaves as before.
 ARG DATABASE_URL
 ARG AUDIT_HASH_SECRET
+# Optional source-map upload to GlitchTip. Left empty, the build is unchanged
+# and no upload is attempted. Never declare these as ENV in the runner stage.
+ARG SENTRY_AUTH_TOKEN
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ARG SENTRY_URL
+ARG SENTRY_RELEASE
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

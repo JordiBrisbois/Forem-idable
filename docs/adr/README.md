@@ -25,6 +25,7 @@ restent implémentées à la main.
 | [0014](0014-gestion-cohortes.md) | Gestion des cohortes : renommage, programme et manager | Accepté |
 | [0015](0015-admin-navigation-et-cohortes.md) | Admin : navigation par section, supervision des cohortes, « responsable » sans droit exclusif | Accepté |
 | [0016](0016-temps-reel-et-cache-client.md) | Temps réel et cache client : TanStack Query, SSE métier, bus Redis-optionnel | Accepté |
+| [0017](0017-observabilite-glitchtip.md) | Observabilité optionnelle via GlitchTip, plateforme séparée, runtime | Accepté |
 
 ## Format
 

@@ -80,7 +80,7 @@ export default async function RootLayout({
           // Ship the exact server-side branding/config to the client so client
           // components render identically during SSR and hydration.
           dangerouslySetInnerHTML={{
-            __html: `window.__APP_RUNTIME_CONFIG__=${serializeRuntimeConfig(runtimeConfig)};`,
+            __html: `window.__APP_RUNTIME_CONFIG__=${serializeRuntimeConfig(runtimeConfig)};window.dispatchEvent(new Event("app-runtime-config-ready"));`,
           }}
         />
         {brandColor ? (

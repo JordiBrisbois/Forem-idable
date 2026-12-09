@@ -126,3 +126,18 @@ est couvert de façon déterministe par `ShareOfferDialog.test.tsx`.
 
 **Sortie.** Réactiver le test après une campagne Playwright stable (10 exécutions
 consécutives vertes) une fois le limiteur SSE confirmé en production.
+
+## 6. Source maps GlitchTip sans token de build (assumé)
+
+**Constat.** L’observabilité est optionnelle et peut être activée uniquement avec
+le DSN runtime. Les source maps ne sont uploadées que si `SENTRY_AUTH_TOKEN`,
+`SENTRY_ORG` et `SENTRY_PROJECT` sont fournis au build. Sans eux, les stack
+traces restent minifiées dans GlitchTip.
+
+**Pourquoi.** Un token de build est un secret supplémentaire, propre à chaque
+application, et l’upload peut échouer sans devoir casser le déploiement. Le DSN
+seul suffit pour voir les erreurs, les routes et les messages.
+
+**Sortie.** Fournir le token au build (Coolify build args ou CI) et vérifier un
+événement symbolisé. Le jour où les source maps deviennent obligatoires, le
+build doit échouer explicitement si le token manque, et cette entrée disparaît.

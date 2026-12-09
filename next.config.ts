@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -28,4 +29,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default process.env.SENTRY_AUTH_TOKEN &&
+process.env.SENTRY_ORG &&
+process.env.SENTRY_PROJECT
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sentryUrl: process.env.SENTRY_URL ?? "https://glitch.brisbois.dev",
+      silent: true,
+      widenClientFileUpload: true,
+      telemetry: false,
+    })
+  : nextConfig;

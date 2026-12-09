@@ -2,8 +2,10 @@
 
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { captureClientException } from "@/lib/client/observability";
 
 type SegmentErrorStateProps = {
   error?: Error & { digest?: string };
@@ -18,6 +20,15 @@ export function SegmentErrorState({
   title,
   description,
 }: SegmentErrorStateProps) {
+  useEffect(() => {
+    if (error) {
+      void captureClientException(error, {
+        boundary: "segment",
+        digest: error.digest,
+      });
+    }
+  }, [error]);
+
   return (
     <div className="mx-auto flex min-h-[50vh] w-full max-w-3xl items-center justify-center">
       <Card className="w-full">

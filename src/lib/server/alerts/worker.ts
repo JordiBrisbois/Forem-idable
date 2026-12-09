@@ -1,4 +1,5 @@
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { nextRunAfter } from "@/lib/server/offers/schedule";
 import { runAlertsDigest } from "./service";
 
@@ -47,6 +48,11 @@ export function startAlertsWorker(): void {
         action: "digest_crashed",
         level: "warn",
         meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "alerts",
+        action: "digest_crashed",
+        worker: "alerts",
       });
     } finally {
       scheduleNext();

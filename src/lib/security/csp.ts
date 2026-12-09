@@ -26,13 +26,38 @@ export function getEnabledAnalyticsOrigin(): string | null {
   }
 }
 
+export function getSentryOrigin(): string | null {
+  if (process.env.SENTRY_ENABLED?.trim().toLowerCase() === "false") {
+    return null;
+  }
+
+  const raw = process.env.SENTRY_DSN?.trim();
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const url = new URL(raw);
+    const isHttps = url.protocol === "https:";
+    const isDevHttp =
+      url.protocol === "http:" && process.env.NODE_ENV !== "production";
+    return isHttps || isDevHttp ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createNonce(): string {
   return crypto.randomUUID().replaceAll("-", "");
 }
 
 export function buildCsp(
   nonce: string,
-  options: { dev?: boolean; analyticsOrigin?: string | null } = {}
+  options: {
+    dev?: boolean;
+    analyticsOrigin?: string | null;
+    sentryOrigin?: string | null;
+  } = {}
 ): string {
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (options.dev) {
@@ -49,6 +74,10 @@ export function buildCsp(
   if (options.analyticsOrigin) {
     scriptSrc.push(options.analyticsOrigin);
     connectSrc.push(options.analyticsOrigin);
+  }
+
+  if (options.sentryOrigin) {
+    connectSrc.push(options.sentryOrigin);
   }
 
   return [

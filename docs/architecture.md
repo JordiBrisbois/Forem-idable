@@ -109,6 +109,29 @@ staff d'un bénéficiaire, admins, tous les utilisateurs pour une entreprise Sco
 mutation, et une écriture de l'API externe doit déclencher les mêmes événements
 qu'une écriture depuis l'UI. Voir [ADR-0016](adr/0016-temps-reel-et-cache-client.md).
 
+## Observabilité (optionnelle)
+
+L'application peut envoyer ses erreurs à une instance **GlitchTip** compatible
+Sentry, hébergée séparément (`https://glitch.brisbois.dev`) et partagée entre
+projets. Elle est **désactivée par défaut** : sans `SENTRY_DSN`, aucun SDK n'est
+initialisé, la CSP ne change pas et aucune source map n'est uploadée.
+
+- Le DSN passe par la configuration runtime injectée au SSR : activer/désactiver
+  demande un restart, pas un rebuild.
+- `instrumentation-client.ts` initialise le client si un DSN valide existe ;
+  `sentry.server.config.ts` / `sentry.edge.config.ts` font de même côté serveur.
+- `onRequestError` capture les erreurs non attrapées ; les erreurs attrapées des
+  API et des workers passent par `captureServerException`.
+- Les 4xx métier attendues ne sont pas envoyées. Les données personnelles sont
+  scrubées (`dataCollection` + `beforeSend`) et l'utilisateur est identifié par
+  le HMAC déjà utilisé dans les logs.
+- Les source maps sont optionnelles et ne s'uploadent que si un token de build
+  est fourni.
+
+Voir [ADR-0017](adr/0017-observabilite-glitchtip.md),
+[architecture/observability.md](architecture/observability.md) et
+[observability/glitchtip-platform.md](observability/glitchtip-platform.md).
+
 ## Ajouter une fonctionnalité
 
 1. Écrire le schéma Zod de l'entrée (fichier `*Schemas.ts` du domaine).
@@ -136,6 +159,7 @@ Les arbitrages sont documentés en ADR :
 - [0014 — gestion des cohortes (renommage, programme, manager)](adr/0014-gestion-cohortes.md)
 - [0015 — admin : navigation, supervision des cohortes, « responsable »](adr/0015-admin-navigation-et-cohortes.md)
 - [0016 — temps réel et cache client](adr/0016-temps-reel-et-cache-client.md)
+- [0017 — observabilité optionnelle via GlitchTip](adr/0017-observabilite-glitchtip.md)
 
 ## Limites connues
 

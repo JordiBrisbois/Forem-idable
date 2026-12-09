@@ -55,6 +55,10 @@ Variables d'environnement optionnelles:
 - flux temps réel (SSE) authentifiés, limités par utilisateur, et porteurs de
   **signaux d'invalidation** uniquement (aucune donnée personnelle dans le flux ;
   les données sont relues via les routes authentifiées)
+- observabilité optionnelle (GlitchTip) : erreurs uniquement, données personnelles
+  scrubées (pas d'email, cookies, headers ni bodies), identifiant utilisateur
+  haché, rétention 30 jours par défaut, instance auto-hébergée par l'exploitant
+  (pas un sous-traitant externe)
 
 ## Alertes email
 

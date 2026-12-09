@@ -1,5 +1,6 @@
 import { db, ensureDatabase } from "@/lib/server/db";
 import { logServerEvent } from "@/lib/server/observability";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import {
   buildOverpassQuery,
   parseOverpassElements,
@@ -288,6 +289,11 @@ async function processNextJob(): Promise<void> {
       action: "worker_job_failed",
       level: "error",
       meta: { jobId, error: message },
+    });
+    void captureServerException(error, {
+      category: "scout",
+      action: "worker_job_failed",
+      worker: "scout",
     });
   }
 }

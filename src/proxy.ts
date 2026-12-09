@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
-import { buildCsp, createNonce, getEnabledAnalyticsOrigin } from "@/lib/security/csp";
+import {
+  buildCsp,
+  createNonce,
+  getEnabledAnalyticsOrigin,
+  getSentryOrigin,
+} from "@/lib/security/csp";
 
 const PUBLIC_EXACT = [
   "/",
@@ -54,6 +59,7 @@ export function proxy(request: NextRequest) {
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV !== "production",
     analyticsOrigin: getEnabledAnalyticsOrigin(),
+    sentryOrigin: getSentryOrigin(),
   });
   const withCsp = <T extends NextResponse>(response: T): T => {
     response.headers.set("Content-Security-Policy", csp);

@@ -45,6 +45,10 @@ Les captures sont générées depuis l'instance déployée avec
   ressources admin et Scout s'invalident via un flux SSE
   (`/api/realtime/stream`) et **TanStack Query**, sans rechargement de page
   ([ADR-0016](docs/adr/0016-temps-reel-et-cache-client.md)).
+- **Observabilité optionnelle** : erreurs client/serveur et workers dans une
+  instance **GlitchTip** partagée, activable par `SENTRY_DSN` sans rebuild,
+  désactivée par défaut, avec scrubbing des données personnelles
+  ([ADR-0017](docs/adr/0017-observabilite-glitchtip.md)).
 - **Qualité vérifiée en CI** : `tsc` strict, ESLint, tests, build, audit des
   dépendances de production bloquant, et E2E Playwright contre un vrai Postgres.
 - **Documentation d'ingénierie** : architecture, stratégie de test, modèle de
@@ -62,6 +66,9 @@ Les captures sont générées depuis l'instance déployée avec
 - **Temps réel** : les changements faits par un autre utilisateur (affectation à
   une cohorte, candidature, entretien, rôle, réglage admin, mission Scout)
   apparaissent sans F5 — invitations et cartes « Vue d'ensemble » comprises.
+- **Observabilité** (optionnelle) : erreurs client, serveur et workers dans
+  GlitchTip, avec DSN runtime et source maps optionnelles. Désactivée tant que
+  `SENTRY_DSN` est vide.
 - **Recherche d'offres** (optionnelle) : module activable via `FEATURE_JOB_SEARCH`, miroir local
   du jeu Forem (recherche servie par PostgreSQL), filtres par **type de contrat**, **régime**,
   **secteur** et **langue**, tri par date ou pertinence, pagination serveur, recherche
@@ -95,6 +102,7 @@ Les captures sont générées depuis l'instance déployée avec
 - **Tailwind CSS** + **shadcn/ui**
 - **Vitest** (unitaires) & **Playwright** (E2E)
 - **Redis** optionnel (rate limiting, cache, pub/sub messagerie et temps réel)
+- **Sentry SDK / GlitchTip** optionnel (observabilité, désactivé par défaut)
 
 ## Architecture
 
@@ -155,9 +163,9 @@ administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 
 ## Tests & CI
 
-- **638 tests** (Vitest) : **551 exécutés sans base** (logique métier, hooks,
-  utilitaires serveur, wrappers de routes, temps réel) et **87 tests
-  d'intégration** lancés dans les jobs Postgres/Redis de la CI.
+- **652 tests** (Vitest) : **565 exécutés sans base** (logique métier, hooks,
+  utilitaires serveur, wrappers de routes, temps réel, observabilité) et **87
+  tests d'intégration** lancés dans les jobs Postgres/Redis de la CI.
 - **36 parcours E2E** (Playwright, 17 fichiers) contre un vrai Postgres : auth,
   coach, messagerie, admin, conformité, recherche, panneau d'offre, statistiques.
 - **Couverture** : `npm run test:coverage` mesure les modules de logique — les
@@ -218,6 +226,7 @@ changer le nom du produit.
 | Fonctionnalités | `FEATURE_JOB_SEARCH`, `ALLOW_PUBLIC_REGISTRATION`, `DEFAULT_SEARCH_GOAL` |
 | Recherche d'offres | `ODWB_API_KEY` (synchronisation), `OFFERS_SYNC_ENABLED`, `ADZUNA_ENABLED` (+ `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`) |
 | Conformité | `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL`, `PRIVACY_SOURCE_URL` |
+| Observabilité (optionnel) | `SENTRY_DSN`, `SENTRY_ENABLED`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (+ `SENTRY_URL`/`SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` pour les source maps) |
 | Analytics | `ANALYTICS_ENABLED`, `ANALYTICS_PROVIDER_NAME`, `NEXT_PUBLIC_ANALYTICS_WEBSITE_ID`, `ANALYTICS_ALLOWED_HOSTS` (alias `UMAMI_*` acceptés) |
 
 `env.example` fait foi pour la liste complète.
@@ -242,6 +251,8 @@ Voir [SELF_HOSTING.md](SELF_HOSTING.md) et l'[ADR-0006](docs/adr/0006-cache-budg
 - [Index de la documentation](docs/README.md) — point d'entrée
 - [Architecture](docs/architecture.md) — couches, cycle d'une requête, conventions
 - [Temps réel et cache client](docs/adr/0016-temps-reel-et-cache-client.md) — SSE, TanStack Query, bus Redis-optionnel
+- [Observabilité (GlitchTip)](docs/architecture/observability.md) — DSN runtime, erreurs, scrubbing, source maps
+- [Plateforme GlitchTip](docs/observability/glitchtip-platform.md) — instance partagée, convention, onboarding
 - [Tests](docs/testing.md) — stratégie, couverture, E2E
 - [Sécurité](docs/security.md) — contrôles en place et limites · [politique de signalement](SECURITY.md)
 - [Dette technique suivie](docs/technical-debt.md) — ce qui est laissé en l'état, et pourquoi

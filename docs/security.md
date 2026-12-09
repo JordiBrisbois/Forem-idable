@@ -106,6 +106,29 @@ Deux flux `text/event-stream` sont exposés : `GET /api/messages/stream` et
   `REDIS_URL` est configuré. La CSP autorise ces flux via `connect-src 'self'`
   (même origine).
 
+## Observabilité (GlitchTip)
+
+L’envoi d’erreurs vers GlitchTip est **optionnel** et désactivé sans
+`SENTRY_DSN`.
+
+- **Données** : `dataCollection` coupe userInfo, cookies, headers, bodies, query
+  params, données DB et variables de stack. `beforeSend` retire aussi les champs
+  résiduels et la query string de l’URL. L’acteur est identifié par le **HMAC**
+  déjà utilisé dans les logs, jamais par l’id brut ou l’email.
+- **Portée** : seules les erreurs inattendues (5xx, workers, erreurs de rendu)
+  sont envoyées. Les `AppError` 400/403/404/409 attendues restent locales.
+- **DSN public** : c’est normal pour Sentry ; l’ingestion n’est pas authentifiée.
+  Un DSN exposé peut recevoir du spam. Surveiller le volume, garder une rétention
+  courte, et ajouter tunnel + rate limit applicatif si abus.
+- **CSP** : l’origine du DSN est ajoutée à `connect-src` uniquement quand
+  l’observabilité est active. Aucun script distant n’est chargé.
+- **Token source maps** : `SENTRY_AUTH_TOKEN` est un secret de build. Il n’est
+  jamais exposé au runtime ni au client.
+- **Instance GlitchTip** : service de plateforme séparé. Inscription et création
+  d’organisation fermées après le premier compte, HTTPS/HSTS, `ALLOWED_HOSTS` et
+  `TRUSTED_PROXIES` corrects, sauvegardes Postgres + `uploads`, rétention bornée.
+  Voir [la plateforme](observability/glitchtip-platform.md).
+
 ## Autorisation
 
 - Les rôles sont **fixes** : `admin`, `coach`, `user`. Les raccourcis de rôle

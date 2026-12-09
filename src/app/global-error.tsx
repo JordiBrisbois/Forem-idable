@@ -5,6 +5,7 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { captureClientException } from "@/lib/client/observability";
 
 export default function GlobalError({
   error,
@@ -15,6 +16,10 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error(error);
+    void captureClientException(error, {
+      boundary: "global",
+      digest: error.digest,
+    });
   }, [error]);
 
   return (

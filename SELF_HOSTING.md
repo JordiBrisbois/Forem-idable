@@ -32,6 +32,8 @@ cp env.example .env
 | `ALLOW_PUBLIC_REGISTRATION` | Non | `false` pour fermer les inscriptions publiques |
 | `DEFAULT_SEARCH_GOAL` | Non | `internship` ou `job` (défaut pour les nouveaux comptes) |
 | `ODWB_API_KEY` | Non | Clé Opendatasoft (serveur) pour relever le quota de recherche d'offres |
+| `SENTRY_DSN` | Non | DSN GlitchTip ; vide = observabilité désactivée |
+| `SENTRY_ENABLED` | Non | `false` pour couper sans retirer le DSN |
 
 Voir [`env.example`](env.example) pour la liste complète (branding, rétention, analytics, email).
 
@@ -89,6 +91,43 @@ En **mono-instance**, le bus d'événements est en mémoire : tout fonctionne sa
 Redis. Si plusieurs instances Node tournent derrière un load balancer, définissez
 `REDIS_URL` : le pub/sub Redis fait alors le fan-out entre processus. C'est du
 SSE, pas du WebSocket : aucun serveur custom n'est requis.
+
+### Observabilité (GlitchTip, optionnel)
+
+L'application **ne déploie pas** GlitchTip. L'observabilité est un service de
+plateforme séparé, réutilisable par plusieurs applications, documenté dans
+[`docs/observability/glitchtip-platform.md`](docs/observability/glitchtip-platform.md).
+Le compose de référence et la procédure Coolify sont dans
+[`deploy/observability/glitchtip/`](deploy/observability/glitchtip/README.md).
+
+Côté application, il suffit de poser le DSN du projet GlitchTip :
+
+```bash
+SENTRY_DSN=https://<public-key>@glitch.brisbois.dev/<project-id>
+SENTRY_ENABLED=true
+SENTRY_ENVIRONMENT=production
+SENTRY_RELEASE=<commit>
+```
+
+Un **restart** du conteneur suffit : le DSN passe par la configuration runtime,
+pas par le build. Sans `SENTRY_DSN`, le SDK n'est pas initialisé, aucune donnée
+n'est envoyée et la CSP reste inchangée. `SENTRY_ENABLED=false` coupe
+l'observabilité sans retirer le DSN.
+
+Les source maps sont **optionnelles** et nécessitent un token de build :
+
+```bash
+SENTRY_URL=https://glitch.brisbois.dev
+SENTRY_ORG=brisbois
+SENTRY_PROJECT=forem-idable
+SENTRY_AUTH_TOKEN=<token ci-forem-idable>
+```
+
+Sans token, les erreurs sont quand même envoyées, mais les stack traces restent
+minifiées. Ne committez jamais le token ; il vit dans les variables de build
+Coolify ou les secrets CI. Voir
+[`docs/architecture/observability.md`](docs/architecture/observability.md) pour
+le détail (scrubbing PII, CSP, activation/désactivation).
 
 ## 3. Lancer avec Docker Compose (recommandé)
 

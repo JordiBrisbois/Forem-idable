@@ -9,7 +9,8 @@ import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson } from "@/lib/server/requestSchemas";
-import { ForbiddenError, handleApiError, NotFoundError } from "@/lib/server/errors";
+import { ForbiddenError, handleApiError, isAppError, NotFoundError } from "@/lib/server/errors";
+import { captureServerException } from "@/lib/server/observability/sentry";
 import { AuthUser } from "@/types/auth";
 import { ExternalApiActor } from "@/types/externalApi";
 
@@ -126,6 +127,13 @@ export function withSessionHandler<
             error: rawMessage || "unknown",
           },
         });
+        if (!isAppError(error) || error.status >= 500) {
+          void captureServerException(error, {
+            category: options.access,
+            action: "request_failed",
+            route: request.nextUrl.pathname,
+          });
+        }
         return handleApiError(error, { fallbackMessage: options.fallbackMessage });
       }
     });
@@ -173,6 +181,13 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
             error: error instanceof Error ? error.message : "unknown",
           },
         });
+        if (!isAppError(error) || error.status >= 500) {
+          void captureServerException(error, {
+            category: "external",
+            action: "request_failed",
+            route: request.nextUrl.pathname,
+          });
+        }
         return handleApiError(error, { fallbackMessage: options.fallbackMessage });
       }
     });
