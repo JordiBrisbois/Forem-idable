@@ -160,8 +160,9 @@ test("renders the admin page without horizontal overflow on mobile", async ({ pa
     });
   });
 
-  await page.goto("/admin");
-  await page.getByRole("tab", { name: "Clés API" }).click();
+  // Deep link rather than a tab click for the first section: sections are
+  // derived from the URL, so this avoids racing hydration.
+  await page.goto("/admin?section=cles-api");
 
   await expect(page.getByText("Administration", { exact: true })).toBeVisible();
   await expect(page.getByText("coach.long.email@example.com").first()).toBeVisible();
@@ -176,5 +177,5 @@ test("renders the admin page without horizontal overflow on mobile", async ({ pa
     .toBeLessThan(2);
 
   await page.getByRole("tab", { name: "Coachs" }).click();
-  await expect(page).toHaveURL(/#coachs$/);
+  await expect(page).toHaveURL(/\?section=coachs$/);
 });

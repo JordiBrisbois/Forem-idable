@@ -189,8 +189,9 @@ const aiLimits = {
 };
   await page.route("**/api/admin/ai", (route) => route.fulfill({ json: aiLimits }));
 
-  await page.goto("/admin");
-  await page.getByRole("tab", { name: "Suppressions" }).click();
+  // Deep link rather than a tab click: sections are derived from the URL, so
+  // this also covers reload/deep-link support without racing hydration.
+  await page.goto("/admin?section=suppression-comptes");
 
   await page.getByRole("button", { name: "Legal hold", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Créer un legal hold" })).toBeVisible();
@@ -199,6 +200,7 @@ const aiLimits = {
 
   await page.getByRole("tab", { name: "Conformité" }).click();
   await expect(page.locator("#conformite").getByText("Conformité", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\?section=conformite$/);
 
   await expect(page.getByText("ID 41")).toBeVisible();
   expect(createdPayloads[0]).toEqual({

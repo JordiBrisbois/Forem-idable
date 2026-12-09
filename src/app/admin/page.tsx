@@ -184,7 +184,7 @@ function AdminPageContent() {
 
       <AdminSectionNav section={section} onChange={changeSection} />
 
-      <div className="flex flex-col gap-4">
+      <div id={section} className="flex flex-col gap-4">
 
       {section === "overview" ? (
         <AdminOverviewSection

@@ -112,8 +112,9 @@ test("admin can approve and complete an account deletion request", async ({ page
     });
   });
 
-  await page.goto("/admin");
-  await page.getByRole("tab", { name: "Suppressions" }).click();
+  // Deep link rather than a tab click: sections are derived from the URL, so
+  // this also covers reload/deep-link support without racing hydration.
+  await page.goto("/admin?section=suppression-comptes");
 
   await expect(page.getByRole("main").getByText("Administration", { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByText("Demandes de suppression", { exact: true })).toBeVisible();
@@ -222,8 +223,7 @@ test("admin can reject an account deletion request without breaking the page", a
     });
   });
 
-  await page.goto("/admin");
-  await page.getByRole("tab", { name: "Suppressions" }).click();
+  await page.goto("/admin?section=suppression-comptes");
 
   await expect(page.getByRole("main").getByText("Demandes de suppression", { exact: true })).toBeVisible();
   await page.getByLabel("Note de revue").fill("Compte conservé après vérification.");

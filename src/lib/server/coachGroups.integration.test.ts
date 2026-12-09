@@ -51,6 +51,8 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     const manager = await createUser({ role: "coach" });
     const assignedCoach = await createUser({ role: "coach" });
     const groupId = await insertCoachGroup({ createdBy: manager, managerCoachUserId: manager.id });
+    // The manager is always on the coach roster too, as createCoachGroup does.
+    await addGroupCoach(groupId, manager.id);
     await addGroupCoach(groupId, assignedCoach.id);
 
     // The "responsable" is a label (ADR-0015): any coach of the cohort manages it.

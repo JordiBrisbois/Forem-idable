@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { emptyStorageState } from "./support/session";
+import { authenticatedStorageState, emptyStorageState } from "./support/session";
 
 const coachUser = {
   id: 1,
@@ -25,6 +25,12 @@ test.describe("Scout Page", () => {
   });
 
   test.describe("Signed out state", () => {
+    // The root layout resolves the session server-side, so mocking /api/auth/me
+    // no longer decides whether the page renders signed out. Keep a cookie the
+    // middleware accepts but that resolves to no session: the page is reachable
+    // and the client sees an anonymous visitor.
+    test.use({ storageState: authenticatedStorageState() });
+
     test("shows the sign-in required card", async ({ page }) => {
       await mockMe(page, null);
       await page.goto("/scout");
