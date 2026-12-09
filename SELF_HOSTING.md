@@ -48,7 +48,8 @@ relève pas, et un appel par recherche l'épuisait en quelques heures.
 
 La synchronisation tourne au démarrage, puis `OFFERS_SYNC_INTERVAL_HOURS` (défaut 12)
 plus tard ; en cas d'échec elle réessaie après `OFFERS_SYNC_RETRY_MINUTES` (défaut
-10) sans jamais effacer les offres déjà présentes. Une passe complète tient en **un
+10), sauf sur un 429 où elle attend le reset annoncé par ODWB, sans jamais effacer
+les offres déjà présentes. Une passe complète tient en **un
 appel** (export JSON de tout le jeu, ~24 000 offres), soit une fraction infime du
 plafond quotidien, une fois par cycle.
 
@@ -62,8 +63,9 @@ Un second fournisseur (**Adzuna**) peut être activé via `ADZUNA_ENABLED`,
 ### Cache et budget d'appels
 
 Les appels sortants restants (synchronisation des offres, référentiel géographique)
-respectent un **budget d'appels** (`OFFERS_API_DAILY_BUDGET`, défaut **15 000 / 24 h**,
-plus un garde-fou `OFFERS_API_MAX_CALLS_PER_MINUTE`). Le cache à deux niveaux
+respectent un **budget d'appels** (`OFFERS_API_DAILY_BUDGET`, défaut **10 000 / 24 h**,
+aligné sur le plafond partagé du dataset, plus un garde-fou
+`OFFERS_API_MAX_CALLS_PER_MINUTE`). Le cache à deux niveaux
 (**mémoire** par conteneur + **Redis** si `REDIS_URL` est défini) sert encore le
 référentiel des localisations et absorbe les rafales.
 

@@ -35,7 +35,7 @@ function limitFromEnv(name: string, fallback: number): number {
 
 export function getOdwbBudgetLimits() {
   return {
-    daily: limitFromEnv("OFFERS_API_DAILY_BUDGET", 15000),
+    daily: limitFromEnv("OFFERS_API_DAILY_BUDGET", 10000),
     perMinute: limitFromEnv("OFFERS_API_MAX_CALLS_PER_MINUTE", 60),
   };
 }

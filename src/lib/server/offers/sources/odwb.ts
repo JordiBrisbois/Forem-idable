@@ -11,6 +11,20 @@ const ODWB_EXPORT_URL =
 
 const EXPORT_TIMEOUT_MS = 120_000;
 
+/** Reads the reset instant ODWB advertises on a 429; best-effort. */
+async function rateLimitResetAt(response: Response): Promise<Date | undefined> {
+  try {
+    const body = (await response.json()) as { reset_time?: unknown };
+    if (typeof body.reset_time === "string") {
+      const reset = new Date(body.reset_time);
+      if (!Number.isNaN(reset.getTime())) return reset;
+    }
+  } catch {
+    // The body is best-effort: the worker falls back to its periodic retry.
+  }
+  return undefined;
+}
+
 /**
  * Reads the whole dataset through the export endpoint.
  *
@@ -46,7 +60,11 @@ export const fetchAllOdwbOffers: OffersFetch = async (): Promise<{
   }
 
   if (response.status === 429) {
-    throw new OffersSourceError("ODWB rate limit reached", "rate-limited");
+    throw new OffersSourceError(
+      "ODWB rate limit reached",
+      "rate-limited",
+      await rateLimitResetAt(response)
+    );
   }
   if (!response.ok) {
     throw new OffersSourceError(`ODWB returned ${response.status}`, "upstream");

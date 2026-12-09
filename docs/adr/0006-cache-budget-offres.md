@@ -3,11 +3,12 @@
 ## Contexte
 
 La recherche d'offres interroge le jeu de données ODWB « offres-d-emploi-forem ».
-Le **quota est fixé au niveau du workspace** (`www.odwb.be`) : **50 000 appels par
-période**, avec un reset quotidien, et il est **partagé** par tout ce qui utilise la
-clé. Le dataset est rafraîchi ~quotidiennement, mais chaque page de recherche
-correspond à un appel (100 offres), et une instance peut recevoir beaucoup de
-requêtes identiques.
+Le **quota du workspace** (`www.odwb.be`) est de **50 000 appels par période**, avec
+un reset quotidien. Mais le dataset porte son **propre plafond de 10 000 appels/jour**,
+partagé par **tous** les consommateurs : une clé API ne le lève pas, et c'est lui qui
+déclenche les 429 même quand le quota workspace est loin d'être atteint. Le dataset
+est rafraîchi ~quotidiennement, mais chaque page de recherche correspond à un appel
+(100 offres), et une instance peut recevoir beaucoup de requêtes identiques.
 
 L'ancien cache était **mémoire par conteneur, 5 minutes**, ne conservait que les
 réponses 200 et ne prévoyait ni repli en cas de panne ni déduplication des appels
@@ -27,9 +28,10 @@ Une couche de cache dédiée (`src/lib/server/cache/`), en modules :
 - **TTL** : recherche **30 min** fresh / **24 h** stale ; facettes « type de
   contrat » **12 h** / **48 h** ; cache client 60 s.
 - **Budget dur** : compteur glissant **24 h** (`OFFERS_API_DAILY_BUDGET`, défaut
-  **15 000**, soit 30 % du quota) + **garde 60 appels/min**
+  **10 000**, le plafond partagé du dataset) + **garde 60 appels/min**
   (`OFFERS_API_MAX_CALLS_PER_MINUTE`) + alerte log à 80 %. Budget épuisé ⇒ aucun
-  appel amont, stale servi, sinon `429`.
+  appel amont, stale servi, sinon `429`. Sur un 429 amont, la synchronisation
+  attend le `reset_time` annoncé au lieu de réessayer toutes les 10 minutes.
 - **Clé API strictement serveur** (`ODWB_API_KEY`) : ajoutée au moment de l'appel
   amont uniquement, et exclue de la clé de cache.
 - **Observabilité** : `x-cache: hit|miss|stale|budget`, `x-odwb-budget-remaining`.

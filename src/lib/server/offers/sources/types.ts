@@ -13,7 +13,9 @@ export type SourceFailure = "rate-limited" | "budget" | "upstream";
 export class OffersSourceError extends Error {
   constructor(
     message: string,
-    readonly kind: SourceFailure
+    readonly kind: SourceFailure,
+    /** Upstream counter reset instant when `kind` is "rate-limited". */
+    readonly retryAt?: Date
   ) {
     super(message);
     this.name = "OffersSourceError";

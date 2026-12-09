@@ -1,7 +1,8 @@
 import { logServerEvent } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 import { isMirrorFresh } from "./repository";
-import { nextRunAfter } from "./schedule";
+import { nextRunAfter, retryDelayFor } from "./schedule";
+import { OffersSourceError } from "./sources/types";
 import { runOffersSync } from "./sync";
 
 const DEFAULT_INTERVAL_HOURS = 12;
@@ -32,10 +33,10 @@ function retryMs(): number {
  * Opt-out (`OFFERS_SYNC_ENABLED=0`) rather than opt-in: search reads only the
  * mirror, so an instance that never syncs has an empty search.
  *
- * A failed run keeps the existing rows and retries soon (10 minutes by default)
- * instead of waiting for the full interval: the usual failure is the upstream
- * dataset quota, which resets daily, and an empty mirror would leave search
- * broken for hours.
+ * A failed run keeps the existing rows. A shared-quota 429 retries when the
+ * upstream counter resets (advertised in the response); any other failure
+ * retries after `OFFERS_SYNC_RETRY_MINUTES` (10 by default) instead of waiting
+ * for the full interval.
  */
 export function startOffersSyncWorker(): void {
   if (process.env.NODE_ENV === "test" || process.env.NEXT_PHASE === "phase-production-build") {
@@ -72,21 +73,29 @@ export function startOffersSyncWorker(): void {
       // Back on the daily anchor (just after the upstream counter resets).
       scheduleNext();
     } catch (error) {
+      const retryAt = error instanceof OffersSourceError ? error.retryAt : undefined;
+      const delayMs = retryDelayFor(new Date(), retryAt, retryMs());
+      // A shared-quota 429 is an expected upstream condition, not a defect: it
+      // is already logged and must not flood the error tracker on every retry.
+      const rateLimited = error instanceof OffersSourceError && error.kind === "rate-limited";
+
       logServerEvent({
         category: "offers",
         action: "sync_tick_failed",
         level: "warn",
         meta: {
           error: error instanceof Error ? error.message : "unknown",
-          retryInMinutes: retryMs() / MINUTE_MS,
+          retryInMinutes: Math.round(delayMs / MINUTE_MS),
         },
       });
-      void captureServerException(error, {
-        category: "offers",
-        action: "sync_tick_failed",
-        worker: "offers",
-      });
-      schedule(retryMs());
+      if (!rateLimited) {
+        void captureServerException(error, {
+          category: "offers",
+          action: "sync_tick_failed",
+          worker: "offers",
+        });
+      }
+      schedule(delayMs);
     } finally {
       globalThis.__offersSyncInFlight = false;
     }
