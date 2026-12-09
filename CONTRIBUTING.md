@@ -19,6 +19,25 @@
 - Composants shadcn/ui : suivre le pattern shadcn standard (copier depuis le registry)
 - `cn()` pour toutes les classes Tailwind conditionnelles
 
+### Données client et temps réel
+- Les pages client lisent leurs données via **TanStack Query**, pas par un
+  `useEffect` qui ne se déclenche qu'au montage. Une requête a une clé dans
+  `src/lib/queryKeys.ts` : producteur et consommateur doivent partager le même
+  préfixe pour que l'invalidation fonctionne.
+- Une mutation optimiste garde son état local via `queryClient.setQueryData` ;
+  ne pas mélanger un `useState` de données serveur avec le cache de requête.
+- Une mutation qui doit être vue par **un autre utilisateur** publie un
+  `RealtimeEvent` depuis la **fonction domaine**, **après le commit**, en
+  `void notify…()` (best-effort). Jamais dans une transaction : une publication
+  ne doit pas faire échouer une écriture.
+- Les événements transportent un **signal d'invalidation** (clé de requête,
+  identifiant), jamais les données métier : le client refait un GET authentifié.
+- Tout nouvel événement se déclare dans `src/types/realtime.ts`, se branche dans
+  `RealtimeProvider` et se documente dans l'ADR-0016. Un test unitaire vérifie
+  au minimum le contrat de livraison par utilisateur.
+- Le flux `GET /api/realtime/stream` est authentifié et limité par utilisateur ;
+  ne pas y ajouter de données sensibles, seulement des signaux.
+
 ### Base de données
 - Drizzle ORM pour le CRUD standard et les queries simples
 - SQL brut accepté pour les requêtes complexes (CTE, LATERAL, agrégations)
@@ -42,6 +61,10 @@
 - **Playwright** : flux utilisateur critiques (auth, suivi, messagerie, admin, compliance)
 - Nommer les fichiers `*.test.ts` / `*.test.tsx` pour qu'ils soient automatiquement inclus
 - Mocker les dépendances externes (DB, Redis, fetch) avec `vi.mock`
+- Un hook qui utilise TanStack Query doit être rendu dans un
+  `QueryClientProvider` (`retry: false`, `refetchOnWindowFocus: false`)
+- Les hooks SSE se testent avec un `EventSource` mocké et des fake timers
+  (voir `src/hooks/useEventSource.test.tsx`)
 - Pas de snapshot tests
 
 ### E2E (Playwright)
@@ -88,8 +111,8 @@ security: hash userIds in audit logs
 3. S'assurer que `npm ci` passe (et pas seulement `npm install`)
 4. S'assurer que `npm run build` passe
 5. S'assurer que `npm test` ne régresse pas
-5. Pour les features UI, vérifier le rendu mobile et desktop
-6. Squash merge sur `main`
+6. Pour les features UI, vérifier le rendu mobile et desktop
+7. Squash merge sur `main`
 
 ## Signalement de bugs
 Ouvrir une issue avec :

@@ -11,6 +11,7 @@ fois :
 | **Intégration HTTP** | Vitest | Wrappers de routes (`withSessionHandler`) : CSRF, garde d'accès, validation du corps, mapping erreur → statut HTTP. Postgres et Redis sont mockés. |
 | **Statistiques** | Vitest + Postgres | Calcul de l'instantané (contrats, régions, employeurs, expiration), backfill honnête de l'historique, compteurs de qualité admin, mise en page de `/stats`. |
 | **Intégration données** | Vitest + vrai Postgres/Redis | Le SQL réel : upserts, index d'unicité, jointures de permissions, visibilité des conversations, facettes et filtres du miroir d'offres, alertes email (consentement, désinscription, sélection des alertes dues), protocole Redis. Fichiers `*.integration.test.ts`, exécutés dans les jobs `postgres` et `redis`. |
+| **Temps réel** | Vitest (jsdom) | Contrat du bus (`messageEvents.test.ts`, `realtime.test.ts`), reconnexion et parsing SSE (`useEventSource.test.tsx`), absence de boucle de lecture (`messaging.test.ts`), hooks de données avec `QueryClientProvider` (`useApplications.test.tsx`, `AdminAiQuotasSection.test.tsx`). |
 | **E2E** | Playwright | Parcours utilisateur complets : auth, espace coach, admin, messagerie, conformité, recherche et panneau d'offre (`?offre=`, URL rechargée, `Échap`). Base réelle ou API mockée selon le job. |
 
 Le découpage suit la règle « tester au niveau où le comportement existe » : une

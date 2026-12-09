@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import {
   fetchAdminAuditLogs,
   fetchAdminAccountDeletionRequests,
@@ -10,6 +9,7 @@ import {
   fetchAdminApiKeys,
 } from "@/features/admin/adminApi";
 import { useAdminResource } from "@/features/admin/hooks/useAdminResource";
+import { queryKeys } from "@/lib/queryKeys";
 import { FeaturedSearch } from "@/types/featuredSearch";
 import { AdminApiKeySummary } from "@/types/externalApi";
 import type {
@@ -21,12 +21,12 @@ import type {
 
 interface UseAdminResourcesOptions {
   isAuthorized: boolean;
-  isAuthLoading: boolean;
 }
 
-export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResourcesOptions) {
+export function useAdminResources({ isAuthorized }: UseAdminResourcesOptions) {
   const apiKeysState = useAdminResource<AdminApiKeySummary>({
     isAuthorized,
+    queryKey: queryKeys.admin.apiKeys,
     fetchFn: fetchAdminApiKeys as () => ReturnType<typeof fetchAdminApiKeys>,
     extract: (data) => data.apiKeys as AdminApiKeySummary[] | undefined,
     errorMessage: "Chargement des clés API impossible.",
@@ -34,6 +34,7 @@ export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResou
 
   const featuredSearchesState = useAdminResource<FeaturedSearch>({
     isAuthorized,
+    queryKey: queryKeys.admin.featuredSearches,
     fetchFn: fetchAdminFeaturedSearches as () => ReturnType<typeof fetchAdminFeaturedSearches>,
     extract: (data) => data.featuredSearches as FeaturedSearch[] | undefined,
     errorMessage: "Chargement des recherches mises en avant impossible.",
@@ -41,6 +42,7 @@ export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResou
 
   const deletionRequestsState = useAdminResource<AdminAccountDeletionRequest>({
     isAuthorized,
+    queryKey: queryKeys.admin.deletionRequests,
     fetchFn: fetchAdminAccountDeletionRequests as () => ReturnType<
       typeof fetchAdminAccountDeletionRequests
     >,
@@ -50,6 +52,7 @@ export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResou
 
   const legalHoldsState = useAdminResource<AdminLegalHold>({
     isAuthorized,
+    queryKey: queryKeys.admin.legalHolds,
     fetchFn: fetchAdminLegalHolds as () => ReturnType<typeof fetchAdminLegalHolds>,
     extract: (data) => data.holds as AdminLegalHold[] | undefined,
     errorMessage: "Chargement des legal holds impossible.",
@@ -57,6 +60,7 @@ export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResou
 
   const disclosureLogsState = useAdminResource<AdminDisclosureLog>({
     isAuthorized,
+    queryKey: queryKeys.admin.disclosureLogs,
     fetchFn: fetchAdminDisclosureLogs as () => ReturnType<typeof fetchAdminDisclosureLogs>,
     extract: (data) => data.logs as AdminDisclosureLog[] | undefined,
     errorMessage: "Chargement des disclosure logs impossible.",
@@ -64,22 +68,11 @@ export function useAdminResources({ isAuthorized, isAuthLoading }: UseAdminResou
 
   const auditLogsState = useAdminResource<AdminAuditLog>({
     isAuthorized,
+    queryKey: queryKeys.admin.auditLogs,
     fetchFn: (async () => fetchAdminAuditLogs(200)) as () => ReturnType<typeof fetchAdminAuditLogs>,
     extract: (data) => data.logs as AdminAuditLog[] | undefined,
     errorMessage: "Chargement des audit logs impossible.",
   });
-
-  useEffect(() => {
-    if (isAuthLoading) return;
-    if (!isAuthorized) return;
-    void apiKeysState.load();
-    void featuredSearchesState.load();
-    void deletionRequestsState.load();
-    void legalHoldsState.load();
-    void disclosureLogsState.load();
-    void auditLogsState.load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthLoading, isAuthorized]);
 
   return {
     apiKeysState,

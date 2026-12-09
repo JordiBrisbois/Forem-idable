@@ -4,6 +4,7 @@ import { db, ensureDatabase } from "@/lib/server/db";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { parseRouteId } from "@/lib/server/routeParams";
 import { refreshCompanyFromOsm } from "@/lib/server/scout/refreshCompany";
+import { notifyScoutCompaniesChanged } from "@/lib/server/realtimePublishers";
 
 export const POST = withSessionHandler(
   {
@@ -49,6 +50,8 @@ export const POST = withSessionHandler(
         { status: 404 }
       );
     }
+
+    void notifyScoutCompaniesChanged();
 
     return NextResponse.json({ refreshed: true });
   }

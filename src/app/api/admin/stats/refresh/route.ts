@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { refreshOfferStats } from "@/lib/server/stats/repository";
+import { notifyStatsChanged } from "@/lib/server/realtimePublishers";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export const POST = withSessionHandler(
   async () => {
     try {
       const snapshot = await refreshOfferStats();
+      void notifyStatsChanged();
       return NextResponse.json({
         ok: true,
         day: snapshot.day,

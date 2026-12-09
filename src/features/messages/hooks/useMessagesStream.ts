@@ -1,39 +1,21 @@
 "use client";
 
-import { useEffect, useEffectEvent } from "react";
+import { useEventSource } from "@/hooks/useEventSource";
 import { MessageStreamEvent } from "@/types/messaging";
 
 export function useMessagesStream({
   enabled,
   onEvent,
+  onOpen,
 }: {
   enabled: boolean;
   onEvent: (event: MessageStreamEvent) => void;
+  onOpen?: (isReconnect: boolean) => void;
 }) {
-  const handleEvent = useEffectEvent(onEvent);
-
-  useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-
-    const source = new EventSource("/api/messages/stream");
-
-    source.onmessage = (event) => {
-      try {
-        const parsed = JSON.parse(event.data) as MessageStreamEvent;
-        handleEvent(parsed);
-      } catch {
-        // Ignore malformed event payloads and keep the stream alive.
-      }
-    };
-
-    source.onerror = () => {
-      // Let EventSource handle reconnection automatically.
-    };
-
-    return () => {
-      source.close();
-    };
-  }, [enabled]);
+  useEventSource<MessageStreamEvent>({
+    url: "/api/messages/stream",
+    enabled,
+    onEvent,
+    onOpen,
+  });
 }

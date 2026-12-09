@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { featuredSearches } from "@/lib/server/schema";
 import { FeaturedSearchPayload, featuredSearchQuerySchema } from "@/features/featured-searches/featuredSearchSchema";
+import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 import { FeaturedSearch } from "@/types/featuredSearch";
 
 function toFeaturedSearch(row: {
@@ -91,6 +92,8 @@ export async function createFeaturedSearch(input: FeaturedSearchPayload) {
       updatedAt: featuredSearches.updatedAt,
     });
 
+  void notifyAdminResourceChanged("featured-searches");
+
   return toFeaturedSearch(created);
 }
 
@@ -122,6 +125,8 @@ export async function updateFeaturedSearch(id: number, input: FeaturedSearchPayl
       updatedAt: featuredSearches.updatedAt,
     });
 
+  void notifyAdminResourceChanged("featured-searches");
+
   return updated ? toFeaturedSearch(updated) : null;
 }
 
@@ -133,6 +138,8 @@ export async function deleteFeaturedSearch(id: number) {
     .delete(featuredSearches)
     .where(eq(featuredSearches.id, id))
     .returning({ id: featuredSearches.id });
+
+  void notifyAdminResourceChanged("featured-searches");
 
   return Boolean(deleted);
 }

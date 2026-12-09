@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { disclosureLogs } from "@/lib/server/schema";
+import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 import { toIso } from "@/lib/server/compliance/shared";
 
 export async function createDisclosureLog(input: {
@@ -45,6 +46,8 @@ export async function createDisclosureLog(input: {
       targetId: input.targetId ?? null,
     },
   });
+
+  void notifyAdminResourceChanged("disclosure-logs");
 
   return {
     id: created?.id ?? 0,

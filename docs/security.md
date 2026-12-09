@@ -81,6 +81,31 @@ seconde barrière, pas la seule. Les endpoints Better Auth (`/api/auth/*`)
 appliquent le même contrôle d'origine et la limitation de débit de la
 bibliothèque.
 
+## Temps réel (SSE)
+
+Deux flux `text/event-stream` sont exposés : `GET /api/messages/stream` et
+`GET /api/realtime/stream`.
+
+- **Authentification** : `getCurrentUser()` est appelé directement dans le handler
+  (ces routes ne passent pas par `withSessionHandler`, comme documenté dans
+  l'ADR-0002) ; sans session, la réponse est `403`.
+- **Limitation de débit** : 60 connexions/min **par utilisateur**, pas par IP,
+  pour ne pas pénaliser plusieurs personnes derrière un NAT.
+- **Pas de CSRF** : ce sont des `GET` en lecture seule, sans mutation d'état ;
+  le cookie `sameSite=lax` et le contrôle d'origine des routes mutantes restent
+  en place.
+- **Contenu** : les événements ne transportent que des **signaux d'invalidation**
+  (type d'événement, identifiant de conversation ou de bénéficiaire). Aucune
+  donnée métier, aucun secret, aucune donnée personnelle. Le client refait un GET
+  authentifié pour obtenir les données, qui repasse donc par les contrôles
+  d'accès habituels.
+- **Destinataires** : résolus côté serveur (`realtimeRecipients.ts`) — staff
+  d'une cohorte, coachs d'un bénéficiaire, admins, ou tous les utilisateurs pour
+  une entreprise Scout. Un client ne peut pas s'abonner au canal d'un autre.
+- **Transport** : registre en mémoire en mono-instance ; Redis pub/sub si
+  `REDIS_URL` est configuré. La CSP autorise ces flux via `connect-src 'self'`
+  (même origine).
+
 ## Autorisation
 
 - Les rôles sont **fixes** : `admin`, `coach`, `user`. Les raccourcis de rôle
@@ -189,6 +214,9 @@ avis de sécurité GitHub, pas d'issue publique.
   l'autorisation étant isolée, la migration resterait localisée.
 - **Pas de protection anti-abus distribuée** sans Redis : la limitation de débit
   mémoire est locale au processus.
+- **Fan-out temps réel multi-instance** : sans Redis, le bus d'événements est
+  local au processus (suffisant en mono-instance). Plusieurs instances exigent
+  `REDIS_URL` pour que tous les clients reçoivent les signaux.
 - **Pas de chiffrement applicatif au repos** : la protection repose sur le
   chiffrement disque et les sauvegardes de l'hébergeur.
 - **Hash historiques en base** : les comptes qui n'ont pas encore réinitialisé

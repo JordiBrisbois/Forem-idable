@@ -433,6 +433,25 @@ export async function markConversationAsReadInternal(
     return false;
   }
 
+  // Reading an already-read thread must not publish an event: the client that
+  // just opened it would otherwise re-POST /read and create a feedback loop.
+  const existingRead = await queryable.query<{
+    last_read_message_id: number | string | null;
+  }>(
+    `SELECT last_read_message_id
+     FROM conversation_reads
+     WHERE conversation_id = $1
+       AND user_id = $2
+     LIMIT 1`,
+    [conversationId, actor.id]
+  );
+  const existingReadId = toNumericId(existingRead.rows[0]?.last_read_message_id ?? null) ?? 0;
+  const latestMessageId = toNumericId(latestMessage.id) ?? 0;
+
+  if (existingReadId >= latestMessageId) {
+    return false;
+  }
+
   await queryable.query(
     `INSERT INTO conversation_reads (
        conversation_id,

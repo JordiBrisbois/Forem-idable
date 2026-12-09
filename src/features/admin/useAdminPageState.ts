@@ -18,7 +18,6 @@ export function useAdminPageState() {
     auditLogsState,
   } = useAdminResources({
     isAuthorized: admin.isAuthorized,
-    isAuthLoading: admin.isAuthLoading,
   });
 
   const apiKeys = useAdminApiKeysActions(apiKeysState);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Brain, Loader2, Save, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { queryKeys } from "@/lib/queryKeys";
 
 interface AiAdminData {
   plans: Array<{ plan: string; dailyLimit: number; monthlyLimit: number }>;
@@ -43,10 +45,36 @@ async function request(method: "GET" | "PATCH", body?: unknown) {
   return data as AiAdminData;
 }
 
+function buildPlanState(next: AiAdminData) {
+  return Object.fromEntries(
+    next.plans.map((plan) => [
+      plan.plan,
+      { daily: String(plan.dailyLimit), monthly: String(plan.monthlyLimit) },
+    ])
+  );
+}
+
+function buildGroupState(next: AiAdminData) {
+  return Object.fromEntries(
+    next.groups.map((group) => [
+      group.id,
+      {
+        daily: group.dailyLimit === null ? "" : String(group.dailyLimit),
+        monthly: group.monthlyLimit === null ? "" : String(group.monthlyLimit),
+        pool: group.monthlyPool === null ? "" : String(group.monthlyPool),
+      },
+    ])
+  );
+}
+
 export function AdminAiQuotasSection() {
-  const [data, setData] = useState<AiAdminData | null>(null);
+  const queryClient = useQueryClient();
+  const aiQuery = useQuery({
+    queryKey: queryKeys.admin.ai,
+    queryFn: () => request("GET"),
+  });
+  const data = aiQuery.data ?? null;
   const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [plans, setPlans] = useState<Record<string, { daily: string; monthly: string }>>({});
   const [groups, setGroups] = useState<Record<number, { daily: string; monthly: string; pool: string }>>({});
@@ -56,46 +84,37 @@ export function AdminAiQuotasSection() {
   const [overrideMonthly, setOverrideMonthly] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
 
-  const apply = useCallback((next: AiAdminData) => {
-    setData(next);
-    setPlans(
-      Object.fromEntries(
-        next.plans.map((plan) => [
-          plan.plan,
-          { daily: String(plan.dailyLimit), monthly: String(plan.monthlyLimit) },
-        ])
-      )
-    );
-    setGroups(
-      Object.fromEntries(
-        next.groups.map((group) => [
-          group.id,
-          {
-            daily: group.dailyLimit === null ? "" : String(group.dailyLimit),
-            monthly: group.monthlyLimit === null ? "" : String(group.monthlyLimit),
-            pool: group.monthlyPool === null ? "" : String(group.monthlyPool),
-          },
-        ])
-      )
-    );
-  }, []);
+  const apply = useCallback(
+    (next: AiAdminData) => {
+      queryClient.setQueryData(queryKeys.admin.ai, next);
+      setPlans(buildPlanState(next));
+      setGroups(buildGroupState(next));
+    },
+    [queryClient]
+  );
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      apply(await request("GET"));
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Chargement impossible.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [apply]);
-
+  // The query refetches on a realtime invalidation; re-sync the editable inputs
+  // with the fresh server values.
   useEffect(() => {
+    if (!aiQuery.data) {
+      return;
+    }
+
+    // Re-sync the editable inputs when the query is refreshed by a realtime
+    // invalidation; this is a sync with external server state, not a render loop.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    setPlans(buildPlanState(aiQuery.data));
+    setGroups(buildGroupState(aiQuery.data));
+  }, [aiQuery.data]);
+
+  const isLoading = aiQuery.isPending;
+  const loadError =
+    aiQuery.error instanceof Error
+      ? aiQuery.error.message
+      : aiQuery.error
+        ? "Chargement impossible."
+        : null;
+  const displayError = error ?? loadError;
 
   const savePlan = async (plan: string) => {
     const value = plans[plan];
@@ -180,7 +199,7 @@ export function AdminAiQuotasSection() {
     return (
       <Card>
         <CardContent className="p-6 text-sm text-destructive">
-          {error ?? "Limites IA indisponibles."}
+          {displayError ?? "Limites IA indisponibles."}
         </CardContent>
       </Card>
     );
@@ -221,9 +240,9 @@ export function AdminAiQuotasSection() {
             <Badge variant="outline">{data.usage.costUsd.toFixed(2)} $ ce mois</Badge>
             <Badge variant="outline">{data.hardCaps.maxCvProfiles} CV max/utilisateur</Badge>
           </div>
-          {error ? (
+          {displayError ? (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {displayError}
             </p>
           ) : null}
         </CardContent>

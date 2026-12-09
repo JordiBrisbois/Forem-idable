@@ -32,7 +32,12 @@ Champs de l'instantané : `total_offers` (nullable), `new_offers`,
 
 1. **Fin de synchronisation** (`runOffersSync`) : appel best-effort ; une erreur
    de stats ne fait jamais échouer la sync (événement `stats.refresh_failed`).
-2. **Admin** : `POST /api/admin/stats/refresh`, puis `router.refresh()` côté UI.
+2. **Admin** : `POST /api/admin/stats/refresh` recalcule l'instantané, publie
+   `stats.changed` aux admins, puis l'UI fait `router.refresh()`. Les autres
+   onglets `/admin/stats` ouverts reçoivent l'événement et se rafraîchissent aussi
+   via `RealtimeProvider`. La page publique `/stats`, elle, reste servie par
+   l'instantané et le cache (60 s mémoire / 300 s Redis) : aucun flux SSE ne la
+   pousse.
 
 ## Calculs notables
 

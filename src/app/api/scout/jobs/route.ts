@@ -7,6 +7,7 @@ import { geocodeTown } from "@/lib/server/scoutNominatim";
 import { SCOUT_CATEGORIES } from "@/lib/server/scoutOverpass";
 import { cloneZoneResults, findReusableZone } from "@/lib/server/scoutZones";
 import { toScoutJob, type ScoutJobRow } from "@/lib/server/scoutJobView";
+import { notifyScoutJobChanged } from "@/lib/server/realtimePublishers";
 
 const createJobSchema = z.object({
   query: z.string().min(1).max(200),
@@ -112,6 +113,8 @@ export const POST = withSessionHandler(
       const copied = await cloneZoneResults(reusableJobId, jobId);
       await db.query(`UPDATE scout_jobs SET result_count = $1 WHERE id = $2`, [copied, jobId]);
 
+      void notifyScoutJobChanged(user.id);
+
       return NextResponse.json({ jobId: jobId, reused: true }, { status: 201 });
     }
 
@@ -131,6 +134,8 @@ export const POST = withSessionHandler(
         Math.ceil(cats.length / 3),
       ]
     );
+
+    void notifyScoutJobChanged(user.id);
 
     return NextResponse.json({ jobId: Number(result.rows[0].id) }, { status: 201 });
   }

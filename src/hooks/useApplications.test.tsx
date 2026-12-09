@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useApplications } from "@/hooks/useApplications";
 import { JobApplication } from "@/types/application";
@@ -65,6 +67,16 @@ function ManualEditHarness() {
   );
 }
 
+function renderWithQuery(ui: ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, refetchOnWindowFocus: false, gcTime: 0 },
+    },
+  });
+
+  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+}
+
 describe("useApplications", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,7 +92,7 @@ describe("useApplications", () => {
       isLoading: false,
     });
 
-    render(<TestHarness />);
+    renderWithQuery(<TestHarness />);
 
     await waitFor(() => {
       expect(screen.getByTestId("loaded").textContent).toBe("yes");
@@ -105,7 +117,7 @@ describe("useApplications", () => {
       new Response(JSON.stringify({ applications }), { status: 200 })
     );
 
-    render(<TestHarness />);
+    renderWithQuery(<TestHarness />);
 
     await waitFor(() => {
       expect(screen.getByTestId("loaded").textContent).toBe("yes");
@@ -144,7 +156,7 @@ describe("useApplications", () => {
         )
       );
 
-    render(<ManualEditHarness />);
+    renderWithQuery(<ManualEditHarness />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /save manual edit/i })).toBeInTheDocument();

@@ -39,7 +39,12 @@ Les captures sont générées depuis l'instance déployée avec
 - **PostgreSQL + Drizzle**, SQL paramétré pour les requêtes complexes, migrations
   versionnées.
 - **Redis optionnel** avec dégradation gracieuse : cache, rate limiting et pub/sub
-  continuent de fonctionner en mémoire si Redis tombe.
+  (messagerie **et événements métier**) continuent de fonctionner en mémoire si
+  Redis tombe.
+- **Temps réel sans F5** : les dashboards, cohortes, candidatures, calendriers,
+  ressources admin et Scout s'invalident via un flux SSE
+  (`/api/realtime/stream`) et **TanStack Query**, sans rechargement de page
+  ([ADR-0016](docs/adr/0016-temps-reel-et-cache-client.md)).
 - **Qualité vérifiée en CI** : `tsc` strict, ESLint, tests, build, audit des
   dépendances de production bloquant, et E2E Playwright contre un vrai Postgres.
 - **Documentation d'ingénierie** : architecture, stratégie de test, modèle de
@@ -54,6 +59,9 @@ Les captures sont générées depuis l'instance déployée avec
 - **Bénéficiaire** : objectif de recherche (**stage** ou **emploi** commutable), suivi de candidatures.
 - **Mode autonome** : un utilisateur sans cohorte utilise la recherche et la sauvegarde d'offres, sans coaching.
 - **Messagerie** : canaux de cohorte et messages privés (SSE, Redis optionnel).
+- **Temps réel** : les changements faits par un autre utilisateur (affectation à
+  une cohorte, candidature, entretien, rôle, réglage admin, mission Scout)
+  apparaissent sans F5 — invitations et cartes « Vue d'ensemble » comprises.
 - **Recherche d'offres** (optionnelle) : module activable via `FEATURE_JOB_SEARCH`, miroir local
   du jeu Forem (recherche servie par PostgreSQL), filtres par **type de contrat**, **régime**,
   **secteur** et **langue**, tri par date ou pertinence, pagination serveur, recherche
@@ -81,28 +89,31 @@ Les captures sont générées depuis l'instance déployée avec
 ## Stack
 
 - **Next.js** (App Router) · **TypeScript** strict · Node ≥ 24
+- **TanStack Query** pour le cache client et l'invalidation ciblée
 - **PostgreSQL** + **Drizzle ORM**
 - **Zod** pour la validation des entrées
 - **Tailwind CSS** + **shadcn/ui**
 - **Vitest** (unitaires) & **Playwright** (E2E)
-- **Redis** optionnel (rate limiting, pub/sub messagerie)
+- **Redis** optionnel (rate limiting, cache, pub/sub messagerie et temps réel)
 
 ## Architecture
 
 ```
-Client (React · shadcn/ui)
+Client (React · shadcn/ui · TanStack Query)
   features/*   UI + hooks « use*PageState » + clients API
+  RealtimeProvider  ← SSE /api/realtime/stream → invalidation des clés de cache
   config/runtime.ts  ← window.__APP_RUNTIME_CONFIG__ injecté au SSR
         │ fetch same-origin (cookie httpOnly)
 Next.js App Router
   proxy.ts (middleware)   présence du cookie, gating des modules
   app/api/**/route.ts     handlers fins
+  app/api/realtime/stream SSE métier (authentifié, un canal par utilisateur)
     └─ withSessionHandler / withExternalHandler
          ├─ CSRF (requestOrigin)   ├─ autorisation (authz)
          ├─ validation Zod         └─ mapping erreurs → HTTP
         │
 Domaine serveur (lib/server/*: coach, compliance, messaging, applications…)
-        │
+        │  publie un RealtimeEvent après le commit (best-effort)
 Postgres (Drizzle, migrations versionnées)   ·   Redis (optionnel)
 ```
 
@@ -144,11 +155,9 @@ administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 
 ## Tests & CI
 
-- **643 tests unitaires et d'intégration** (Vitest) : logique métier, hooks,
-  utilitaires serveur, et tests d'**intégration** sur les wrappers de routes
-  (CSRF, garde d'accès, validation Zod, mapping d'erreurs). En local sans
-  Postgres/Redis, les suites `*.integration.test.ts` sont ignorées ; la CI les
-  exécute dans ses jobs dédiés.
+- **638 tests** (Vitest) : **551 exécutés sans base** (logique métier, hooks,
+  utilitaires serveur, wrappers de routes, temps réel) et **87 tests
+  d'intégration** lancés dans les jobs Postgres/Redis de la CI.
 - **36 parcours E2E** (Playwright, 17 fichiers) contre un vrai Postgres : auth,
   coach, messagerie, admin, conformité, recherche, panneau d'offre, statistiques.
 - **Couverture** : `npm run test:coverage` mesure les modules de logique — les
@@ -232,6 +241,7 @@ Voir [SELF_HOSTING.md](SELF_HOSTING.md) et l'[ADR-0006](docs/adr/0006-cache-budg
 
 - [Index de la documentation](docs/README.md) — point d'entrée
 - [Architecture](docs/architecture.md) — couches, cycle d'une requête, conventions
+- [Temps réel et cache client](docs/adr/0016-temps-reel-et-cache-client.md) — SSE, TanStack Query, bus Redis-optionnel
 - [Tests](docs/testing.md) — stratégie, couverture, E2E
 - [Sécurité](docs/security.md) — contrôles en place et limites · [politique de signalement](SECURITY.md)
 - [Dette technique suivie](docs/technical-debt.md) — ce qui est laissé en l'état, et pourquoi

@@ -70,6 +70,26 @@ jamais une recherche.
 - Une zone de plus de 7 jours n’est plus réutilisée : la mission relance la
   découverte, ce qui rafraîchit les entreprises via le worker.
 
+## Temps réel
+
+La page Scout utilise TanStack Query avec trois familles de clés :
+
+- `["scout","jobs"]` pour l'historique ;
+- `["scout","job", id]` pour le détail actif ;
+- `["scout","companies", query]` pour la feuille « Entreprises partagées ».
+
+Le bus métier pousse :
+
+- `scout.jobs.changed` au propriétaire à la création/suppression d'une mission et
+  à la fin (ou à l'échec) traitée par le worker ;
+- `scout.companies.changed` à tous les utilisateurs quand un scrape d'emails ou un
+  refresh OSM modifie une entreprise partagée.
+
+La progression du job actif reste servie par le SSE dédié
+(`/api/scout/jobs/:id/stream`, poll DB 1,5 s). En secours, l'historique se
+refetch toutes les 15 s tant qu'une mission est `queued` ou `running`, même si le
+worker est désactivé.
+
 ## Conformité et limites
 
 - Les données OSM sont sous **ODbL** : attribution obligatoire (la carte et les

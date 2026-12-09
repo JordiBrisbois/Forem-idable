@@ -12,12 +12,19 @@ export const POST = withSessionHandler(
       return NextResponse.json({ error: "Conversation invalide." }, { status: 400 });
     }
 
-    await markConversationAsRead(user, conversationId);
-    await publishConversationEvent(conversationId, {
-      type: "conversation.read_updated",
-      conversationId,
-      userId: user.id,
-    });
+    const changed = await markConversationAsRead(user, conversationId);
+    if (changed) {
+      // Excluding the reader keeps their own tabs from re-reading in a loop.
+      await publishConversationEvent(
+        conversationId,
+        {
+          type: "conversation.read_updated",
+          conversationId,
+          userId: user.id,
+        },
+        { excludeUserIds: [user.id] }
+      );
+    }
 
     return NextResponse.json({ ok: true });
   }

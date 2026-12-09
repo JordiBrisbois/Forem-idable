@@ -22,7 +22,9 @@ export type RedisPurpose =
   | "cache"
   | "rate-limit"
   | "message-events"
-  | "message-events-subscriber";
+  | "message-events-subscriber"
+  | "realtime-events"
+  | "realtime-events-subscriber";
 
 const errorLoggedFor = new Set<RedisPurpose>();
 

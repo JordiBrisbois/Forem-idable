@@ -83,6 +83,32 @@ propre base et son propre branding injecté par variables d'environnement.
 - **Migrations** : versionnées dans `drizzle/`, générées avec
   `npm run db:generate`, jamais écrites à la main dans la base.
 
+## Temps réel et cache client
+
+Les pages `"use client"` ne lisent plus leurs données une seule fois au montage :
+elles passent par **TanStack Query** (`src/components/providers/AppQueryProvider.tsx`).
+Les clés sont centralisées dans `src/lib/queryKeys.ts` ; deux écrans qui ne
+partagent pas le même préfixe ne peuvent pas s'invalider mutuellement.
+
+Le serveur pousse des événements métier sur `GET /api/realtime/stream` (SSE,
+Node runtime). `RealtimeProvider` (`src/components/realtime/RealtimeProvider.tsx`)
+ouvre ce flux une fois par session authentifiée et traduit chaque `RealtimeEvent`
+en `invalidateQueries` ciblé (debounce 400 ms) ou en `router.refresh()` pour les
+pages serveur. Au reconnect, il invalide les clés socle pour rattraper les
+événements manqués (le bus ne rejoue rien).
+
+Le transport est un bus générique par utilisateur
+(`src/lib/server/userEventBus.ts`) : registre en mémoire + pub/sub Redis si
+`REDIS_URL` est configuré. Le bus messagerie l'utilise sur
+`messages:user:{id}` ; le bus métier sur `realtime:user:{id}`. Les destinataires
+sont résolus côté serveur (`realtimeRecipients.ts`) : coachs d'une cohorte,
+staff d'un bénéficiaire, admins, tous les utilisateurs pour une entreprise Scout.
+
+**Règle de publication** : depuis la fonction domaine, **après le commit**, en
+`void notify…()` best-effort. Une panne du bus ne doit jamais faire échouer une
+mutation, et une écriture de l'API externe doit déclencher les mêmes événements
+qu'une écriture depuis l'UI. Voir [ADR-0016](adr/0016-temps-reel-et-cache-client.md).
+
 ## Ajouter une fonctionnalité
 
 1. Écrire le schéma Zod de l'entrée (fichier `*Schemas.ts` du domaine).
@@ -109,6 +135,7 @@ Les arbitrages sont documentés en ADR :
 - [0013 — Better Auth, 2FA et passkeys](adr/0013-better-auth.md)
 - [0014 — gestion des cohortes (renommage, programme, manager)](adr/0014-gestion-cohortes.md)
 - [0015 — admin : navigation, supervision des cohortes, « responsable »](adr/0015-admin-navigation-et-cohortes.md)
+- [0016 — temps réel et cache client](adr/0016-temps-reel-et-cache-client.md)
 
 ## Limites connues
 

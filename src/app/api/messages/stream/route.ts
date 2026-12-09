@@ -17,10 +17,11 @@ export async function GET(request: Request) {
   }
 
   // Keyed by user: several people behind one NAT (or the E2E suite) must not
-  // exhaust each other's reconnection budget. 30/min still stops a runaway loop.
+  // exhaust each other's reconnection budget. 60/min leaves room for tab
+  // restores and HMR reloads; the client also backs off on a 429.
   const rateLimit = await checkRateLimit({
     scope: "message-stream",
-    limit: 30,
+    limit: 60,
     windowMs: 60 * 1000,
     identifier: `user:${user.id}`,
   });

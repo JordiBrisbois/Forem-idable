@@ -2,6 +2,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { ConflictError } from "@/lib/server/errors";
+import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 import { legalHolds } from "@/lib/server/schema";
 import {
   type LegalHoldSummary,
@@ -85,6 +86,8 @@ export async function createLegalHold(input: {
     },
   });
 
+  void notifyAdminResourceChanged("legal-holds");
+
   return mapLegalHoldSummary(created);
 }
 
@@ -119,6 +122,8 @@ export async function releaseLegalHold(id: number, actorUserId: number) {
       targetId: row.target_id,
     },
   });
+
+  void notifyAdminResourceChanged("legal-holds");
 
   return mapLegalHoldSummary(row);
 }

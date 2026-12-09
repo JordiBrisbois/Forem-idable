@@ -52,10 +52,28 @@ coachs, et changer le responsable. Voir
 [ADR-0014](../adr/0014-gestion-cohortes.md) et
 [ADR-0015](../adr/0015-admin-navigation-et-cohortes.md).
 
+## Temps réel
+
+Le dashboard admin partage la clé TanStack Query `["dashboard"]` avec l'espace
+coach ; les ressources ont des clés `["admin", …]` (`api-keys`,
+`featured-searches`, `deletion-requests`, `legal-holds`, `disclosure-logs`,
+`audit-logs`, `ai`) et le coaching admin des clés `["admin","coaching", …]`.
+
+`RealtimeProvider` invalide ces clés sur :
+
+- `dashboard.changed` (comptes, cohortes, rôles, candidatures) ;
+- `admin.resources.changed` (clés API, conformité, recherches mises en avant, IA) ;
+- `coaching.settings.changed` (vocabulaire, programmes, étapes) ;
+- `stats.changed` (`router.refresh()` sur `/admin/stats`).
+
+Conséquence : les cartes de la vue d'ensemble et les tableaux se mettent à jour
+quand un **autre** admin (ou un coach) agit, sans rechargement de page.
+
 ## Journal
 
-L’onglet Audit se recharge à chaque ouverture : une action faite dans une autre
-section apparaît sans rechargement complet de la page.
+L’onglet Audit se recharge à chaque ouverture et la requête `["admin","audit-logs"]`
+est aussi invalidée en temps réel : une action faite par un autre administrateur
+apparaît sans rechargement complet de la page.
 
 ## Audit
 

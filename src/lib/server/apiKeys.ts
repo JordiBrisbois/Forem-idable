@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { isAdmin } from "@/lib/authz";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { apiKeys, users } from "@/lib/server/schema";
+import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 import {
   AdminApiKeySummary,
   ApiKeyCreateResult,
@@ -170,6 +171,8 @@ export async function createApiKey(
       revokedAt: apiKeys.revokedAt,
     });
 
+  void notifyAdminResourceChanged("api-keys");
+
   return {
     apiKey: toApiKeySummary(createdApiKey),
     plainTextKey,
@@ -184,6 +187,8 @@ export async function revokeApiKey(userId: number, apiKeyId: number) {
     .update(apiKeys)
     .set({ revokedAt: new Date() })
     .where(and(eq(apiKeys.id, apiKeyId), eq(apiKeys.userId, userId), isNull(apiKeys.revokedAt)));
+
+  void notifyAdminResourceChanged("api-keys");
 }
 
 export async function revokeApiKeyById(apiKeyId: number) {
@@ -194,6 +199,8 @@ export async function revokeApiKeyById(apiKeyId: number) {
     .update(apiKeys)
     .set({ revokedAt: new Date() })
     .where(and(eq(apiKeys.id, apiKeyId), isNull(apiKeys.revokedAt)));
+
+  void notifyAdminResourceChanged("api-keys");
 }
 
 async function getBearerToken() {

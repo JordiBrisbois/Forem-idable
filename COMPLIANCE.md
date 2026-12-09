@@ -52,6 +52,9 @@ Variables d'environnement optionnelles:
 - échappement du contenu des messages côté serveur (prévention XSS)
 - durée de session limitée à 7 jours avec renouvellement glissant à chaque utilisation
 - CSP par requête avec nonce et `strict-dynamic` (`src/proxy.ts`, `src/lib/security/csp.ts`)
+- flux temps réel (SSE) authentifiés, limités par utilisateur, et porteurs de
+  **signaux d'invalidation** uniquement (aucune donnée personnelle dans le flux ;
+  les données sont relues via les routes authentifiées)
 
 ## Alertes email
 

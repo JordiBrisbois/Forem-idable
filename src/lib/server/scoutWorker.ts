@@ -12,6 +12,7 @@ import {
 import { addCompanyEmails, linkMissionCompany, upsertScoutCompany } from "@/lib/server/scoutCompanies";
 import { recordCoveredZone } from "@/lib/server/scoutZones";
 import { searchPois } from "@/lib/server/scout/providers/poi";
+import { notifyScoutJobChanged } from "@/lib/server/realtimePublishers";
 
 let workerStarted = false;
 
@@ -270,6 +271,8 @@ async function processNextJob(): Promise<void> {
         categories,
         scrapeEmails: job.scrape_emails,
       }).catch(() => undefined);
+
+      void notifyScoutJobChanged(Number(job.user_id));
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inconnue";
@@ -278,6 +281,7 @@ async function processNextJob(): Promise<void> {
         `UPDATE scout_jobs SET status = 'failed', error_message = $1 WHERE id = $2`,
         [message, jobId]
       );
+      void notifyScoutJobChanged(Number(job.user_id));
     }
     logServerEvent({
       category: "scout",

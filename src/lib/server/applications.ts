@@ -13,6 +13,7 @@ import {
   preserveApplicationCoachFields,
   sanitizeApplicationForBeneficiary,
 } from "@/lib/coachNotes";
+import { notifyBeneficiaryChanged } from "@/lib/server/realtimePublishers";
 import { ApplicationStatus, JobApplication } from "@/types/application";
 import { Job } from "@/types/job";
 
@@ -117,6 +118,8 @@ export async function createTrackedApplicationForUser(input: {
   proofs?: string;
   interviewAt?: string;
   interviewDetails?: string;
+  /** Batch callers (CSV import) publish a single event at the end instead. */
+  notify?: boolean;
 }) {
   await ensureDatabase();
   const existing = await loadApplicationFromRelationalStore(input.userId, input.job.id);
@@ -173,6 +176,10 @@ export async function createTrackedApplicationForUser(input: {
     throw error;
   } finally {
     client.release();
+  }
+
+  if (input.notify !== false) {
+    void notifyBeneficiaryChanged(input.userId, "application");
   }
 
   return sanitizeApplicationForBeneficiary(next);
@@ -267,6 +274,8 @@ export async function updateApplicationForUser(input: {
     client.release();
   }
 
+  void notifyBeneficiaryChanged(input.userId, "application");
+
   return sanitizeApplicationForBeneficiary(next);
 }
 
@@ -287,4 +296,6 @@ export async function deleteApplicationForUser(userId: number, jobId: string) {
   } finally {
     client.release();
   }
+
+  void notifyBeneficiaryChanged(userId, "application");
 }

@@ -12,6 +12,8 @@ import { sanitizeBrandColor } from "@/lib/brandColor";
 import { getCurrentUserReadOnly } from "@/lib/server/auth";
 import { AnalyticsConsent } from "@/components/consent/AnalyticsConsent";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { AppQueryProvider } from "@/components/providers/AppQueryProvider";
+import { RealtimeProvider } from "@/components/realtime/RealtimeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -95,10 +97,12 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <AppQueryProvider>
           {isBare ? (
             children
           ) : (
             <AuthProvider initialUser={initialUser}>
+              <RealtimeProvider>
               {initialUser ? (
                 <SidebarProvider>
                   <AppSidebar />
@@ -127,9 +131,11 @@ export default async function RootLayout({
                   <ConditionalSiteFooter />
                 </div>
               )}
+              </RealtimeProvider>
             </AuthProvider>
           )}
           <Toaster richColors position="top-right" />
+          </AppQueryProvider>
         </ThemeProvider>
         <AnalyticsConsent
           analyticsEnabled={analyticsEnabled}

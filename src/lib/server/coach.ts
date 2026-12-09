@@ -19,6 +19,10 @@ import {
   CoachUserSummary,
 } from "@/types/coach";
 import { listCoachDashboardApplications } from "@/lib/server/coachApplications";
+import {
+  notifyAdminsDashboardChanged,
+  notifySessionChanged,
+} from "@/lib/server/realtimePublishers";
 interface CoachDashboardFilters {
   userId?: number | null;
   groupId?: number | null;
@@ -629,6 +633,11 @@ export async function setUserRole(userId: number, role: UserRole, actorId?: numb
       action: "role_changed",
       meta: { actorUserId: actorId, targetUserId: userId, fromRole: previousRole, toRole: role },
     });
+  }
+
+  if (previousRole !== role) {
+    void notifyAdminsDashboardChanged("role");
+    void notifySessionChanged(userId);
   }
 }
 

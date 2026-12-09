@@ -95,4 +95,8 @@ export type MessageStreamEvent =
   | {
       type: "conversation.cleared";
       conversationId: number;
+    }
+  | {
+      type: "conversation.closed";
+      conversationId: number;
     };

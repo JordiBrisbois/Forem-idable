@@ -1,7 +1,9 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   createScoutJob,
   deleteScoutJob,
@@ -20,6 +22,10 @@ function setMissionParam(jobId: number | null) {
   window.history.replaceState({}, "", url);
 }
 
+function isRunning(job: ScoutJob) {
+  return job.status === "queued" || job.status === "running";
+}
+
 /**
  * Scout page state.
  *
@@ -27,9 +33,8 @@ function setMissionParam(jobId: number | null) {
  * the results of a still-running job instead of starting from an empty page.
  */
 export function useScoutPageState(initialJobId?: number) {
-  const [jobs, setJobs] = useState<ScoutJob[]>([]);
-  const [activeJob, setActiveJob] = useState<ScoutJob | null>(null);
-  const [results, setResults] = useState<ScoutResult[]>([]);
+  const queryClient = useQueryClient();
+  const [activeJobId, setActiveJobId] = useState<number | null>(initialJobId ?? null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progress, setProgress] = useState<{
     step: number;
@@ -42,19 +47,36 @@ export function useScoutPageState(initialJobId?: number) {
   const streamRef = useRef<EventSource | null>(null);
   const initialJobLoaded = useRef(false);
 
+  const jobsQuery = useQuery({
+    queryKey: queryKeys.scout.jobs,
+    queryFn: async () => {
+      const data = await listScoutJobs();
+      return data.jobs;
+    },
+    refetchInterval: (query) => {
+      const jobs = query.state.data;
+      return jobs?.some(isRunning) ? 15_000 : false;
+    },
+  });
+
+  const jobDetailQuery = useQuery({
+    queryKey: queryKeys.scout.job(activeJobId ?? 0),
+    queryFn: () => getScoutJob(activeJobId as number),
+    enabled: activeJobId !== null,
+  });
+
+  const jobs = jobsQuery.data ?? [];
+  const activeJob: ScoutJob | null = jobDetailQuery.data?.job ?? null;
+  const results: ScoutResult[] = jobDetailQuery.data?.results ?? [];
+
   const closeStream = useCallback(() => {
     streamRef.current?.close();
     streamRef.current = null;
   }, []);
 
   const loadJobs = useCallback(async () => {
-    try {
-      const data = await listScoutJobs();
-      setJobs(data.jobs);
-    } catch {
-      // silent fail for history
-    }
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.scout.jobs });
+  }, [queryClient]);
 
   const connectToJob = useCallback(
     (jobId: number, notifyOnComplete = false) => {
@@ -75,9 +97,9 @@ export function useScoutPageState(initialJobId?: number) {
           });
 
           if (data.found && data.found > 0) {
-            void getScoutJob(jobId)
-              .then((detail) => setResults(detail.results))
-              .catch(() => undefined);
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.scout.job(jobId),
+            });
           }
           return;
         }
@@ -85,12 +107,7 @@ export function useScoutPageState(initialJobId?: number) {
         if (data.type === "completed") {
           setProgress(null);
           closeStream();
-          void getScoutJob(jobId)
-            .then((detail) => {
-              setActiveJob(detail.job);
-              setResults(detail.results);
-            })
-            .catch(() => undefined);
+          void queryClient.invalidateQueries({ queryKey: queryKeys.scout.job(jobId) });
           if (notifyOnComplete) {
             toast.success(`Mission terminée — ${data.resultCount ?? 0} résultats.`);
           }
@@ -102,6 +119,7 @@ export function useScoutPageState(initialJobId?: number) {
           setProgress(null);
           closeStream();
           toast.error(data.message || "Échec de la mission.");
+          void queryClient.invalidateQueries({ queryKey: queryKeys.scout.job(jobId) });
           void loadJobs();
         }
       };
@@ -111,23 +129,27 @@ export function useScoutPageState(initialJobId?: number) {
         setProgress(null);
       };
     },
-    [closeStream, loadJobs]
+    [closeStream, loadJobs, queryClient]
   );
 
   const loadJobDetail = useCallback(
     async (jobId: number) => {
-      try {
-        const data = await getScoutJob(jobId);
-        setActiveJob(data.job);
-        setResults(data.results);
-        setMissionParam(jobId);
+      setActiveJobId(jobId);
+      setMissionParam(jobId);
 
-        if (data.job.status === "queued" || data.job.status === "running") {
+      try {
+        const detail = await queryClient.fetchQuery({
+          queryKey: queryKeys.scout.job(jobId),
+          queryFn: () => getScoutJob(jobId),
+        });
+
+        if (isRunning(detail.job)) {
           setProgress({
-            step: data.job.completedSteps,
-            total: data.job.totalSteps || 1,
-            found: data.job.resultCount,
-            message: data.job.status === "queued" ? "En attente dans la file..." : "Reprise…",
+            step: detail.job.completedSteps,
+            total: detail.job.totalSteps || 1,
+            found: detail.job.resultCount,
+            message:
+              detail.job.status === "queued" ? "En attente dans la file..." : "Reprise…",
           });
           connectToJob(jobId);
         } else {
@@ -138,7 +160,7 @@ export function useScoutPageState(initialJobId?: number) {
         toast.error("Chargement de la mission impossible.");
       }
     },
-    [closeStream, connectToJob]
+    [closeStream, connectToJob, queryClient]
   );
 
   const startJob = useCallback(
@@ -149,12 +171,13 @@ export function useScoutPageState(initialJobId?: number) {
         if (reused) toast.success("Zone déjà couverte — résultats réutilisés.");
 
         setMissionParam(jobId);
-        setActiveJob(null);
-        setResults([]);
+        setActiveJobId(jobId);
         setProgress({ step: 0, total: 1, found: 0, message: "En attente dans la file..." });
 
-        const detail = await getScoutJob(jobId);
-        setActiveJob(detail.job);
+        await queryClient.fetchQuery({
+          queryKey: queryKeys.scout.job(jobId),
+          queryFn: () => getScoutJob(jobId),
+        });
         connectToJob(jobId, true);
         void loadJobs();
       } catch (error) {
@@ -163,21 +186,23 @@ export function useScoutPageState(initialJobId?: number) {
         setIsSubmitting(false);
       }
     },
-    [connectToJob, loadJobs]
+    [connectToJob, loadJobs, queryClient]
   );
 
   const removeJob = useCallback(
     async (jobId: number) => {
       try {
         await deleteScoutJob(jobId);
-        setJobs((previous) => previous.filter((job) => job.id !== jobId));
+        queryClient.setQueryData<ScoutJob[]>(queryKeys.scout.jobs, (current) =>
+          (current ?? []).filter((job) => job.id !== jobId)
+        );
 
-        if (activeJob?.id === jobId) {
+        if (activeJobId === jobId) {
           closeStream();
-          setActiveJob(null);
-          setResults([]);
+          setActiveJobId(null);
           setProgress(null);
           setMissionParam(null);
+          queryClient.removeQueries({ queryKey: queryKeys.scout.job(jobId) });
         }
 
         toast.success("Mission supprimée.");
@@ -185,14 +210,8 @@ export function useScoutPageState(initialJobId?: number) {
         toast.error(error instanceof Error ? error.message : "Suppression impossible.");
       }
     },
-    [activeJob, closeStream]
+    [activeJobId, closeStream, queryClient]
   );
-
-  useEffect(() => {
-    // Initial history fetch; the async setState is intentional.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadJobs();
-  }, [loadJobs]);
 
   useEffect(() => {
     if (initialJobLoaded.current || !initialJobId) return;

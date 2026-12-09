@@ -3,6 +3,7 @@ import { withSessionHandler } from "@/lib/server/apiHandler";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { parseRouteId } from "@/lib/server/routeParams";
 import { toScoutJob, type ScoutJobRow } from "@/lib/server/scoutJobView";
+import { notifyScoutJobChanged } from "@/lib/server/realtimePublishers";
 
 function safeJson(value: unknown) {
   if (value === null || value === undefined) return value;
@@ -108,6 +109,7 @@ export const DELETE = withSessionHandler(
     }
 
     await db.query(`DELETE FROM scout_jobs WHERE id = $1`, [jobId]);
+    void notifyScoutJobChanged(user.id);
     return NextResponse.json({ ok: true });
   }
 );

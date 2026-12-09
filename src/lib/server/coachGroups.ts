@@ -7,6 +7,13 @@ import { AuthUser, UserRole } from "@/types/auth";
 import { canCoach, isAdmin, isCoach } from "@/lib/authz";
 import { SearchGoal } from "@/types/preferences";
 import { BeneficiaryStage, stageToSearchGoal } from "@/types/beneficiaryStage";
+import {
+  notifyBeneficiaryChanged,
+  notifyDashboardChanged,
+  notifyGroupChanged,
+} from "@/lib/server/realtimePublishers";
+import { resolveGroupStaffIds } from "@/lib/server/realtimeRecipients";
+import { notifyGroupConversationChanged } from "@/lib/server/messagingNotifications";
 
 export type CoachCapableUser = AuthUser & { role: "coach" | "admin" };
 
@@ -148,6 +155,9 @@ export async function createCoachGroup(
     meta: { actorUserId: actor.id, groupId: result.rows[0].id, actorRole: actor.role },
   });
 
+  void notifyGroupChanged(result.rows[0].id, "group");
+  void notifyGroupConversationChanged(result.rows[0].id);
+
   return result.rows[0];
 }
 
@@ -211,6 +221,9 @@ export async function updateCoachGroup(
       to: { name: nextName, programId: nextProgramId },
     },
   });
+
+  void notifyGroupChanged(groupId, "group");
+  void notifyGroupConversationChanged(groupId);
 }
 
 export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser) {
@@ -220,6 +233,10 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
   if (!allowed) {
     throw new ForbiddenError();
   }
+
+  // The group row (and its coach assignments) disappears below, so the
+  // recipients must be captured while they still exist.
+  const staffIdsBeforeDelete = await resolveGroupStaffIds(groupId).catch(() => [] as number[]);
 
   await db.query(
     `DELETE FROM coach_groups
@@ -240,6 +257,8 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
     action: "group_deleted",
     meta: { actorUserId: actor.id, groupId, actorRole: actor.role },
   });
+
+  void notifyDashboardChanged(staffIdsBeforeDelete, "group");
 }
 
 export async function addUserToCoachGroup(
@@ -277,6 +296,9 @@ export async function addUserToCoachGroup(
       payload: { actorRole: actor.role },
     });
   }
+
+  void notifyGroupChanged(groupId, "member");
+  void notifyGroupConversationChanged(groupId, [userId]);
 }
 
 export async function removeUserFromCoachGroup(
@@ -305,6 +327,9 @@ export async function removeUserFromCoachGroup(
       payload: { actorRole: actor.role },
     });
   }
+
+  void notifyGroupChanged(groupId, "member");
+  void notifyGroupConversationChanged(groupId, [userId]);
 }
 
 export async function addCoachToGroup(
@@ -346,6 +371,9 @@ export async function addCoachToGroup(
     groupId,
     payload: { actorRole: actor.role },
   });
+
+  void notifyGroupChanged(groupId, "group");
+  void notifyGroupConversationChanged(groupId, [coachUserId]);
 }
 
 export async function removeCoachFromGroup(
@@ -361,6 +389,10 @@ export async function removeCoachFromGroup(
   if (!allowed) {
     throw new ForbiddenError();
   }
+
+  const staffIdsBeforeRemoval = await resolveGroupStaffIds(groupId).catch(
+    () => [] as number[]
+  );
 
   await db.query(
     `DELETE FROM coach_group_coaches
@@ -385,6 +417,9 @@ export async function removeCoachFromGroup(
     groupId,
     payload: { actorRole: actor.role },
   });
+
+  void notifyDashboardChanged(staffIdsBeforeRemoval, "group");
+  void notifyGroupConversationChanged(groupId, [coachUserId]);
 }
 
 export async function setCoachGroupManager(
@@ -425,6 +460,9 @@ export async function setCoachGroupManager(
     targetUserId: coachUserId,
     groupId,
   });
+
+  void notifyGroupChanged(groupId, "group");
+  void notifyGroupConversationChanged(groupId, [coachUserId]);
 }
 
 export async function archiveCoachGroup(
@@ -449,6 +487,9 @@ export async function archiveCoachGroup(
     action: archived ? "group_archived" : "group_unarchived",
     groupId,
   });
+
+  void notifyGroupChanged(groupId, "group");
+  void notifyGroupConversationChanged(groupId);
 }
 
 async function assertCanEditBeneficiary(actor: CoachCapableUser, userId: number) {
@@ -491,6 +532,8 @@ export async function setUserSearchGoal(
     targetUserId: userId,
     payload: { goal, reason, actorRole: actor.role },
   });
+
+  void notifyBeneficiaryChanged(userId, "user");
 }
 
 /**
@@ -525,4 +568,6 @@ export async function setBeneficiaryStage(
     targetUserId: userId,
     payload: { stage, goal, reason, actorRole: actor.role },
   });
+
+  void notifyBeneficiaryChanged(userId, "user");
 }

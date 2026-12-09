@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { queryKeys } from "@/lib/queryKeys";
 
 export interface CoachingStage {
   key: string;
@@ -28,26 +30,31 @@ const DEFAULT_VOCABULARY: CoachingVocabulary = {
   program: "Programme",
 };
 
+interface CoachingSettingsResponse {
+  name?: string;
+  vocabulary?: Partial<CoachingVocabulary>;
+  stages?: CoachingStage[];
+}
+
 export function useCoachingVocabulary() {
-  const [vocabulary, setVocabulary] = useState<CoachingVocabulary>(DEFAULT_VOCABULARY);
-  const [name, setName] = useState("Coaching");
-  const [stages, setStages] = useState<CoachingStage[]>([]);
+  const query = useQuery({
+    queryKey: queryKeys.coachingSettings,
+    queryFn: async (): Promise<CoachingSettingsResponse | null> => {
+      const response = await fetch("/api/coaching/settings", { cache: "no-store" });
+      if (!response.ok) {
+        return null;
+      }
+      return (await response.json()) as CoachingSettingsResponse;
+    },
+  });
 
-  useEffect(() => {
-    void fetch("/api/coaching/settings", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: {
-        name?: string;
-        vocabulary?: Partial<CoachingVocabulary>;
-        stages?: CoachingStage[];
-      } | null) => {
-        if (!data) return;
-        if (data.name) setName(data.name);
-        if (data.stages) setStages(data.stages);
-        setVocabulary({ ...DEFAULT_VOCABULARY, ...data.vocabulary });
-      })
-      .catch(() => undefined);
-  }, []);
+  return useMemo(() => {
+    const data = query.data;
 
-  return { name, vocabulary, stages };
+    return {
+      name: data?.name || "Coaching",
+      vocabulary: { ...DEFAULT_VOCABULARY, ...data?.vocabulary },
+      stages: data?.stages ?? [],
+    };
+  }, [query.data]);
 }

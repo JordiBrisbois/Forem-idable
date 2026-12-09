@@ -1,6 +1,7 @@
 import "server-only";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { NotFoundError } from "@/lib/server/errors";
+import { notifyCoachingSettingsChanged } from "@/lib/server/realtimePublishers";
 
 export interface InstanceSettings {
   id: number;
@@ -58,6 +59,8 @@ export async function updateInstanceSettings(input: {
        updated_at = NOW()`,
     [input.name, input.locale, input.timezone, JSON.stringify(input.vocabulary)]
   );
+  void notifyCoachingSettingsChanged();
+
   return getInstanceSettings();
 }
 
@@ -98,6 +101,9 @@ export async function createProgram(input: {
     [input.name, input.description, input.actorId]
   );
   const row = result.rows[0];
+
+  void notifyCoachingSettingsChanged();
+
   return {
     id: Number(row.id),
     name: row.name,
@@ -132,6 +138,9 @@ export async function updateProgram(input: {
   );
   const row = result.rows[0];
   if (!row) throw new NotFoundError("Programme introuvable.");
+
+  void notifyCoachingSettingsChanged();
+
   return {
     id: Number(row.id),
     name: row.name,
@@ -178,5 +187,8 @@ export async function updateJourneyStages(
       [stage.key, stage.label, stage.position, stage.category]
     );
   }
+
+  void notifyCoachingSettingsChanged();
+
   return listJourneyStages();
 }

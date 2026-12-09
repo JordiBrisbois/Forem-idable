@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Building2, ExternalLink, Loader2, Mail, MapPin, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SheetPanel, SheetPanelBody, SheetPanelHeader } from "@/components/ui/sheet-panel";
+import { queryKeys } from "@/lib/queryKeys";
 import { listSharedCompanies, refreshSharedCompany } from "../scoutApi";
 import type { SharedCompany } from "../scoutSchemas";
 
@@ -29,31 +31,33 @@ function formatDate(value: string) {
 
 /** Browse the user-independent company/contact knowledge built by all Scout missions. */
 export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesSheetProps) {
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
-  const [companies, setCompanies] = useState<SharedCompany[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!open) return;
-
-    const timer = setTimeout(() => {
-      setIsLoading(true);
-      listSharedCompanies(query)
-        .then((data) => setCompanies(data.companies))
-        .catch(() => setCompanies([]))
-        .finally(() => setIsLoading(false));
-    }, 250);
-
+    const timer = setTimeout(() => setDebouncedQuery(query), 250);
     return () => clearTimeout(timer);
-  }, [open, query]);
+  }, [query]);
+
+  const companiesQuery = useQuery({
+    queryKey: queryKeys.scout.companies(debouncedQuery),
+    queryFn: async () => {
+      const data = await listSharedCompanies(debouncedQuery);
+      return data.companies;
+    },
+    enabled: open,
+  });
+
+  const companies = companiesQuery.data ?? [];
+  const isLoading = open && companiesQuery.isPending;
 
   const refreshCompany = async (company: SharedCompany) => {
     setRefreshingId(company.id);
     try {
       await refreshSharedCompany(company.id);
-      const data = await listSharedCompanies(query);
-      setCompanies(data.companies);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.scout.companiesAll });
       toast.success("Entreprise actualisée depuis OpenStreetMap.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Actualisation impossible.");

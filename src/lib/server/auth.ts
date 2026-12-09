@@ -13,6 +13,7 @@ import {
 } from "@/lib/server/schema";
 import type { AuthUser, UserRole } from "@/types/auth";
 import type { SearchGoal } from "@/types/preferences";
+import { notifyAdminsDashboardChanged } from "@/lib/server/realtimePublishers";
 import { getAuth } from "./auth/betterAuth";
 import { verifyPasswordCompat } from "./auth/password";
 
@@ -138,7 +139,7 @@ export async function createUser(input: CreateUserInput): Promise<AuthUser> {
   const name = `${firstName} ${lastName}`.trim() || email.split("@")[0] || email;
   const passwordHash = await hashPassword(input.password);
 
-  return orm.transaction(async (tx) => {
+  const createdUser = await orm.transaction(async (tx) => {
     const [created] = await tx
       .insert(users)
       .values({
@@ -174,6 +175,10 @@ export async function createUser(input: CreateUserInput): Promise<AuthUser> {
       role: created.role,
     };
   });
+
+  void notifyAdminsDashboardChanged("user");
+
+  return createdUser;
 }
 
 /** Signs the current device out through Better Auth (clears the cookie). */
@@ -244,6 +249,8 @@ export async function updateUserProfile(userId: number, firstName: string, lastN
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
+
+  void notifyAdminsDashboardChanged("user");
 }
 
 export async function deleteUserAccount(userId: number): Promise<void> {
@@ -251,4 +258,6 @@ export async function deleteUserAccount(userId: number): Promise<void> {
   if (!orm) throw new Error("Database unavailable");
 
   await orm.delete(users).where(eq(users.id, userId));
+
+  void notifyAdminsDashboardChanged("user");
 }

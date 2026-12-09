@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Archive, Plus, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { queryKeys } from "@/lib/queryKeys";
 
 interface Settings {
   name: string;
@@ -61,6 +63,20 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export function AdminCoachingSection() {
+  const queryClient = useQueryClient();
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.adminCoaching.settings,
+    queryFn: () => request<{ settings: Settings }>("/api/admin/coaching/settings"),
+  });
+  const programsQuery = useQuery({
+    queryKey: queryKeys.adminCoaching.programs,
+    queryFn: () => request<{ programs: Program[] }>("/api/admin/coaching/programs"),
+  });
+  const stagesQuery = useQuery({
+    queryKey: queryKeys.adminCoaching.stages,
+    queryFn: () => request<{ stages: Stage[] }>("/api/admin/coaching/stages"),
+  });
+
   const [settings, setSettings] = useState<Settings | null>(null);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [stages, setStages] = useState<Stage[]>([]);
@@ -69,25 +85,35 @@ export function AdminCoachingSection() {
   const [savingStages, setSavingStages] = useState(false);
   const [newProgram, setNewProgram] = useState({ name: "", description: "" });
 
-  const load = useCallback(async () => {
-    try {
-      const [settingsData, programsData, stagesData] = await Promise.all([
-        request<{ settings: Settings }>("/api/admin/coaching/settings"),
-        request<{ programs: Program[] }>("/api/admin/coaching/programs"),
-        request<{ stages: Stage[] }>("/api/admin/coaching/stages"),
-      ]);
-      setSettings(settingsData.settings);
-      setPrograms(programsData.programs);
-      setStages(stagesData.stages);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Chargement impossible.");
+  // A realtime invalidation refetches the three queries; copy the fresh server
+  // values into the editable local drafts.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (settingsQuery.data) {
+      setSettings(settingsQuery.data.settings);
     }
-  }, []);
+  }, [settingsQuery.data]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-  }, [load]);
+    if (programsQuery.data) {
+      setPrograms(programsQuery.data.programs);
+    }
+  }, [programsQuery.data]);
+
+  useEffect(() => {
+    if (stagesQuery.data) {
+      setStages(stagesQuery.data.stages);
+    }
+  }, [stagesQuery.data]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const loadError =
+    settingsQuery.error instanceof Error
+      ? settingsQuery.error.message
+      : settingsQuery.error
+        ? "Chargement impossible."
+        : null;
+  const displayError = error ?? loadError;
 
   const save = async () => {
     if (!settings) return;
@@ -99,6 +125,7 @@ export function AdminCoachingSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
       });
+      queryClient.setQueryData(queryKeys.adminCoaching.settings, data);
       setSettings(data.settings);
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Enregistrement impossible.");
@@ -117,6 +144,7 @@ export function AdminCoachingSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stages }),
       });
+      queryClient.setQueryData(queryKeys.adminCoaching.stages, data);
       setStages(data.stages);
     } catch (stageError) {
       setError(stageError instanceof Error ? stageError.message : "Mise à jour impossible.");
@@ -133,7 +161,9 @@ export function AdminCoachingSection() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newProgram),
       });
-      setPrograms((current) => [...current, data.program]);
+      const nextPrograms = [...programs, data.program];
+      setPrograms(nextPrograms);
+      queryClient.setQueryData(queryKeys.adminCoaching.programs, { programs: nextPrograms });
       setNewProgram({ name: "", description: "" });
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : "Création impossible.");
@@ -152,21 +182,23 @@ export function AdminCoachingSection() {
           }),
         }
       );
-      setPrograms((current) =>
-        current.map((entry) => (entry.id === program.id ? data.program : entry))
+      const nextPrograms = programs.map((entry) =>
+        entry.id === program.id ? data.program : entry
       );
+      setPrograms(nextPrograms);
+      queryClient.setQueryData(queryKeys.adminCoaching.programs, { programs: nextPrograms });
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : "Mise à jour impossible.");
     }
   };
 
   if (!settings) {
-    return <p className="text-sm text-muted-foreground">{error ?? "Chargement…"}</p>;
+    return <p className="text-sm text-muted-foreground">{displayError ?? "Chargement…"}</p>;
   }
 
   return (
     <div className="flex flex-col gap-5">
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {displayError ? <p className="text-sm text-destructive">{displayError}</p> : null}
 
       <Card className="border-border/60 shadow-sm">
         <CardHeader>

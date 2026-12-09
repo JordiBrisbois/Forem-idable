@@ -19,6 +19,7 @@ import {
 } from "@/lib/server/coachGroups";
 import { ApplicationPatchInput, normalizeApplicationPatch } from "@/lib/server/requestSchemas";
 import { logServerEvent } from "@/lib/server/observability";
+import { notifyBeneficiaryChanged } from "@/lib/server/realtimePublishers";
 import {
   createTrackedApplicationForUser,
   deleteApplicationForUser,
@@ -154,6 +155,8 @@ export async function updateCoachApplicationNotes(input: {
 
   await markCoachAction(input.actor.id);
 
+  void notifyBeneficiaryChanged(input.userId, "application");
+
   return normalizeApplicationCoachNotes(nextApplication);
 }
 
@@ -250,6 +253,7 @@ export async function importCoachApplicationsForUser(input: {
       appliedAt: normalizeImportedDate(row.appliedAt, dateFormat),
       status: normalizeCoachImportedStatus(row.status) ?? "in_progress",
       notes: row.notes?.trim(),
+      notify: false,
     });
 
     importedApplications.push(application);
@@ -284,6 +288,8 @@ export async function importCoachApplicationsForUser(input: {
       importedCount: importedApplications.length,
     },
   });
+
+  void notifyBeneficiaryChanged(input.userId, "application");
 
   return {
     applications: importedApplications,

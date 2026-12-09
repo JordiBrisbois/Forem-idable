@@ -5,6 +5,7 @@ import { db, ensureDatabase } from "@/lib/server/db";
 import { cvAiConfig } from "@/lib/server/cv/config";
 import { MAX_CV_PROFILES } from "@/lib/server/cv/repository";
 import { recordAuditEvent } from "@/lib/server/auditLog";
+import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 
 const planSchema = z.object({
   kind: z.literal("plan"),
@@ -204,6 +205,8 @@ export const PATCH = withSessionHandler(
         },
       });
     }
+
+    void notifyAdminResourceChanged("ai");
 
     return NextResponse.json(await loadAdminAi());
   }

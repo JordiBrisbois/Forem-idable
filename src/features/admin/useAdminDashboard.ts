@@ -1,8 +1,9 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { canCoach, isAdmin, isCoach } from "@/lib/authz";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { updateUserRoleInDashboard } from "@/features/coach/dashboardState";
 import { CoachDashboardData } from "@/types/coach";
@@ -15,57 +16,51 @@ import {
   updateAdminUser,
   updateAdminUserPlan,
 } from "@/features/admin/adminApi";
+import { queryKeys } from "@/lib/queryKeys";
 import type { SearchGoal } from "@/types/preferences";
 
 export function useAdminDashboard() {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const [dashboard, setDashboard] = useState<CoachDashboardData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isPromoteCoachOpen, setIsPromoteCoachOpen] = useState(false);
 
   const isAuthorized = isAdmin(user?.role);
 
+  const dashboardQuery = useQuery({
+    queryKey: queryKeys.dashboard,
+    queryFn: async () => {
+      const { data } = await fetchAdminDashboard();
+      if (!data.dashboard) {
+        throw new Error(data.error || "Accès administration indisponible.");
+      }
+      return data.dashboard;
+    },
+    enabled: !isAuthLoading && isAuthorized,
+  });
+
+  const dashboard = dashboardQuery.data ?? null;
+  const isLoading = isAuthLoading || (isAuthorized && dashboardQuery.isPending);
+  const loadError =
+    dashboardQuery.error instanceof Error
+      ? dashboardQuery.error.message
+      : dashboardQuery.error
+        ? "Accès administration indisponible."
+        : null;
+
+  const setDashboard = useCallback<React.Dispatch<React.SetStateAction<CoachDashboardData | null>>>(
+    (updater) => {
+      queryClient.setQueryData<CoachDashboardData | null>(queryKeys.dashboard, (current) =>
+        typeof updater === "function" ? updater(current ?? null) : updater
+      );
+    },
+    [queryClient]
+  );
+
   const loadDashboard = useCallback(async () => {
-    if (!isAuthorized) {
-      setDashboard(null);
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
     setFeedback(null);
-
-    try {
-      const { response, data } = await fetchAdminDashboard();
-
-      if (!response.ok || !data.dashboard) {
-        setDashboard(null);
-        setFeedback(data.error || "Accès administration indisponible.");
-        return;
-      }
-
-      setDashboard(data.dashboard);
-    } catch {
-      setDashboard(null);
-      setFeedback("Accès administration indisponible.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [isAuthorized]);
-
-  useEffect(() => {
-    void (async () => {
-      if (isAuthLoading) return;
-      if (!isAuthorized) {
-        setDashboard(null);
-        setIsLoading(false);
-        return;
-      }
-
-      await loadDashboard();
-    })();
-  }, [isAuthLoading, isAuthorized, loadDashboard]);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+  }, [queryClient]);
 
   const promotableUsers = useMemo(
     () => dashboard?.users.filter((entry) => entry.role === "user") ?? [],
@@ -101,7 +96,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [dashboard]
+    [dashboard, setDashboard]
   );
 
   const demoteCoach = useCallback(
@@ -133,7 +128,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [dashboard]
+    [dashboard, setDashboard]
   );
 
   const updateUser = useCallback(
@@ -166,53 +161,59 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    []
+    [setDashboard]
   );
 
-  const setUserPlan = useCallback(async (userId: number, plan: "standard" | "premium") => {
-    try {
-      const { response, data } = await updateAdminUserPlan(userId, plan);
-      if (!response.ok) {
-        setFeedback(data.error || "Mise à jour du plan impossible.");
+  const setUserPlan = useCallback(
+    async (userId: number, plan: "standard" | "premium") => {
+      try {
+        const { response, data } = await updateAdminUserPlan(userId, plan);
+        if (!response.ok) {
+          setFeedback(data.error || "Mise à jour du plan impossible.");
+          return false;
+        }
+        setDashboard((current) =>
+          current
+            ? {
+                ...current,
+                users: current.users.map((entry) =>
+                  entry.id === userId ? { ...entry, aiPlan: plan } : entry
+                ),
+              }
+            : current
+        );
+        setFeedback(plan === "premium" ? "Plan premium activé." : "Plan standard rétabli.");
+        return true;
+      } catch {
+        setFeedback("Mise à jour du plan impossible.");
         return false;
       }
-      setDashboard((current) =>
-        current
-          ? {
-              ...current,
-              users: current.users.map((entry) =>
-                entry.id === userId ? { ...entry, aiPlan: plan } : entry
-              ),
-            }
-          : current
-      );
-      setFeedback(plan === "premium" ? "Plan premium activé." : "Plan standard rétabli.");
-      return true;
-    } catch {
-      setFeedback("Mise à jour du plan impossible.");
-      return false;
-    }
-  }, []);
+    },
+    [setDashboard]
+  );
 
-  const deleteUser = useCallback(async (userId: number) => {
-    try {
-      const { response, data } = await deleteAdminUser(userId);
-      if (!response.ok) {
-        setFeedback(data.error || "Suppression impossible.");
+  const deleteUser = useCallback(
+    async (userId: number) => {
+      try {
+        const { response, data } = await deleteAdminUser(userId);
+        if (!response.ok) {
+          setFeedback(data.error || "Suppression impossible.");
+          return false;
+        }
+        setDashboard((current) =>
+          current
+            ? { ...current, users: current.users.filter((entry) => entry.id !== userId) }
+            : current
+        );
+        setFeedback("Utilisateur supprimé.");
+        return true;
+      } catch {
+        setFeedback("Suppression impossible.");
         return false;
       }
-      setDashboard((current) =>
-        current
-          ? { ...current, users: current.users.filter((entry) => entry.id !== userId) }
-          : current
-      );
-      setFeedback("Utilisateur supprimé.");
-      return true;
-    } catch {
-      setFeedback("Suppression impossible.");
-      return false;
-    }
-  }, []);
+    },
+    [setDashboard]
+  );
 
   const createUser = useCallback(
     async (payload: {
@@ -245,7 +246,7 @@ export function useAdminDashboard() {
     isAuthorized,
     dashboard,
     isLoading,
-    feedback,
+    feedback: feedback ?? loadError,
     isPromoteCoachOpen,
     setIsPromoteCoachOpen,
     promotableUsers,

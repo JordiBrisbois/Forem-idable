@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/server/rateLimit";
 import { parseRouteId } from "@/lib/server/routeParams";
 import { addCompanyEmails } from "@/lib/server/scoutCompanies";
 import { scrapeEmails } from "@/lib/server/scoutScraper";
+import { notifyScoutCompaniesChanged } from "@/lib/server/realtimePublishers";
 
 export const POST = withSessionHandler(
   {
@@ -59,6 +60,8 @@ export const POST = withSessionHandler(
        WHERE company_id = $3 AND (email IS NULL OR email = '')`,
       [emails[0], JSON.stringify(emails), companyId]
     );
+
+    void notifyScoutCompaniesChanged();
 
     return NextResponse.json({ emails });
   }

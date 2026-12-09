@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 
 export interface CoachingProgramOption {
   id: number;
@@ -8,25 +9,18 @@ export interface CoachingProgramOption {
 }
 
 export function useCoachingPrograms(enabled = true) {
-  const [programs, setPrograms] = useState<CoachingProgramOption[]>([]);
+  const query = useQuery({
+    queryKey: queryKeys.coachingPrograms,
+    queryFn: async (): Promise<CoachingProgramOption[]> => {
+      const response = await fetch("/api/coaching/programs", { cache: "no-store" });
+      if (!response.ok) {
+        return [];
+      }
+      const data = (await response.json()) as { programs?: CoachingProgramOption[] };
+      return data.programs ?? [];
+    },
+    enabled,
+  });
 
-  useEffect(() => {
-    if (!enabled) return;
-
-    let cancelled = false;
-
-    void fetch("/api/coaching/programs", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { programs?: CoachingProgramOption[] } | null) => {
-        if (cancelled) return;
-        setPrograms(data?.programs ?? []);
-      })
-      .catch(() => undefined);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
-
-  return { programs };
+  return { programs: query.data ?? [] };
 }

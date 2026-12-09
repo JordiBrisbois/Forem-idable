@@ -186,11 +186,28 @@ export function useMessagesPageState() {
     appendMessageToSelectedConversation,
     markConversationPreviewAsRead,
     scheduleScrollThreadToBottom,
+    setConversations,
+    setSelectedConversation,
+    setSelectedConversationId,
   });
 
   useMessagesStream({
-    enabled: !isLoading && hasMessagingAccess !== false,
+    enabled: !isLoading && !!user,
     onEvent: handleStreamEvent,
+    onOpen: (isReconnect) => {
+      if (!isReconnect) {
+        return;
+      }
+
+      // Events published while the stream was down are not replayed.
+      void (async () => {
+        const preferred = selectedConversationIdRef.current;
+        await loadConversations(preferred, { silent: true });
+        if (preferred) {
+          await loadConversationDetail(preferred, { markAsRead: false, silent: true });
+        }
+      })();
+    },
   });
 
   useEffect(() => {

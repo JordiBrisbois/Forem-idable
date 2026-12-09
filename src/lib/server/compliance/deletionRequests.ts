@@ -14,6 +14,10 @@ import {
   type AccountDeletionRequestSummary,
 } from "@/lib/server/compliance/shared";
 import { assertNoActiveUserLegalHold } from "@/lib/server/compliance/legalHolds";
+import {
+  notifyAdminResourceChanged,
+  notifyAdminsDashboardChanged,
+} from "@/lib/server/realtimePublishers";
 
 export async function listAccountDeletionRequests(
   userId: number
@@ -138,6 +142,8 @@ export async function reviewAccountDeletionRequest(input: {
       },
     });
 
+    void notifyAdminResourceChanged("deletion-requests");
+
     return {
       request: mapAdminDeletionRequestSummary({
         ...updated,
@@ -185,6 +191,8 @@ export async function reviewAccountDeletionRequest(input: {
       },
     });
 
+    void notifyAdminResourceChanged("deletion-requests");
+
     return {
       request: mapAdminDeletionRequestSummary({
         ...updated,
@@ -226,6 +234,9 @@ export async function reviewAccountDeletionRequest(input: {
 
   await anonymizeAuditLogsForUser(request.userId);
   await deleteUserAccount(request.userId);
+
+  void notifyAdminResourceChanged("deletion-requests");
+  void notifyAdminsDashboardChanged("user");
 
   return {
     request: null,
@@ -290,6 +301,8 @@ export async function createAccountDeletionRequest(user: AuthUser, reason?: stri
     },
   });
 
+  void notifyAdminResourceChanged("deletion-requests");
+
   return mapDeletionRequestSummary(created);
 }
 
@@ -353,6 +366,8 @@ export async function cancelPendingAccountDeletionRequest(user: AuthUser) {
       requestId: row.id,
     },
   });
+
+  void notifyAdminResourceChanged("deletion-requests");
 
   return mapDeletionRequestSummary(row);
 }

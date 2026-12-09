@@ -18,6 +18,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchConversations } from "@/features/messages/messages.api";
 import { useMessagesStream } from "@/features/messages/hooks/useMessagesStream";
 import { runtimeConfig } from "@/config/runtime";
+import { canCoach } from "@/lib/authz";
 import {
   Sidebar,
   SidebarContent,
@@ -226,6 +227,11 @@ export function AppSidebar() {
         reloadMessagingRef.current?.();
       }, 400);
     },
+    onOpen: (isReconnect) => {
+      if (isReconnect) {
+        reloadMessagingRef.current?.();
+      }
+    },
   });
 
   useEffect(() => {
@@ -240,23 +246,25 @@ export function AppSidebar() {
     const conversations = messagingConversations ?? [];
     if (!user) {
       return {
-        hasGroupMessagingAccess: false,
+        hasMessagingAccess: false,
         unreadCount: 0,
       };
     }
 
-    const hasGroupMessagingAccess = conversations.some((conversation) => conversation.type === "group");
+    // Staff can always open the messaging page, even without a cohort thread,
+    // so an admin and a coach can start a direct conversation.
+    const hasMessagingAccess = conversations.length > 0 || canCoach(user.role);
     const unreadCount = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
 
     return {
-      hasGroupMessagingAccess,
+      hasMessagingAccess,
       unreadCount,
     };
   }, [messagingConversations, user]);
 
   const navItems = useMemo(() => {
     const baseItems = getSidebarNavItems(user?.role, !!user);
-    if (!messagingNav.hasGroupMessagingAccess) {
+    if (!messagingNav.hasMessagingAccess) {
       return baseItems;
     }
 
@@ -276,7 +284,7 @@ export function AppSidebar() {
       messagesItem,
       ...baseItems.slice(insertionIndex),
     ];
-  }, [messagingNav.hasGroupMessagingAccess, user]);
+  }, [messagingNav.hasMessagingAccess, user]);
 
   return (
     <Sidebar>

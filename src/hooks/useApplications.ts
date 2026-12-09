@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
 import { addDays } from "date-fns";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { sortApplicationsByMostRecent } from "@/features/applications/utils";
 import { normalizeContractType } from "@/lib/contractType";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   fetchApplications as apiFetchApplications,
   createApplication as apiCreateApplication,
@@ -39,45 +41,52 @@ function buildManualJob(input: {
 
 export function useApplications() {
   const { user, isLoading: isAuthLoading } = useAuth();
-  const [applications, setApplications] = useState<JobApplication[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const queryClient = useQueryClient();
+  const applicationsQueryKey = useMemo(
+    () => queryKeys.applications(user?.id ?? 0),
+    [user?.id]
+  );
+
+  const applicationsQuery = useQuery({
+    queryKey: applicationsQueryKey,
+    queryFn: async () => {
+      const { data } = await apiFetchApplications();
+      return Array.isArray(data.applications) ? data.applications : [];
+    },
+    enabled: !isAuthLoading && Boolean(user),
+  });
+
+  const applications = useMemo(
+    () => applicationsQuery.data ?? [],
+    [applicationsQuery.data]
+  );
+  const isLoaded = !isAuthLoading && (!user || !applicationsQuery.isPending);
 
   const refresh = useCallback(async () => {
     if (!user) {
-      setApplications([]);
-      setIsLoaded(true);
+      queryClient.setQueryData(applicationsQueryKey, []);
       return;
     }
 
-    setIsLoaded(false);
+    await queryClient.invalidateQueries({ queryKey: applicationsQueryKey });
+  }, [applicationsQueryKey, queryClient, user]);
 
-    try {
-      const { data } = await apiFetchApplications();
-      setApplications(Array.isArray(data.applications) ? data.applications : []);
-    } catch {
-      setApplications([]);
-    } finally {
-      setIsLoaded(true);
-    }
-  }, [user]);
+  const upsertApplication = useCallback(
+    (application: JobApplication) => {
+      queryClient.setQueryData<JobApplication[]>(applicationsQueryKey, (current) => {
+        const entries = current ?? [];
+        const exists = entries.some((entry) => entry.job.id === application.job.id);
+        const next = exists
+          ? entries.map((entry) =>
+              entry.job.id === application.job.id ? application : entry
+            )
+          : [...entries, application];
 
-  const upsertApplication = useCallback((application: JobApplication) => {
-    setApplications((current) => {
-      const exists = current.some((entry) => entry.job.id === application.job.id);
-      const next = exists
-        ? current.map((entry) => (entry.job.id === application.job.id ? application : entry))
-        : [...current, application];
-
-      return sortApplicationsByMostRecent(next);
-    });
-  }, []);
-
-  useEffect(() => {
-    void (async () => {
-      if (isAuthLoading) return;
-      await refresh();
-    })();
-  }, [isAuthLoading, refresh]);
+        return sortApplicationsByMostRecent(next);
+      });
+    },
+    [applicationsQueryKey, queryClient]
+  );
 
   const createApplication = useCallback(
     async (payload: {
@@ -139,10 +148,12 @@ export function useApplications() {
       if (!user) return false;
 
       await apiDeleteApplication(jobId);
-      setApplications((current) => current.filter((entry) => entry.job.id !== jobId));
+      queryClient.setQueryData<JobApplication[]>(applicationsQueryKey, (current) =>
+        (current ?? []).filter((entry) => entry.job.id !== jobId)
+      );
       return true;
     },
-    [user]
+    [applicationsQueryKey, queryClient, user]
   );
 
   const markAsRejected = (jobId: string) =>

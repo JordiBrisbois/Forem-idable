@@ -114,8 +114,11 @@ expire à 30 s. Le déclencheur observé est un `429` sur `/api/messages/stream`
 (limiteur partagé par IP), sans lien avec le partage lui-même.
 
 **Correctif déjà appliqué.** Le flux SSE est désormais limité **par utilisateur**
-(30/min au lieu de 5/min par IP), ce qui supprime la collision entre tests et
-entre personnes derrière un même NAT.
+(60/min au lieu de 30/min, et le client recrée un flux définitivement fermé avec
+un backoff). La route `read` ne publie plus d'événement quand le pointeur de
+lecture n'avance pas et exclut le lecteur, ce qui supprime la boucle
+`read → publish → read` qui saturait le limiteur. Voir
+[ADR-0016](adr/0016-temps-reel-et-cache-client.md).
 
 **État actuel.** Le test est marqué `test.fixme` avec sa raison, et le parcours
 (chargement des destinataires, envoi en message privé, liste vide, erreur API)

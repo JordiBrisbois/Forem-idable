@@ -7,7 +7,8 @@ Une instance = un établissement (mono-tenant). Aucune donnée n'est partagée e
 
 - **Node.js ≥ 24** (ou Docker)
 - **PostgreSQL ≥ 15**
-- **Redis** (optionnel : rate limiting distribué et messagerie temps réel)
+- **Redis** (optionnel : rate limiting distribué, cache et fan-out des événements
+  temps réel — messagerie **et** dashboards)
 - Un reverse proxy avec HTTPS (Nginx, Caddy, Traefik…) en production
 
 ## 2. Première configuration
@@ -67,6 +68,28 @@ référentiel des localisations et absorbe les rafales.
 En-têtes de diagnostic : `x-cache: hit|miss|stale|budget` et
 `x-odwb-budget-remaining`.
 
+### Temps réel (SSE)
+
+Deux flux `text/event-stream` sont ouverts par session authentifiée :
+
+- `GET /api/messages/stream` : messages, lecture, suppression, fermeture de DM ;
+- `GET /api/realtime/stream` : signaux d'invalidation métier (cohortes,
+  candidatures, rôles, réglages admin, missions Scout).
+
+Ils sont authentifiés par le cookie de session, limités **par utilisateur**
+(60 connexions/min) et ne transportent **aucune donnée métier** : le client
+refait un GET authentifié quand un signal arrive. Aucune configuration
+supplémentaire n'est nécessaire.
+
+Le serveur envoie `X-Accel-Buffering: no` et un heartbeat toutes les 25 s.
+Derrière Nginx, laissez `proxy_buffering off` (ou `proxy_cache off`) sur ces deux
+routes pour que les événements arrivent sans latence.
+
+En **mono-instance**, le bus d'événements est en mémoire : tout fonctionne sans
+Redis. Si plusieurs instances Node tournent derrière un load balancer, définissez
+`REDIS_URL` : le pub/sub Redis fait alors le fan-out entre processus. C'est du
+SSE, pas du WebSocket : aucun serveur custom n'est requis.
+
 ## 3. Lancer avec Docker Compose (recommandé)
 
 ```bash
@@ -76,6 +99,8 @@ docker compose up -d --build
 - L'application écoute sur le port `3000`.
 - Un service `postgres` avec volume persistant est fourni.
 - Redis est optionnel : `docker compose --profile redis up -d`.
+- Pour plusieurs instances ou pour fiabiliser le fan-out temps réel, ajoutez
+  `REDIS_URL=redis://redis:6379` dans `.env` en plus du profil `redis`.
 
 Les migrations sont appliquées automatiquement au démarrage (sous verrou PostgreSQL),
 et peuvent aussi être lancées explicitement avec `npm run db:migrate`.

@@ -1,5 +1,5 @@
 import { db, ensureDatabase } from "@/lib/server/db";
-import { isAdmin } from "@/lib/authz";
+import { canCoach, isAdmin } from "@/lib/authz";
 import { escapeHtml } from "@/lib/server/common";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/errors";
 import {
@@ -72,6 +72,19 @@ export async function canDirectMessage(actor: AuthUser, targetUserId: number) {
   await ensureDatabase();
   if (isAdmin(actor.role)) {
     return true;
+  }
+
+  // Staff can message each other directly (admin ↔ coach) even without a shared
+  // cohort; the admin side already had this right, the coach side did not.
+  if (canCoach(actor.role)) {
+    const targetRoleResult = await db.query<{ role: UserRole }>(
+      `SELECT role FROM users WHERE id = $1 LIMIT 1`,
+      [targetUserId]
+    );
+    const targetRole = targetRoleResult.rows[0]?.role;
+    if (targetRole && canCoach(targetRole)) {
+      return true;
+    }
   }
 
   const result = await db.query<{ exists: boolean }>(
@@ -368,7 +381,7 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
     [actor.id]
   );
 
-  return result.rows.map((row) => ({
+  const targets: DirectMessageTarget[] = result.rows.map((row) => ({
     userId: toNumericId(row.user_id) ?? 0,
     firstName: row.first_name,
     lastName: row.last_name,
@@ -377,6 +390,43 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
     sharedGroupCount: row.shared_group_count,
     relationLabel: `${row.shared_group_count} cohorte${row.shared_group_count > 1 ? "s" : ""} commune${row.shared_group_count > 1 ? "s" : ""}`,
   }));
+
+  if (canCoach(actor.role)) {
+    const staffResult = await db.query<{
+      user_id: number;
+      first_name: string;
+      last_name: string;
+      email: string;
+      role: UserRole;
+    }>(
+      `SELECT id AS user_id, first_name, last_name, email, role
+       FROM users
+       WHERE role IN ('coach', 'admin')
+         AND id <> $1
+       ORDER BY first_name ASC, last_name ASC, email ASC`,
+      [actor.id]
+    );
+
+    const existing = new Set(targets.map((target) => target.userId));
+    for (const row of staffResult.rows) {
+      const userId = toNumericId(row.user_id) ?? 0;
+      if (!userId || existing.has(userId)) {
+        continue;
+      }
+      existing.add(userId);
+      targets.push({
+        userId,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        email: row.email,
+        role: row.role,
+        sharedGroupCount: 0,
+        relationLabel: "Équipe",
+      });
+    }
+  }
+
+  return targets;
 }
 
 export async function findOrCreateDirectConversation(actor: AuthUser, targetUserId: number) {

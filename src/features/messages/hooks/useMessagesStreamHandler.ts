@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import type { MutableRefObject } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import {
   ConversationDetail,
   ConversationMessage,
@@ -32,6 +32,9 @@ type UseMessagesStreamHandlerInput = {
   appendMessageToSelectedConversation: (message: ConversationMessage) => void;
   markConversationPreviewAsRead: (conversationId: number) => void;
   scheduleScrollThreadToBottom: (behavior?: ScrollBehavior) => void;
+  setConversations: Dispatch<SetStateAction<ConversationPreview[]>>;
+  setSelectedConversation: Dispatch<SetStateAction<ConversationDetail | null>>;
+  setSelectedConversationId: Dispatch<SetStateAction<number | null>>;
 };
 
 export function useMessagesStreamHandler({
@@ -45,6 +48,9 @@ export function useMessagesStreamHandler({
   appendMessageToSelectedConversation,
   markConversationPreviewAsRead,
   scheduleScrollThreadToBottom,
+  setConversations,
+  setSelectedConversation,
+  setSelectedConversationId,
 }: UseMessagesStreamHandlerInput) {
   return useCallback(
     (event: MessageStreamEvent) => {
@@ -54,6 +60,17 @@ export function useMessagesStreamHandler({
 
       const openConversationId =
         selectedConversationRef.current?.id ?? selectedConversationIdRef.current;
+
+      if (event.type === "conversation.closed") {
+        setConversations((current) =>
+          current.filter((entry) => entry.id !== event.conversationId)
+        );
+        if (openConversationId === event.conversationId) {
+          setSelectedConversation(null);
+          setSelectedConversationId(null);
+        }
+        return;
+      }
 
       if (event.type === "conversation.message_created") {
         const authorUserId = event.message.author?.userId ?? null;
@@ -95,7 +112,7 @@ export function useMessagesStreamHandler({
 
         if (openConversationId === event.conversationId) {
           await loadConversationDetail(event.conversationId, {
-            markAsRead: true,
+            markAsRead: false,
             silent: true,
           });
 
@@ -114,6 +131,9 @@ export function useMessagesStreamHandler({
       scheduleScrollThreadToBottom,
       selectedConversationIdRef,
       selectedConversationRef,
+      setConversations,
+      setSelectedConversation,
+      setSelectedConversationId,
       syncConversationListPreview,
       userId,
     ]

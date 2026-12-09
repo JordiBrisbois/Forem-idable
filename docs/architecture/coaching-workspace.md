@@ -66,6 +66,25 @@ ajouter ou retirer des membres et des coachs, et désigner le responsable. Voir
 [ADR-0014](../adr/0014-gestion-cohortes.md) et
 [ADR-0015](../adr/0015-admin-navigation-et-cohortes.md).
 
+## Temps réel
+
+Les écrans coach lisent `GET /api/coach/dashboard` via TanStack Query (clé
+`["dashboard"]`). `RealtimeProvider` invalide cette clé sur l'événement
+`dashboard.changed` : la vue d'ensemble, les participants, les cohortes, la fiche
+participant et le calendrier se rafraîchissent **sans F5**.
+
+- une affectation faite par un autre coach ajoute la cohorte/le membre ;
+- un entretien planifié par l'élève met à jour « Entretiens proches » et le
+  calendrier ;
+- une note, une étape ou un objectif modifié par un autre coach met à jour la
+  fiche et les KPI.
+
+Les réglages d'instance (vocabulaire, programmes, étapes) sont invalidés par
+`coaching.settings.changed` ; les hooks `useCoachingVocabulary` et
+`useCoachingPrograms` refetchent, sans reconstruire la page. Le changement de
+`?section=` ne remonte pas le composant, mais n'est plus nécessaire pour voir des
+données fraîches.
+
 ## Exports
 
 `/api/coach/exports` génère :

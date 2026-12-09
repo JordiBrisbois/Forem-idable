@@ -31,7 +31,7 @@ si elle concerne les déploiements existants.
 ## Périmètre
 
 **Couvert** : le code de ce dépôt (authentification, autorisation, messagerie,
-API externe, conformité, configuration runtime).
+flux SSE temps réel, API externe, conformité, configuration runtime).
 
 **Hors périmètre** : les instances déployées par des tiers, leur configuration
 (secrets, proxy, base de données), et les vulnérabilités des dépendances amont —

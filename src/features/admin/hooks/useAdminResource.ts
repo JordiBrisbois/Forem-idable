@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 
 interface ApiResponse<T> {
   response: Response;
@@ -9,69 +10,72 @@ interface ApiResponse<T> {
 
 export function useAdminResource<T>({
   isAuthorized,
+  queryKey,
   fetchFn,
   extract,
   errorMessage,
 }: {
   isAuthorized: boolean;
+  queryKey: readonly unknown[];
   fetchFn: () => Promise<ApiResponse<Record<string, unknown>>>;
   extract: (data: Record<string, unknown>) => T[] | undefined;
   errorMessage: string;
 }) {
-  const [items, setItems] = useState<T[]>([]);
+  const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
-  // Keep the latest callbacks without invalidating the stable `load` reference.
-  // Synced in an effect rather than during render: writing a ref while rendering
-  // is what React 19 forbids, and the values are only read from `load`, which
-  // runs after commit.
-  const fetchRef = useRef(fetchFn);
-  const extractRef = useRef(extract);
-  const messageRef = useRef(errorMessage);
+  const query = useQuery({
+    queryKey,
+    queryFn: async () => {
+      const { response, data } = await fetchFn();
+      const extracted = extract(data);
 
-  useEffect(() => {
-    fetchRef.current = fetchFn;
-    extractRef.current = extract;
-    messageRef.current = errorMessage;
-  }, [fetchFn, extract, errorMessage]);
+      if (!response.ok || !extracted) {
+        throw new Error((data.error as string | undefined) || errorMessage);
+      }
+
+      return extracted;
+    },
+    enabled: isAuthorized,
+  });
+
+  const setItems = useCallback<React.Dispatch<React.SetStateAction<T[]>>>(
+    (updater) => {
+      queryClient.setQueryData<T[]>(queryKey, (current) => {
+        const entries = current ?? [];
+        return typeof updater === "function" ? updater(entries) : updater;
+      });
+    },
+    [queryClient, queryKey]
+  );
 
   const load = useCallback(async () => {
     if (!isAuthorized) {
-      setItems([]);
       return;
     }
 
-    setIsLoading(true);
     setFeedback(null);
+    await queryClient.invalidateQueries({ queryKey });
+  }, [isAuthorized, queryClient, queryKey]);
 
-    try {
-      const { response, data } = await fetchRef.current();
-      const extracted = extractRef.current(data);
+  const items = useMemo(() => query.data ?? [], [query.data]);
+  const isLoading = isAuthorized && query.isPending;
+  const loadError =
+    query.error instanceof Error
+      ? query.error.message
+      : query.error
+        ? errorMessage
+        : null;
 
-      if (!response.ok || !extracted) {
-        setFeedback((data.error as string | undefined) || messageRef.current);
-        return;
-      }
-
-      setItems(extracted);
-    } catch {
-      setFeedback(messageRef.current);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [isAuthorized]);
-
-  // Memoize the returned object to ensure stability across renders
   return useMemo(
     () => ({
       items,
       setItems,
-      feedback,
+      feedback: feedback ?? loadError,
       setFeedback,
       isLoading,
       load,
     }),
-    [items, feedback, isLoading, load]
+    [items, setItems, feedback, loadError, isLoading, load]
   );
 }
