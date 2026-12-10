@@ -6,7 +6,14 @@ import { type CoachCapableUser } from "@/lib/server/coachGroups";
 import { can, isMfaSatisfied, type Permission } from "@/lib/auth/permissions";
 import { isMfaEnforcementDisabled } from "@/lib/server/auth/enforcement";
 import { requireExternalApiAccess } from "@/lib/server/externalApiRoute";
-import { logServerEvent, withRequestContext } from "@/lib/server/observability";
+import {
+  logAccessEvent,
+  logServerEvent,
+  setCurrentRequestRoute,
+  toLogRoute,
+  withRequestContext,
+} from "@/lib/server/observability";
+import { REQUEST_ID_HEADER } from "@/lib/observability/requestId";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 import { readValidatedJson } from "@/lib/server/requestSchemas";
 import { ForbiddenError, handleApiError, isAppError, NotFoundError } from "@/lib/server/errors";
@@ -30,6 +37,36 @@ async function resolveAccess(access: Access): Promise<AuthUser | null> {
   if (access === "admin") return requireAdminAccess();
   if (access === "coach") return requireCoachAccess();
   return getCurrentUser();
+}
+
+function errorBody(message: string, requestId: string) {
+  return { error: message, requestId };
+}
+
+/**
+ * Single exit point for wrapped handlers: stamps the correlation header and
+ * emits the access log line. The header is emitted even when the access log
+ * flag is off.
+ */
+function finalizeApiResponse(input: {
+  response: NextResponse;
+  requestId: string;
+  method: string;
+  route: string;
+  durationMs: number;
+  userId?: number;
+  ip?: string;
+}): NextResponse {
+  input.response.headers.set(REQUEST_ID_HEADER, input.requestId);
+  logAccessEvent({
+    method: input.method,
+    route: input.route,
+    status: input.response.status,
+    durationMs: input.durationMs,
+    userId: input.userId,
+    ip: input.ip,
+  });
+  return input.response;
 }
 
 /**
@@ -62,60 +99,89 @@ export function withSessionHandler<
   }) => Promise<NextResponse> | NextResponse
 ) {
   return async (request: NextRequest, context?: RouteContext): Promise<NextResponse> => {
-    return withRequestContext(request, async () => {
+    return withRequestContext(request, async (ctx) => {
+      const startedAt = performance.now();
       const params = context ? await context.params : {};
+      const route = toLogRoute(request.nextUrl.pathname, params);
+      setCurrentRequestRoute(route);
+      let userId: number | undefined;
+      const finalize = (response: NextResponse) =>
+        finalizeApiResponse({
+          response,
+          requestId: ctx.requestId,
+          method: request.method,
+          route,
+          durationMs: performance.now() - startedAt,
+          userId,
+          ip: ctx.ip,
+        });
 
       try {
         if (options.csrf !== false && request.method !== "GET") {
-          const forbidden = rejectCrossOriginRequest(request);
-          if (forbidden) return forbidden;
+          const forbidden = rejectCrossOriginRequest(request, { requestId: ctx.requestId });
+          if (forbidden) return finalize(forbidden);
         }
 
         const user = await resolveAccess(options.access);
         if (!user) {
-          return options.access === "user"
-            ? NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-            : NextResponse.json({ error: "Forbidden" }, { status: 403 });
+          return finalize(
+            NextResponse.json(
+              errorBody(options.access === "user" ? "Unauthorized" : "Forbidden", ctx.requestId),
+              { status: options.access === "user" ? 401 : 403 }
+            )
+          );
         }
+        userId = user.id;
 
         if (
           options.access !== "user" &&
           !isMfaSatisfied(user) &&
           !isMfaEnforcementDisabled()
         ) {
-          return NextResponse.json(
-            {
-              error: "2FA_REQUIRED",
-              message: "Activez la double authentification pour accéder à cet espace.",
-            },
-            { status: 403 }
+          return finalize(
+            NextResponse.json(
+              {
+                error: "2FA_REQUIRED",
+                message: "Activez la double authentification pour accéder à cet espace.",
+                requestId: ctx.requestId,
+              },
+              { status: 403 }
+            )
           );
         }
 
         if (options.permission && !can(user.role, options.permission)) {
-          return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+          return finalize(
+            NextResponse.json(errorBody("Forbidden", ctx.requestId), { status: 403 })
+          );
         }
 
         let body = undefined as BodyOf<TBody>;
         if (options.body) {
           const parsed = await readValidatedJson(request, options.body);
           if (!parsed.success) {
-            return NextResponse.json(
-              { error: options.bodyErrorMessage ?? parsed.error },
-              { status: 400 }
+            return finalize(
+              NextResponse.json(
+                errorBody(options.bodyErrorMessage ?? parsed.error, ctx.requestId),
+                { status: 400 }
+              )
             );
           }
           body = parsed.data as BodyOf<TBody>;
         }
 
-        return await handler({ request, user: user as UserFor<A>, body, params });
+        return finalize(await handler({ request, user: user as UserFor<A>, body, params }));
       } catch (error) {
         const rawMessage = error instanceof Error ? error.message : "";
         if (error instanceof ForbiddenError && options.forbiddenMessage) {
-          return NextResponse.json({ error: options.forbiddenMessage }, { status: 403 });
+          return finalize(
+            NextResponse.json(errorBody(options.forbiddenMessage, ctx.requestId), { status: 403 })
+          );
         }
         if (error instanceof NotFoundError && options.notFoundMessage) {
-          return NextResponse.json({ error: options.notFoundMessage }, { status: 404 });
+          return finalize(
+            NextResponse.json(errorBody(options.notFoundMessage, ctx.requestId), { status: 404 })
+          );
         }
 
         logServerEvent({
@@ -123,7 +189,7 @@ export function withSessionHandler<
           action: "request_failed",
           level: error instanceof ForbiddenError ? "warn" : "error",
           meta: {
-            path: request.nextUrl.pathname,
+            path: route,
             error: rawMessage || "unknown",
           },
         });
@@ -131,10 +197,12 @@ export function withSessionHandler<
           void captureServerException(error, {
             category: options.access,
             action: "request_failed",
-            route: request.nextUrl.pathname,
+            route,
           });
         }
-        return handleApiError(error, { fallbackMessage: options.fallbackMessage });
+        return finalize(
+          handleApiError(error, { fallbackMessage: options.fallbackMessage, requestId: ctx.requestId })
+        );
       }
     });
   };
@@ -151,33 +219,50 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
   }) => Promise<NextResponse> | NextResponse
 ) {
   return async (request: NextRequest, context?: RouteContext): Promise<NextResponse> => {
-    return withRequestContext(request, async () => {
+    return withRequestContext(request, async (ctx) => {
+      const startedAt = performance.now();
       const params = context ? await context.params : {};
+      const route = toLogRoute(request.nextUrl.pathname, params);
+      setCurrentRequestRoute(route);
+      let actorId: number | undefined;
+      const finalize = (response: NextResponse) =>
+        finalizeApiResponse({
+          response,
+          requestId: ctx.requestId,
+          method: request.method,
+          route,
+          durationMs: performance.now() - startedAt,
+          userId: actorId,
+          ip: ctx.ip,
+        });
 
       try {
         const actor = await requireExternalApiAccess();
-        if (actor instanceof NextResponse) return actor;
+        if (actor instanceof NextResponse) return finalize(actor);
+        actorId = actor.id;
 
         let body = undefined as BodyOf<TBody>;
         if (options.body) {
           const parsed = await readValidatedJson(request, options.body);
           if (!parsed.success) {
-            return NextResponse.json(
-              { error: options.bodyErrorMessage ?? parsed.error },
-              { status: 400 }
+            return finalize(
+              NextResponse.json(
+                errorBody(options.bodyErrorMessage ?? parsed.error, ctx.requestId),
+                { status: 400 }
+              )
             );
           }
           body = parsed.data as BodyOf<TBody>;
         }
 
-        return await handler({ request, actor, body, params });
+        return finalize(await handler({ request, actor, body, params }));
       } catch (error) {
         logServerEvent({
           category: "external",
           action: "request_failed",
           level: error instanceof ForbiddenError ? "warn" : "error",
           meta: {
-            path: request.nextUrl.pathname,
+            path: route,
             error: error instanceof Error ? error.message : "unknown",
           },
         });
@@ -185,10 +270,12 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
           void captureServerException(error, {
             category: "external",
             action: "request_failed",
-            route: request.nextUrl.pathname,
+            route,
           });
         }
-        return handleApiError(error, { fallbackMessage: options.fallbackMessage });
+        return finalize(
+          handleApiError(error, { fallbackMessage: options.fallbackMessage, requestId: ctx.requestId })
+        );
       }
     });
   };

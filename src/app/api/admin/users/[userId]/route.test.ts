@@ -10,8 +10,18 @@ const mockRequireAdminAccess = vi.fn();
 const mockRequireCoachAccess = vi.fn();
 const mockLogServerEvent = vi.fn();
 const mockWithRequestContext = vi.fn(
-  async (_request: NextRequest, run: (context: { requestId: string; method: string; path: string }) => Promise<Response>) =>
-    run({ requestId: "req-1", method: "PATCH", path: "/api/admin/users/42" })
+  async (
+    _request: NextRequest,
+    run: (context: {
+      requestId: string;
+      method: string;
+      path: string;
+      route?: string;
+      ip?: string;
+      userAgent?: string;
+      userId?: number;
+    }) => Promise<Response>
+  ) => run({ requestId: "req-1", method: "PATCH", path: "/api/admin/users/42" })
 );
 const mockRejectCrossOriginRequest = vi.fn();
 const mockParseIntegerParam = vi.fn();
@@ -34,6 +44,9 @@ vi.mock("@/lib/server/coach", () => ({
 
 vi.mock("@/lib/server/observability", () => ({
   logServerEvent: (...args: unknown[]) => mockLogServerEvent(...args),
+  logAccessEvent: vi.fn(),
+  setCurrentRequestRoute: vi.fn(),
+  toLogRoute: (pathname: string) => pathname.replace(/\/\d+(?=\/|$)/, "/[param]"),
   withRequestContext: (...args: unknown[]) => (mockWithRequestContext as unknown as (...a: unknown[]) => unknown)(...args),
 }));
 
@@ -98,7 +111,11 @@ describe("PATCH /api/admin/users/[userId]", () => {
     );
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "Modification interdite pour ce périmètre." });
+    expect(response.headers.get("x-request-id")).toBe("req-1");
+    await expect(response.json()).resolves.toEqual({
+      error: "Modification interdite pour ce périmètre.",
+      requestId: "req-1",
+    });
     expect(mockUpdateUserProfile).not.toHaveBeenCalled();
   });
 });

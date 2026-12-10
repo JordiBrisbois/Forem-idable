@@ -56,6 +56,51 @@ conteneur, pas un rebuild d’image.
 - Le SDK client est chargé **uniquement** si un DSN valide est présent, ce qui
   évite de payer le bundle quand l’observabilité est coupée.
 
+## Request ID aller-retour
+
+- `src/proxy.ts` est la source unique de `x-request-id` : un identifiant entrant
+  valide (charset sûr, ≤ 128 caractères) est conservé, sinon un UUID est généré
+  (`resolveRequestId`, `src/lib/observability/requestId.ts`, partagé edge/node).
+  Le header est posé en **request header** (reprise par `createRequestContext`)
+  et en **response header sur toutes les sorties du proxy**, y compris les routes
+  hors wrapper et les réponses précoces 403/404.
+- Les wrappers `withSessionHandler` / `withExternalHandler` ré-émettent le même
+  header et incluent `requestId` dans le **body JSON des erreurs** qu’ils
+  construisent (`{ error, requestId }`, via `handleApiError` et `errorBody`).
+  Les réponses d’erreur retournées telles quelles par un handler (ex. export
+  data-export) portent le header mais pas le champ body : le header reste le
+  contrat primaire.
+- Deux clés de corrélation distinctes, assumées : `requestId` pour les erreurs
+  API (il mène à la ligne de log et au tag GlitchTip des 5xx attrapées) ;
+  `digest` Next pour les erreurs de rendu RSC/segment (affiché dans
+  `SegmentErrorState`, il mène à l’événement `onRequestError` correspondant).
+  Un composant client d’erreur ne reçoit pas les headers de la réponse, donc on
+  ne fabrique pas de `requestId` côté rendu.
+
+## Access log applicatif
+
+- Une ligne JSON par requête **wrappée** (les routes publiques/manuel­les,
+  streams et pages sont exclues) : `category: "http"`, `action:
+  "request_completed"`, `requestId`, `method`, `route`, `status`,
+  `durationMs`, `userIdHash`, `ipHash`. Émise depuis le point de sortie unique
+  des wrappers (`finalizeApiResponse`), sur succès comme sur erreurs précoces
+  et 5xx.
+- La `route` est un **template redacté** (`toLogRoute`) : les segments égaux à
+  un param de route (ids, token d’abonnement calendrier `frmcal_…`, catch-all),
+  les UUID et les segments opaques longs deviennent `[param]`. Jamais d’URL
+  brute ni de query string : les URLs contiennent des secrets
+  (`/api/calendar/subscriptions/<token>`, `?token=`…), c’est précisément pour
+  cela qu’on préfère ce log applicatif aux access logs Traefik bruts.
+- `userIdHash` / `ipHash` sont des HMAC `AUDIT_HASH_SECRET` tronqués (16 hex) ;
+  sans secret, le champ est omis — jamais la valeur brute. Les logs d’événements
+  (`logServerEvent`) appliquent la même redaction : le champ `ip` en clair a été
+  remplacé par `ipHash`, et `path`/`route` portent le template redacté.
+- Piloté par `SERVER_ACCESS_LOGS` (activé sauf `"false"`, redémarrage requis,
+  pas de rebuild). Le header `x-request-id` est émis indépendamment du flag.
+- Limite connue : sur un flux SSE, `durationMs` mesure le temps jusqu’aux
+  headers. Les routes stream connues sont hors wrapper ; si une route wrappée
+  streamait un jour, prévoir une option dédiée dans le wrapper.
+
 ## Données personnelles
 
 - `dataCollection` désactive `userInfo`, cookies, headers, bodies, query params,

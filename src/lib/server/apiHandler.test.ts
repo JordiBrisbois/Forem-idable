@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import { withExternalHandler, withSessionHandler } from "@/lib/server/apiHandler";
 import { coachGroupCreateSchema } from "@/lib/server/requestSchemas";
@@ -33,16 +33,64 @@ const ORIGIN = "https://app.example.test";
 const adminUser = { id: 1, email: "admin@example.test", firstName: "Ada", lastName: "Admin", role: "admin" as const };
 const plainUser = { id: 2, email: "user@example.test", firstName: "Cam", lastName: "User", role: "user" as const };
 
-function getRequest(path: string) {
-  return new NextRequest(`${ORIGIN}${path}`, { method: "GET" });
+const FIXED_REQUEST_ID = "req-fixed-1";
+const ORIGINAL_AUDIT_SECRET = process.env.AUDIT_HASH_SECRET;
+const ORIGINAL_ACCESS_LOGS = process.env.SERVER_ACCESS_LOGS;
+
+beforeEach(() => {
+  process.env.AUDIT_HASH_SECRET = "test-audit-secret";
+  delete process.env.SERVER_ACCESS_LOGS;
+});
+
+afterEach(() => {
+  if (ORIGINAL_AUDIT_SECRET === undefined) delete process.env.AUDIT_HASH_SECRET;
+  else process.env.AUDIT_HASH_SECRET = ORIGINAL_AUDIT_SECRET;
+  if (ORIGINAL_ACCESS_LOGS === undefined) delete process.env.SERVER_ACCESS_LOGS;
+  else process.env.SERVER_ACCESS_LOGS = ORIGINAL_ACCESS_LOGS;
+  vi.restoreAllMocks();
+});
+
+function getRequest(path: string, requestId = FIXED_REQUEST_ID) {
+  return new NextRequest(`${ORIGIN}${path}`, {
+    method: "GET",
+    headers: { "x-request-id": requestId, "x-forwarded-for": "203.0.113.7" },
+  });
 }
 
 function jsonRequest(path: string, body: unknown, origin = ORIGIN, method = "POST") {
   return new NextRequest(`${ORIGIN}${path}`, {
     method,
-    headers: { origin, "content-type": "application/json" },
+    headers: {
+      origin,
+      "content-type": "application/json",
+      "x-request-id": FIXED_REQUEST_ID,
+      "x-forwarded-for": "203.0.113.7",
+    },
     body: JSON.stringify(body),
   });
+}
+
+function errorExpectation(message: string) {
+  return { error: message, requestId: FIXED_REQUEST_ID };
+}
+
+function loggedLines(logSpy: ReturnType<typeof vi.spyOn>) {
+  const calls = logSpy.mock.calls as unknown[][];
+  return calls
+    .map((call: unknown[]) => String(call[0]))
+    .flatMap((line: string) => {
+      try {
+        return [JSON.parse(line) as Record<string, unknown>];
+      } catch {
+        return [];
+      }
+    });
+}
+
+function accessLines(logSpy: ReturnType<typeof vi.spyOn>) {
+  return loggedLines(logSpy).filter(
+    (line: Record<string, unknown>) => line.action === "request_completed"
+  );
 }
 
 describe("withSessionHandler", () => {
@@ -61,7 +109,8 @@ describe("withSessionHandler", () => {
     const response = await route(getRequest("/api/account"));
 
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "Unauthorized" });
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(response.json()).resolves.toEqual(errorExpectation("Unauthorized"));
     expect(called).toBe(false);
   });
 
@@ -76,7 +125,8 @@ describe("withSessionHandler", () => {
     const response = await route(getRequest("/api/coach/dashboard"));
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "Forbidden" });
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(response.json()).resolves.toEqual(errorExpectation("Forbidden"));
     expect(called).toBe(false);
   });
 
@@ -112,7 +162,8 @@ describe("withSessionHandler", () => {
     const response = await route(jsonRequest("/api/coach/groups", {}));
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "Nom de cohorte requis." });
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(response.json()).resolves.toEqual(errorExpectation("Nom de cohorte requis."));
     expect(called).toBe(false);
   });
 
@@ -129,7 +180,8 @@ describe("withSessionHandler", () => {
     );
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "Requête interdite." });
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(response.json()).resolves.toEqual(errorExpectation("Requête interdite."));
     expect(called).toBe(false);
   });
 
@@ -141,28 +193,34 @@ describe("withSessionHandler", () => {
     });
     const forbiddenResponse = await forbidden(getRequest("/api/account"));
     expect(forbiddenResponse.status).toBe(403);
-    await expect(forbiddenResponse.json()).resolves.toEqual({ error: "Forbidden" });
+    expect(forbiddenResponse.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(forbiddenResponse.json()).resolves.toEqual(errorExpectation("Forbidden"));
 
     const notFound = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
       throw new NotFoundError("Utilisateur introuvable.");
     });
     const notFoundResponse = await notFound(getRequest("/api/account"));
     expect(notFoundResponse.status).toBe(404);
-    await expect(notFoundResponse.json()).resolves.toEqual({ error: "Utilisateur introuvable." });
+    await expect(notFoundResponse.json()).resolves.toEqual(
+      errorExpectation("Utilisateur introuvable.")
+    );
 
     const conflict = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
       throw new ConflictError("Conflit.");
     });
     const conflictResponse = await conflict(getRequest("/api/account"));
     expect(conflictResponse.status).toBe(409);
-    await expect(conflictResponse.json()).resolves.toEqual({ error: "Conflit." });
+    await expect(conflictResponse.json()).resolves.toEqual(errorExpectation("Conflit."));
 
     const unexpected = withSessionHandler({ access: "user", fallbackMessage: "Échec inattendu." }, async () => {
       throw new Error("kaboom");
     });
     const unexpectedResponse = await unexpected(getRequest("/api/account"));
     expect(unexpectedResponse.status).toBe(500);
-    await expect(unexpectedResponse.json()).resolves.toEqual({ error: "Échec inattendu." });
+    expect(unexpectedResponse.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(unexpectedResponse.json()).resolves.toEqual(
+      errorExpectation("Échec inattendu.")
+    );
 
     // 4xx domain errors are expected and must not pollute GlitchTip; only the
     // unexpected 500 is captured.
@@ -182,7 +240,104 @@ describe("withSessionHandler", () => {
     const response = await route(getRequest("/api/account"));
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: "Échec." });
+    await expect(response.json()).resolves.toEqual(errorExpectation("Échec."));
+  });
+
+  it("stamps the header and emits a redacted access log on success", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    mockRequireAdminAccess.mockResolvedValue(adminUser);
+    const route = withSessionHandler(
+      { access: "admin", body: coachGroupCreateSchema, fallbackMessage: "boom" },
+      async () => NextResponse.json({ ok: true })
+    );
+
+    const response = await route(jsonRequest("/api/coach/groups", { name: "Promo 2026" }));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    const [line] = accessLines(logSpy);
+    expect(line).toMatchObject({
+      category: "http",
+      action: "request_completed",
+      requestId: FIXED_REQUEST_ID,
+      method: "POST",
+      route: "/api/coach/groups",
+      status: 200,
+    });
+    expect(line?.userIdHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(line?.userIdHash).not.toBe(String(adminUser.id));
+    expect(line?.ipHash).toMatch(/^[0-9a-f]{16}$/);
+    const raw = JSON.stringify(line);
+    expect(raw).not.toContain("203.0.113.7");
+    expect(raw).not.toContain("Promo 2026");
+  });
+
+  it("emits an access log for early 401 responses without a user hash", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    mockGetCurrentUser.mockResolvedValue(null);
+    const route = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () =>
+      NextResponse.json({ ok: true })
+    );
+
+    const response = await route(getRequest("/api/account"));
+
+    expect(response.status).toBe(401);
+    const [line] = accessLines(logSpy);
+    expect(line).toMatchObject({
+      requestId: FIXED_REQUEST_ID,
+      method: "GET",
+      route: "/api/account",
+      status: 401,
+    });
+    expect(line?.userIdHash).toBeUndefined();
+  });
+
+  it("redacts route params in the access log and stamps errors with 500", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    mockRequireCoachAccess.mockResolvedValue({ id: 3, role: "coach" });
+    const route = withSessionHandler({ access: "coach", fallbackMessage: "Échec." }, async () => {
+      throw new Error("kaboom");
+    });
+
+    const response = await route(
+      new NextRequest(`${ORIGIN}/api/coach/groups/42`, {
+        method: "PATCH",
+        headers: { origin: ORIGIN, "x-request-id": FIXED_REQUEST_ID },
+      }),
+      { params: Promise.resolve({ groupId: "42" }) }
+    );
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    await expect(response.json()).resolves.toEqual(errorExpectation("Échec."));
+
+    const [line] = accessLines(logSpy);
+    expect(line).toMatchObject({
+      requestId: FIXED_REQUEST_ID,
+      method: "PATCH",
+      route: "/api/coach/groups/[param]",
+      status: 500,
+    });
+    expect(JSON.stringify(line)).not.toContain("/42");
+    expect(mockCaptureServerException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ route: "/api/coach/groups/[param]" })
+    );
+  });
+
+  it("keeps the header when SERVER_ACCESS_LOGS=false", async () => {
+    process.env.SERVER_ACCESS_LOGS = "false";
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    mockGetCurrentUser.mockResolvedValue(plainUser);
+    const route = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () =>
+      NextResponse.json({ ok: true })
+    );
+
+    const response = await route(getRequest("/api/account"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
+    expect(accessLines(logSpy)).toHaveLength(0);
   });
 
   it("forwards dynamic route params to the handler", async () => {

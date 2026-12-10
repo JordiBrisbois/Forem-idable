@@ -91,4 +91,44 @@ describe("handleApiError", () => {
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: "Échec." });
   });
+
+  it("includes the requestId in every branch when provided", async () => {
+    const typed = handleApiError(new ConflictError("Déjà en attente."), {
+      fallbackMessage: "boom",
+      requestId: "req-typed",
+    });
+    await expect(typed.json()).resolves.toEqual({
+      error: "Déjà en attente.",
+      requestId: "req-typed",
+    });
+
+    const email = handleApiError(pgError("23505", "users_email_unique"), {
+      fallbackMessage: "boom",
+      requestId: "req-email",
+    });
+    await expect(email.json()).resolves.toEqual({
+      error: "Un compte existe déjà avec cette adresse email.",
+      requestId: "req-email",
+    });
+
+    const fallback = handleApiError(new Error("kaboom"), {
+      fallbackMessage: "Échec.",
+      requestId: "req-fallback",
+    });
+    await expect(fallback.json()).resolves.toEqual({
+      error: "Échec.",
+      requestId: "req-fallback",
+    });
+  });
+
+  it("omits the requestId when not provided", async () => {
+    const response = handleApiError(new Error("kaboom"), {
+      fallbackMessage: "Échec.",
+      requestId: undefined,
+    });
+
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toEqual({ error: "Échec." });
+    expect(body).not.toHaveProperty("requestId");
+  });
 });

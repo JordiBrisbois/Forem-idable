@@ -33,6 +33,7 @@ describe("GET /api/account/data-export/[requestId]", () => {
     });
 
     expect(response.status).toBe(410);
+    expect(response.headers.get("x-request-id")).toMatch(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
     await expect(response.json()).resolves.toEqual({ error: "Export expiré." });
   });
 

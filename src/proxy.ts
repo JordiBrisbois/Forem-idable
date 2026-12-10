@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
+import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/observability/requestId";
 import {
   buildCsp,
   createNonce,
@@ -54,6 +55,7 @@ const JOB_MODULE_PREFIXES = [
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const requestId = resolveRequestId(request.headers.get(REQUEST_ID_HEADER));
 
   const nonce = createNonce();
   const csp = buildCsp(nonce, {
@@ -63,23 +65,32 @@ export function proxy(request: NextRequest) {
   });
   const withCsp = <T extends NextResponse>(response: T): T => {
     response.headers.set("Content-Security-Policy", csp);
+    response.headers.set(REQUEST_ID_HEADER, requestId);
     return response;
   };
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_ID_HEADER, requestId);
   requestHeaders.set("x-pathname", pathname);
   requestHeaders.set("x-nonce", nonce);
   // Next reads the nonce from the CSP request header to stamp its own scripts.
   requestHeaders.set("Content-Security-Policy", csp);
 
-  const next = () => withCsp(NextResponse.next({ request: { headers: requestHeaders } }));
+  const next = () => {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set(REQUEST_ID_HEADER, requestId);
+    return withCsp(response);
+  };
 
   if (
     !runtimeConfig.features.jobSearch &&
     JOB_MODULE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
     return withCsp(
-      NextResponse.json({ error: "Module de recherche d'offres désactivé." }, { status: 404 })
+      NextResponse.json(
+        { error: "Module de recherche d'offres désactivé.", requestId },
+        { status: 404 }
+      )
     );
   }
 
@@ -101,7 +112,9 @@ export function proxy(request: NextRequest) {
   if (!sessionCookie?.value) {
     // For API routes, return 403
     if (pathname.startsWith("/api/")) {
-      return withCsp(NextResponse.json({ error: "Forbidden" }, { status: 403 }));
+      return withCsp(
+        NextResponse.json({ error: "Forbidden", requestId }, { status: 403 })
+      );
     }
     // For pages, redirect to home
     return withCsp(NextResponse.redirect(new URL("/", request.url)));

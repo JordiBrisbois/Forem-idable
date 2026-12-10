@@ -97,21 +97,25 @@ export function isAppError(error: unknown): error is AppError {
 /** Maps a thrown domain error to the HTTP response used across the API. */
 export function handleApiError(
   error: unknown,
-  options: { fallbackMessage: string; status?: number }
+  options: { fallbackMessage: string; status?: number; requestId?: string }
 ): NextResponse {
+  const withRequestId = (body: { error: string }) =>
+    options.requestId ? { ...body, requestId: options.requestId } : body;
+
   if (error instanceof AppError) {
-    return NextResponse.json({ error: error.publicMessage }, { status: error.status });
+    return NextResponse.json(withRequestId({ error: error.publicMessage }), {
+      status: error.status,
+    });
   }
 
   if (isEmailUniqueViolation(error)) {
     return NextResponse.json(
-      { error: "Un compte existe déjà avec cette adresse email." },
+      withRequestId({ error: "Un compte existe déjà avec cette adresse email." }),
       { status: 409 }
     );
   }
 
-  return NextResponse.json(
-    { error: options.fallbackMessage },
-    { status: options.status ?? 500 }
-  );
+  return NextResponse.json(withRequestId({ error: options.fallbackMessage }), {
+    status: options.status ?? 500,
+  });
 }

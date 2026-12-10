@@ -34,7 +34,13 @@ function getReceivedOrigin(request: NextRequest) {
   }
 }
 
-export function rejectCrossOriginRequest(request: NextRequest) {
+export function rejectCrossOriginRequest(
+  request: NextRequest,
+  options?: { requestId?: string }
+) {
+  const forbiddenBody = options?.requestId
+    ? { error: "Requête interdite.", requestId: options.requestId }
+    : { error: "Requête interdite." };
   const expectedOrigin = getExpectedOrigin(request);
   const receivedOrigin = getReceivedOrigin(request);
   const fetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
@@ -51,7 +57,7 @@ export function rejectCrossOriginRequest(request: NextRequest) {
           fetchSite,
         },
       });
-      return NextResponse.json({ error: "Requête interdite." }, { status: 403 });
+      return NextResponse.json(forbiddenBody, { status: 403 });
     }
 
     return null;
@@ -67,7 +73,7 @@ export function rejectCrossOriginRequest(request: NextRequest) {
         fetchSite,
       },
     });
-    return NextResponse.json({ error: "Requête interdite." }, { status: 403 });
+    return NextResponse.json(forbiddenBody, { status: 403 });
   }
 
   if (!fetchSite) {
@@ -80,7 +86,7 @@ export function rejectCrossOriginRequest(request: NextRequest) {
         fetchSite,
       },
     });
-    return NextResponse.json({ error: "Requête interdite." }, { status: 403 });
+    return NextResponse.json(forbiddenBody, { status: 403 });
   }
 
   return null;

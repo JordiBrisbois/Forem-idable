@@ -103,7 +103,7 @@ export function initClientObservability(): Promise<void> {
 
 export async function captureClientException(
   error: unknown,
-  context?: { boundary?: string; digest?: string }
+  context?: { boundary?: string; digest?: string; requestId?: string }
 ): Promise<void> {
   try {
     await initClientObservability();
@@ -123,6 +123,9 @@ export async function captureClientException(
       }
       if (context?.digest) {
         scope.setTag("digest", context.digest);
+      }
+      if (context?.requestId) {
+        scope.setTag("requestId", context.requestId);
       }
       Sentry.captureException(error);
     });
