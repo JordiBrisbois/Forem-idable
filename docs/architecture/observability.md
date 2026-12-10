@@ -5,7 +5,7 @@ Sentry). C’est **optionnel et désactivé par défaut** : sans `SENTRY_DSN`, l
 n’est pas initialisé, aucun événement n’est envoyé et la CSP ne change pas.
 
 Voir [ADR-0017](../adr/0017-observabilite-glitchtip.md) pour la décision et
-[la plateforme GlitchTip](glitchtip-platform.md) pour l’instance partagée.
+[la plateforme GlitchTip](../observability/glitchtip-platform.md) pour l’instance partagée.
 
 ## Activation runtime
 
@@ -100,6 +100,54 @@ conteneur, pas un rebuild d’image.
 - Limite connue : sur un flux SSE, `durationMs` mesure le temps jusqu’aux
   headers. Les routes stream connues sont hors wrapper ; si une route wrappée
   streamait un jour, prévoir une option dédiée dans le wrapper.
+
+## Procédure pour toute nouvelle fonction
+
+Checklist normative (résumé dans `CONTRIBUTING.md`) — une nouvelle route, un
+nouveau worker ou une nouvelle intégration externe (IA incluse) n’est complet que
+si chaque point est fait dans le même PR :
+
+1. **Choisir le rail.** Authentifié/Bearer → wrapper (`withSessionHandler` /
+   `withExternalHandler`) et ne rien réécrire à la main. Manuelle/publique/stream
+   → template littéral dans logs/captures + capture ciblée seulement. Rendu
+   RSC/segment → `digest` Next, rien d’autre. Worker → `logServerEvent` +
+   capture `{ worker }` pour l’inattendu seulement.
+2. **Classer l’erreur.** Métier attendue (`AppError` 4xx) : réponse propre,
+   aucune capture. Inattendue (5xx/crash) : capture best-effort + log, message
+   client générique. Attendu/récupérable amont (429 quota, retry, skip sans clé) :
+   `warn` seulement, pas de GlitchTip. Toujours typer (`instanceof`, contrainte
+   exacte), jamais matcher un sous-message.
+3. **Ne jamais journaliser** email, cookie, header, body, query string, URL brute,
+   pathname concret à segment secret, IP/id bruts, prompt ou réponse IA, contenu
+   utilisateur, token, DSN ou clé fournisseur. Passer par `getHashedUserId` /
+   `getHashedIp` / `toLogRoute` ; sans `AUDIT_HASH_SECRET`, omettre le champ.
+4. **Config opt-in.** Nouvelle variable documentée dans `env.example` au même PR,
+   valeur sûre par défaut, application fonctionnelle sans elle ; préciser restart
+   vs rebuild. Aucun secret en dur, aucun `throw` depuis l’observabilité.
+5. **Tests.** Statut + header + access log redacté (wrapper) ; capture no-op
+   désactivé / activé (mock) ; absence de PII/secret dans toute sortie sérialisée ;
+   4xx métier non capturée. Pas de surface de capture sans test.
+6. **Smoke + doc.** Si GlitchTip actif : événement retrouvable par `requestId` et
+   ligne `request_completed` dans `docker compose logs app`. Mettre à jour cette
+   page, `env.example`, `SELF_HOSTING.md` si déploiement, et un ADR si décision
+   structurante.
+
+## Lire les logs en exploitation
+
+Les logs sont du JSON sur stdout du conteneur `app` (pas de fichier) :
+
+```bash
+docker compose logs -f app                                   # tout, en direct
+docker compose logs --since 1h app | grep request_completed  # visites API wrappées
+docker compose logs --since 7d app | grep "<requestId>"      # un ticket précis
+docker compose logs --since 24h app | grep '"status":5'      # erreurs serveur
+```
+
+Une ligne `request_completed` = `method`, `route` redactée (`[param]` pour ids et
+secrets), `status`, `durationMs`, `userIdHash`, `ipHash`, `requestId`. Les heures
+sont en **UTC**. Les erreurs métiers 4xx ne sont pas dans GlitchTip (volontaire) ;
+leur trace est l’access log (`status` 4xx) et, le cas échéant, la ligne
+`request_failed`.
 
 ## Données personnelles
 

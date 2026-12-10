@@ -38,18 +38,82 @@
 - Le flux `GET /api/realtime/stream` est authentifié et limité par utilisateur ;
   ne pas y ajouter de données sensibles, seulement des signaux.
 
-### Observabilité
-- L’observabilité est optionnelle : ne jamais la rendre obligatoire ni logger un
-  DSN/token dans le code ou les tests.
-- Utiliser `captureServerException(error, { category, action, route|worker })`
-  pour les erreurs **inattendues** attrapées (5xx, workers). Les `AppError`
-  400/403/404/409 attendues ne doivent pas être envoyées.
-- Ne jamais attacher d’email, de cookie, de header ou de body à un événement.
-  L’identifiant utilisateur passe par `getHashedUserId` (HMAC existant).
-- Toute nouvelle surface de capture doit avoir un test (no-op désactivé, capture
-  activée, absence de PII) et rester best-effort : jamais de throw.
-- Le DSN runtime se configure par `SENTRY_DSN` (restart suffit) ; le token de
-  source maps est un secret de build (`SENTRY_AUTH_TOKEN`).
+### Observabilité — procédure obligatoire pour toute nouvelle fonction
+
+Toute nouvelle route API, tout nouveau worker/job et toute nouvelle intégration
+externe (IA incluse) suivent cette checklist **dans le même PR** que la
+fonctionnalité. Détail complet : `docs/architecture/observability.md` (+ ADR-0017,
+ADR-0018).
+
+**Câblage (choisir le bon rail, ne pas improviser)**
+- Route authentifiée ou Bearer externe → `withSessionHandler` /
+  `withExternalHandler` (`src/lib/server/apiHandler.ts`). Ne jamais réécrire
+  manuellement le header `x-request-id`, le body d'erreur ou le log d'accès : le
+  wrapper les fournit (header toujours émis, access log toutes issues,
+  `requestId` dans le body des erreurs construites par le wrapper).
+- Route **manuelle** (publique, stream, auth, health) → template de route
+  **littéral** dans les logs/captures (`"/api/calendar/subscriptions/[token]"`,
+  jamais le pathname concret) ; appeler `captureServerException(..., { route })`
+  uniquement pour une erreur **inattendue attrapée**. Le header `x-request-id`
+  (naissance au proxy) couvre la corrélation sans access log.
+- Erreur de rendu RSC/segment → ne rien inventer : c'est le `digest` Next
+  (affiché par `SegmentErrorState`, capté par `onRequestError`), pas un
+  `requestId`. Ne pas tenter de fabriquer un id côté client.
+- Worker/job → `logServerEvent` pour l'info (`started`, `done`, `failed`) et
+  `captureServerException(..., { worker })` pour les échecs inattendus. Un échec
+  **attendu/récupérable** (quota 429 amont, retry planifié, skip sans clé) se
+  loggue en `warn` et ne part **pas** dans GlitchTip.
+
+**Taxonomie d'erreurs (ne pas mélanger les rails)**
+- Erreur métier **attendue** (`AppError` 400/403/404/409) → réponse HTTP propre
+  via `handleApiError`, message générique côté client, **aucune capture**
+  GlitchTip. Jamais de classification par sous-chaîne du message : typer l'erreur
+  (`instanceof`, contrainte PG exacte) comme dans `errors.ts`.
+- Erreur **inattendue** (5xx, crash worker, appel externe qui lève) →
+  `captureServerException` + log serveur. Le message client reste générique
+  (`fallbackMessage`).
+- Erreur **nouvelle** jamais vue → soit `AppError` typée (si métier), soit
+  capture best-effort (si défaut). La trancher explicitement dans le PR.
+
+**Interdictions (logs comme GlitchTip)**
+- Jamais : email, cookie, header, body de requête, query string, URL brute,
+  pathname concret avec segment secret, IP brute, userId brut, prompt/réponse IA,
+  contenu CV/message, token (reset, calendrier, API), DSN, clé fournisseur.
+- Identifiants uniquement via les helpers existants : `getHashedUserId`,
+  `getHashedIp`, `toLogRoute` (template redacté). Sans `AUDIT_HASH_SECRET`, le
+  champ est **omis**, jamais remplacé par la valeur brute.
+- Un message d'erreur métier ne doit jamais contenir de donnée interne (SQL,
+  stack, URL amont) ; il peut contenir le `requestId` de corrélation.
+
+**Config opt-in (défaut sûr, zéro casse si non configuré)**
+- Tout nouveau réglage observabilité/intégration via **env var** documentée dans
+  `env.example` dès le PR (`SERVER_ACCESS_LOGS`, `SENTRY_*`, clés fournisseur…),
+  jamais en dur. Préciser si restart suffit ou rebuild requis (DSN = runtime,
+  source maps = build).
+- Aucun nouveau secret dans le code, les tests ou les fixtures ; les tests
+  tournent sans DSN/clés réelles (observabilité no-op = chemin par défaut testé).
+- L'observabilité ne doit jamais changer l'issue HTTP : capture et logs sont
+  best-effort, jamais de `throw` depuis un hook d'observabilité.
+
+**Tests obligatoires**
+- Wrapper/route : statut, header `x-request-id`, body d'erreur
+  (`{ error, requestId }`), et une ligne `request_completed` avec route redactée
+  (sauf route manuelle exclue explicitement).
+- Capture : no-op quand désactivé, capture quand activé (mock), **absence de
+  PII/secret** dans le payload capturé/loggé (rechercher email, token, IP brute,
+  id brut dans la sortie sérialisée).
+- Erreur 4xx métier : vérifier qu'elle n'est **pas** capturée.
+- Refuser un PR qui ajoute une surface de capture sans test, ou un log contenant
+  une valeur brute interdite.
+
+**Vérification (avant merge)**
+- `npm run lint`, `npx tsc --noEmit`, `npm test`, `npm run build` verts.
+- Smoke si GlitchTip actif : déclencher l'erreur, retrouver l'événement avec le
+  bon `requestId`, et la ligne `request_completed` dans
+  `docker compose logs app | grep request_completed`.
+- Doc du même PR : `docs/architecture/observability.md` si le comportement change,
+  nouvel ADR si décision structurante, `env.example` si nouvelle variable,
+  `SELF_HOSTING.md` si impact déploiement.
 
 ### Base de données
 - Drizzle ORM pour le CRUD standard et les queries simples

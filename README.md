@@ -48,7 +48,11 @@ Les captures sont générées depuis l'instance déployée avec
 - **Observabilité optionnelle** : erreurs client/serveur et workers dans une
   instance **GlitchTip** partagée, activable par `SENTRY_DSN` sans rebuild,
   désactivée par défaut, avec scrubbing des données personnelles
-  ([ADR-0017](docs/adr/0017-observabilite-glitchtip.md)).
+  ([ADR-0017](docs/adr/0017-observabilite-glitchtip.md)) ;
+  `x-request-id` aller-retour et access log applicatif redacté
+  ([ADR-0018](docs/adr/0018-request-id-access-log.md)). Toute nouvelle fonction
+  suit la procédure d’observabilité de
+  [`CONTRIBUTING.md`](CONTRIBUTING.md) (même PR, tests et doc inclus).
 - **Qualité vérifiée en CI** : `tsc` strict, ESLint, tests, build, audit des
   dépendances de production bloquant, et E2E Playwright contre un vrai Postgres.
 - **Documentation d'ingénierie** : architecture, stratégie de test, modèle de

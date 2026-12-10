@@ -34,6 +34,7 @@ cp env.example .env
 | `ODWB_API_KEY` | Non | Clé Opendatasoft (serveur) pour relever le quota de recherche d'offres |
 | `SENTRY_DSN` | Non | DSN GlitchTip ; vide = observabilité désactivée |
 | `SENTRY_ENABLED` | Non | `false` pour couper sans retirer le DSN |
+| `SERVER_ACCESS_LOGS` | Non | `false` pour couper l'access log JSON par requête wrappée (le header `x-request-id` reste émis) |
 
 Voir [`env.example`](env.example) pour la liste complète (branding, rétention, analytics, email).
 
