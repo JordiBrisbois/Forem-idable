@@ -139,8 +139,32 @@ docker compose up -d --build
 ```
 
 - L'application écoute sur le port `3000`.
-- Un service `postgres` avec volume persistant est fourni.
+- Un service `postgres` avec volume persistant est fourni (`postgres:18.7-alpine`).
 - Redis est optionnel : `docker compose --profile redis up -d`.
+
+> ⚠️ **Mise à niveau PostgreSQL (volume créé en PG16 ou antérieur)** : le
+> compose épingle désormais `postgres:18.7-alpine`, aligné sur la production
+> Coolify. Un volume initialisé par PG16 **n'est pas lu** par PG18 : selon le
+> point de montage, le conteneur échoue (« database files are incompatible ») ou
+> repart sur une base vide. La mise à jour du tag ne suffit pas. Sauvegardez
+> d'abord (§7), supprimez le volume, puis restaurez :
+>
+> ```bash
+> docker compose down -v                  # ⚠️ -v supprime db_data : dump §7 d'abord !
+> docker compose up -d db                 # recrée un volume PG18 vierge
+> pg_restore -d "$DATABASE_URL" --clean --if-exists forem_idable.dump
+> docker compose up -d                    # redémarre l'application
+> ```
+>
+> Le volume est monté sur `/var/lib/postgresql` (PG18) et non
+> `/var/lib/postgresql/data` (PG16/17) : depuis PG18, l'image place `PGDATA`
+> dans `18/docker`. Un volume monté sur l'ancien chemin laisserait les données
+> hors du volume nommé et ne survivrait pas à la recréation du conteneur.
+>
+> Pensez aussi à `docker compose pull db` avant un déploiement : le tag est
+> épinglé, mais le build local doit être le build patché du tag (`18.7-alpine`
+> reçoit des rebuilds de sécurité — c'est exactement l'alerte « Security
+> update » du scan d'images Coolify).
 - Pour plusieurs instances ou pour fiabiliser le fan-out temps réel, ajoutez
   `REDIS_URL=redis://redis:6379` dans `.env` en plus du profil `redis`.
 
