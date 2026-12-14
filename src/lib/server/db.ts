@@ -35,6 +35,17 @@ function connectTimeoutMillis() {
   return Number.isFinite(raw) && raw > 0 ? raw : 5000;
 }
 
+// Expected during a Postgres restart or upgrade: the server closes the
+// connection itself (57P01), crashes (57P02) or is still starting up (57P03).
+// Those are operational, not bugs: warn and keep them out of GlitchTip.
+const EXPECTED_POOL_ERROR_CODES = new Set(["57P01", "57P02", "57P03"]);
+
+function isExpectedPoolError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && EXPECTED_POOL_ERROR_CODES.has(code);
+}
+
 function createPool() {
   if (!connectionString) return null;
 
@@ -55,16 +66,19 @@ function createPool() {
   // Postgres restart used to do to this app. Logging it keeps the process alive
   // and the pool reconnects on the next query.
   pool.on("error", (error) => {
+    const expected = isExpectedPoolError(error);
     logServerEvent({
       category: "db",
       action: "pool_error",
-      level: "error",
+      level: expected ? "warn" : "error",
       meta: { error: error instanceof Error ? error.message : String(error) },
     });
-    void captureServerException(error, {
-      category: "db",
-      action: "pool_error",
-    });
+    if (!expected) {
+      void captureServerException(error, {
+        category: "db",
+        action: "pool_error",
+      });
+    }
   });
 
   function getStatementPreview(query: unknown) {

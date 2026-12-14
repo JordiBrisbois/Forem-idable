@@ -37,44 +37,73 @@ export async function GET(
             `https://www.leforem.be/recherche-offres/api/offre-detail/${id}/pdf`,
         ];
 
+        let upstreamFailure: "timeout" | "network" | null = null;
+
         for (const foremApiUrl of candidateUrls) {
-            const response = await fetch(foremApiUrl, {
-                method: "GET",
-                headers: {
-                    Accept: "application/pdf,application/octet-stream,*/*",
-                    "User-Agent":
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    Referer: "https://www.leforem.be/recherche-offres/offres",
-                },
-                signal: AbortSignal.timeout(8000),
-            });
+            try {
+                const response = await fetch(foremApiUrl, {
+                    method: "GET",
+                    headers: {
+                        Accept: "application/pdf,application/octet-stream,*/*",
+                        "User-Agent":
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                        Referer: "https://www.leforem.be/recherche-offres/offres",
+                    },
+                    signal: AbortSignal.timeout(8000),
+                });
 
-            if (!response.ok) {
-                continue;
+                if (!response.ok) {
+                    continue;
+                }
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.toLowerCase().includes("pdf")) {
+                    continue;
+                }
+
+                const announced = Number(response.headers.get("content-length") ?? "0");
+                if (Number.isFinite(announced) && announced > MAX_PDF_BYTES) {
+                    continue;
+                }
+
+                const arrayBuffer = await response.arrayBuffer();
+                if (arrayBuffer.byteLength > MAX_PDF_BYTES) {
+                    continue;
+                }
+
+                return new NextResponse(arrayBuffer, {
+                    status: 200,
+                    headers: {
+                        "Content-Type": "application/pdf",
+                        "Content-Disposition": `inline; filename="Offre_Forem_${id}.pdf"`,
+                        "Cache-Control": "public, max-age=3600",
+                    },
+                });
+            } catch (error) {
+                // Expected upstream failure (timeout, DNS, connection reset):
+                // try the next candidate instead of failing the whole request.
+                // Warn, no GlitchTip: this is not an application error.
+                const name =
+                    typeof error === "object" && error !== null
+                        ? (error as { name?: unknown }).name
+                        : undefined;
+                const timedOut = name === "TimeoutError" || name === "AbortError";
+                upstreamFailure ??= timedOut ? "timeout" : "network";
+                logServerEvent({
+                    category: "offers",
+                    action: "pdf_upstream_failed",
+                    level: "warn",
+                    meta: {
+                        error: error instanceof Error ? error.message : String(error),
+                        timeout: timedOut,
+                    },
+                });
             }
+        }
 
-            const contentType = response.headers.get("content-type") || "";
-            if (!contentType.toLowerCase().includes("pdf")) {
-                continue;
-            }
-
-            const announced = Number(response.headers.get("content-length") ?? "0");
-            if (Number.isFinite(announced) && announced > MAX_PDF_BYTES) {
-                continue;
-            }
-
-            const arrayBuffer = await response.arrayBuffer();
-            if (arrayBuffer.byteLength > MAX_PDF_BYTES) {
-                continue;
-            }
-
-            return new NextResponse(arrayBuffer, {
-                status: 200,
-                headers: {
-                    "Content-Type": "application/pdf",
-                    "Content-Disposition": `inline; filename="Offre_Forem_${id}.pdf"`,
-                    "Cache-Control": "public, max-age=3600",
-                },
+        if (upstreamFailure) {
+            return new NextResponse("Forem PDF service unavailable", {
+                status: upstreamFailure === "timeout" ? 504 : 502,
             });
         }
 
