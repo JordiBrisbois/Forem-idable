@@ -33,9 +33,11 @@ Ne publiez **pas** `8000:8000` sur l’hôte : Coolify écoute déjà sur 8000. 
 premier déploiement.
 
 Ne mettez **pas** de healthcheck HTTP `wget`/`curl` sur le conteneur GlitchTip :
-l’image n’embarque pas ces outils, le healthcheck échoue et Traefik renvoie 503.
-Le compose se contente du healthcheck Postgres ; surveillez GlitchTip avec un
-monitor externe.
+l’image n’embarque pas ces outils et le healthcheck échoue (Traefik renvoie 503).
+Le compose sonde `/_health/` avec le client HTTP de la stdlib Python, en forçant
+`Host: glitch.brisbois.dev` (sans quoi `ALLOWED_HOSTS` répond 400 sur `127.0.0.1`).
+Gardez malgré tout un monitor uptime externe : un healthcheck Docker ne voit pas
+une panne de routage ou d’ingestion.
 
 ### Fallback sans MCP
 

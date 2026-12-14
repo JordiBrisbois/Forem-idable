@@ -36,6 +36,20 @@ services:
       GLITCHTIP_INSTANCE_NAME: "Brisbois observability"
     volumes:
       - glitchtip-uploads:/code/uploads
+    # Without this, Coolify reports running:unknown and a dead web process
+    # goes undetected. The image is python:*-slim (no curl/wget), so probe
+    # with the stdlib HTTP client. `/_health/` is a plain 200 "ok" view.
+    # The Host header is required: ALLOWED_HOSTS rejects 127.0.0.1 with a 400.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/_health/', headers={'Host': 'glitch.brisbois.dev'}), timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
   postgres:
     image: postgres:18
