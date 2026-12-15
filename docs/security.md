@@ -142,6 +142,11 @@ L’envoi d’erreurs vers GlitchTip est **optionnel** et désactivé sans
   compilateur refuse un accès admin sur un handler coach).
 - La règle **« dernier administrateur »** empêche de supprimer ou rétrograder le
   dernier compte admin de l'instance.
+- **Annuaire Scout partagé** : `scout_companies` et `scout_company_contacts` sont
+  volontairement globaux à l'instance (une entreprise découverte par un utilisateur
+  profite aux autres). Les routes `scrape`/`refresh` restent protégées par une
+  session staff et un rate-limit par utilisateur ; elles ne modifient que les
+  coordonnées publiques de l'entreprise.
 
 ## Limitation de débit
 

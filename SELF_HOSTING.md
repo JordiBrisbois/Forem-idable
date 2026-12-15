@@ -20,21 +20,21 @@ cp env.example .env
 
 ### Variables essentielles
 
-| Variable | Obligatoire | Rôle |
-|---|---|---|
-| `DATABASE_URL` | Oui | Chaîne de connexion PostgreSQL |
-| `AUDIT_HASH_SECRET` | Oui | Clé HMAC pour l'anonymisation RGPD des ids dans les logs (`openssl rand -hex 32`) |
-| `BETTER_AUTH_SECRET` | Oui | Secret Better Auth, 48 octets (`openssl rand -base64 48`) ; le changer déconnecte tout le monde |
-| `BETTER_AUTH_URL` | Oui | Origine publique utilisée par Better Auth (ex. `https://forem.brisbois.dev`) |
-| `APP_BASE_URL` | Oui | Origine publique (CSRF, liens email) |
-| `APP_NAME` | Non | Nom visible du produit (white-label) |
-| `FEATURE_JOB_SEARCH` | Non | `false` pour désactiver le module de recherche d'offres |
-| `ALLOW_PUBLIC_REGISTRATION` | Non | `false` pour fermer les inscriptions publiques |
-| `DEFAULT_SEARCH_GOAL` | Non | `internship` ou `job` (défaut pour les nouveaux comptes) |
-| `ODWB_API_KEY` | Non | Clé Opendatasoft (serveur) pour la synchronisation ; ne relève pas le plafond partagé de 10 000 appels/jour |
-| `SENTRY_DSN` | Non | DSN GlitchTip ; vide = observabilité désactivée |
-| `SENTRY_ENABLED` | Non | `false` pour couper sans retirer le DSN |
-| `SERVER_ACCESS_LOGS` | Non | `false` pour couper l'access log JSON par requête wrappée (le header `x-request-id` reste émis) |
+| Variable                    | Obligatoire | Rôle                                                                                                        |
+| --------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Oui         | Chaîne de connexion PostgreSQL                                                                              |
+| `AUDIT_HASH_SECRET`         | Oui         | Clé HMAC pour l'anonymisation RGPD des ids dans les logs (`openssl rand -hex 32`)                           |
+| `BETTER_AUTH_SECRET`        | Oui         | Secret Better Auth, 48 octets (`openssl rand -base64 48`) ; le changer déconnecte tout le monde             |
+| `BETTER_AUTH_URL`           | Oui         | Origine publique utilisée par Better Auth (ex. `https://forem.brisbois.dev`)                                |
+| `APP_BASE_URL`              | Oui         | Origine publique (CSRF, liens email)                                                                        |
+| `APP_NAME`                  | Non         | Nom visible du produit (white-label)                                                                        |
+| `FEATURE_JOB_SEARCH`        | Non         | `false` pour désactiver le module de recherche d'offres                                                     |
+| `ALLOW_PUBLIC_REGISTRATION` | Non         | `false` pour fermer les inscriptions publiques                                                              |
+| `DEFAULT_SEARCH_GOAL`       | Non         | `internship` ou `job` (défaut pour les nouveaux comptes)                                                    |
+| `ODWB_API_KEY`              | Non         | Clé Opendatasoft (serveur) pour la synchronisation ; ne relève pas le plafond partagé de 10 000 appels/jour |
+| `SENTRY_DSN`                | Non         | DSN GlitchTip ; vide = observabilité désactivée                                                             |
+| `SENTRY_ENABLED`            | Non         | `false` pour couper sans retirer le DSN                                                                     |
+| `SERVER_ACCESS_LOGS`        | Non         | `false` pour couper l'access log JSON par requête wrappée (le header `x-request-id` reste émis)             |
 
 Voir [`env.example`](env.example) pour la liste complète (branding, rétention, analytics, email).
 
@@ -165,6 +165,7 @@ docker compose up -d --build
 > épinglé, mais le build local doit être le build patché du tag (`18.7-alpine`
 > reçoit des rebuilds de sécurité — c'est exactement l'alerte « Security
 > update » du scan d'images Coolify).
+
 - Pour plusieurs instances ou pour fiabiliser le fan-out temps réel, ajoutez
   `REDIS_URL=redis://redis:6379` dans `.env` en plus du profil `redis`.
 
@@ -183,6 +184,12 @@ Prévoyez un reverse proxy (Nginx/Caddy) devant le serveur. Les en-têtes
 `X-Forwarded-Proto` et `X-Forwarded-For` sont utilisés pour la détection d'origine
 (CSRF) et le logging.
 
+`npm run start:migrate` (migrations avec verrou consultatif puis `next start`) est
+destiné aux déploiements **depuis les sources** où les devDependencies (`drizzle-kit`,
+`next`) sont présentes. Dans l'image Docker, les migrations sont déjà appliquées au
+démarrage par `instrumentation.ts` et `npx` n'existe pas : lancez `npm start` ou
+utilisez le conteneur tel quel.
+
 ## 5. Créer le premier administrateur
 
 Au tout premier lancement, aucune donnée n'existe : ouvrez l'application à la
@@ -193,6 +200,7 @@ racine et vous serez redirigé vers **`/setup`**.
 3. Une fois configuré, `/setup` est verrouillé automatiquement.
 
 Ensuite, depuis l'administration (`/admin`) vous pouvez :
+
 - **Créer des coachs** (email, prénom, nom, mot de passe temporaire généré).
 - **Créer des classes** et y **ajouter des bénéficiaires** et des coachs.
 
@@ -237,10 +245,11 @@ npm run maintenance:purge
 ALLOW_DATABASE_RESET=1 node scripts/reset-demo.mjs
 ```
 
-> En conteneur (sans shell), on peut aussi définir `RESET_DATABASE_ON_BOOT=true`
-> le temps d'un redéploiement : la base est vidée puis le schéma baseline est
-> rejoué au démarrage. **Repassez ce flag à `false` juste après**, sinon chaque
-> redémarrage effacera les données.
+> `RESET_DATABASE_ON_BOOT=true` existe pour les bases locales/jetables
+> (`NODE_ENV` hors production) et est **ignoré en production** par sécurité. Une
+> réinitialisation destructrice en production doit passer par une restauration de
+> sauvegarde (§7) ; `scripts/reset-demo.mjs` refuse `NODE_ENV=production` et exige
+> `ALLOW_DATABASE_RESET=1`.
 
 ## 9. Alertes email (recherches enregistrées)
 

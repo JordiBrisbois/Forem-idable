@@ -6,15 +6,15 @@ l’application Forem-idable : l’app ne fait que consommer un DSN.
 
 ## Convention
 
-| Élément | Valeur |
-|---|---|
-| Projet Coolify | `VoxSake/Observability` |
-| Service Coolify | `GlitchTip/Stack` |
-| Domaine | `https://glitch.brisbois.dev` |
-| Organisation GlitchTip | `brisbois` |
-| Équipe plateforme | `platform-observability` |
-| Projet par app | `<app-slug>` (`forem-idable`, …) |
-| Token source maps | `ci-<app-slug>` |
+| Élément                | Valeur                           |
+| ---------------------- | -------------------------------- |
+| Projet Coolify         | `VoxSake/Observability`          |
+| Service Coolify        | `GlitchTip/Stack`                |
+| Domaine                | `https://glitch.brisbois.dev`    |
+| Organisation GlitchTip | `brisbois`                       |
+| Équipe plateforme      | `platform-observability`         |
+| Projet par app         | `<app-slug>` (`forem-idable`, …) |
+| Token source maps      | `ci-<app-slug>`                  |
 
 ## Déploiement Coolify (MCP ou UI)
 

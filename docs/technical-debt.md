@@ -8,29 +8,33 @@ Règle : chaque entrée a un **impact** (ce que ça coûte aujourd'hui) et une
 **sortie** (ce qui permet de la fermer). Quand la sortie est atteinte, l'entrée
 disparaît du fichier en même temps que le code change.
 
-## 1. Avertissements `react-hooks/*` encore dérogés (ouvert)
+## 1. Dérogations ESLint explicitement assumées (fermé, 4 lignes documentées)
 
-**Constat initial.** 17 appels à `setState` synchrones dans un `useEffect`,
-répartis sur les hooks de chargement (`useApplications`, `useAccountApiKeys`,
-`useSearchHistory`, `AuthProvider`, …) et quelques dialogues qui recopiaient une
-prop dans l'état local. Une partie de ces sites a été corrigée (store externe via
-`src/lib/browserStore.ts`, chargements asynchrones lancés comme tâches, état
-dérivé au rendu, initialisation d'URL via `history.replaceState`).
+**Constat initial.** 17 appels à `setState` synchrones dans un `useEffect`, plus
+quelques thrown-away synchronisations d'état serveur vers des formulaires.
 
-**État réel (2026-12-15).** La fermeture annoncée dans les versions précédentes de ce
-document n'est pas effective :
+**Traité.** Les synchronisations serveur→formulaire passent par le pattern React
+d'état dérivé au rendu (`AdminAiQuotasSection`, `AdminCoachingSection`), les
+chargements asynchrones sont différés (`queueMicrotask` dans les sections compte
+et les hooks CV), les appels réseau passent par `lib/api/client`, et les trois
+règles `react-hooks/set-state-in-effect`, `react-hooks/refs` et
+`react-hooks/purity` sont désormais en **`error`** dans `eslint.config.mjs`.
 
-- `eslint.config.mjs` laisse encore `react-hooks/set-state-in-effect`,
-  `react-hooks/refs` et `react-hooks/purity` en **`warn`** (pas `error`) ;
-- 11 directives `eslint-disable` subsistent pour ces règles
-  (`PasskeysSection`, `SessionsSection`, `account/page`, `AdminAiQuotasSection`,
-  `AdminCoachingSection`, `useAdminApiKeysActions`, `useApplicationsForms`,
-  `useCvAdvisor`, `useCvProfiles`, `RelatedSearches`, `ScoutForm`), plus 1 pour
-  `@next/next/no-img-element` (`AppLogo`).
+**Dérogations restantes (inline, justifiées) :**
+- `src/components/branding/AppLogo.tsx` — `@next/next/no-img-element` : logo
+  white-label fourni par `APP_LOGO_URL`, dimensions inconnues à l'avance ;
+- `src/features/admin/hooks/useAdminApiKeysActions.ts` — `react-hooks/purity` :
+  `Date.now()` dans un `useMemo` de compteurs d'affichage uniquement ;
+- `src/features/applications/hooks/useApplicationsForms.ts` —
+  `react-hooks/exhaustive-deps` : pré-remplissage one-shot du formulaire depuis
+  l'URL au montage ;
+- `src/app/account/page.tsx` — `react-hooks/set-state-in-effect` : deep-link
+  `?section=` lu une seule fois au montage côté client (pas de lecture pendant le
+  rendu SSR).
 
-**Sortie.** Migrer les 11 sites puis passer les trois règles en `error` dans
-`eslint.config.mjs`, ou documenter chaque dérogation comme assumée. Vérifier
-`npm run lint` sans avertissement sur ces règles.
+**Sortie.** Chaque dérogation disparaît si le besoin réel correspondant évolue
+(logo via configuration d'image, horloge partagée pour les compteurs, formulaire
+piloté par la query). Vérifié : `npm run lint` passe avec les règles en `error`.
 
 **Tests.** `src/lib/browserStore.test.ts` (snapshot stable, écriture, événement
 inter-onglets, JSON corrompu), `src/hooks/useSettings.test.tsx` et
@@ -42,8 +46,10 @@ relecture après montage).
 **Constat.** Le harnais d'intégration Postgres existe désormais (job `postgres`,
 suites `*.integration.test.ts`, fixtures partagées) et couvre les trois modules
 les plus sensibles : `applicationStore`, `messaging` et `coachGroups`. Mesure du
-2026-12-15 : **33,4 % de lignes / 32,7 % de statements** sur la suite unitaire,
-seuils du cliquet dans `vitest.config.mts` à 24,1/22,5/24,5/24,8.
+2026-12-15 : **33,7 % de lignes / 33,1 % de statements** sur la suite unitaire
+(715 tests : 628 passés sans base, 87 intégrations), seuils du cliquet dans
+`vitest.config.mts` à 24,1/22,5/24,5/24,8. La couverture d'intégration est
+désormais mesurée et archivée dans le job `postgres` (`COVERAGE_INTEGRATION=1`).
 
 **Preuve que ça paye.** Ces suites ont trouvé, dès leur premier run, un vrai
 défaut : `canManageCoachAssignments` comparait un `bigint` rendu en `string` par

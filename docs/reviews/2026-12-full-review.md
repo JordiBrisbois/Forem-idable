@@ -1,7 +1,8 @@
 # Full code review — décembre 2026
 
 **Date :** 2026-12-15
-**Référence de base :** `cc76a4f` (+ vague 1 sécurité/observabilité de cette revue : commits `325ec96` et `9439faf`)
+**Référence de base :** `cc76a4f` (+ remédiation complète de cette revue : vagues 1 à 5 ; vagues 1 = `325ec96`, `9439faf`, vagues 2-5 dans les commits suivants)
+**Statut final :** revue exécutée et remédiée ; rapport mis à jour en fin de document (section 6) avec les chiffres finaux et les décisions assumées.
 **Périmètre :** sécurité, architecture/modularité, qualité & « AI slop », données/perf/observabilité, tests/CI, docs/exploitation.
 **Méthode :** lecture des zones sensibles, inventaire des 118 routes API, revue des 149 fichiers de test, exécution locale `lint`, `tsc --noEmit`, `npm test`, `npm run test:coverage`, `npm run build`, `npm run audit:prod`, test manuel du garde `reset-demo`. Les suites d'intégration Postgres/Redis et les E2E n'ont pas été exécutées dans cet environnement.
 **Limites :** pas d'accès à la production ni à GlitchTip ; mesures de couverture issues de la suite unitaire seule ; Node local 26.13.1 (la CI et l'image ciblent Node 24).
@@ -129,7 +130,7 @@ npm run build               OK (Next.js 16.5.1)
 node scripts/reset-demo.mjs sans ALLOW_DATABASE_RESET → exit 1 (refus vérifié)
 ```
 
-Routes API : **118** `route.ts` (87 wrappers, 31 handlers manuels après migration calendrier) · tests `src` : **149** fichiers · specs E2E : **17** · couverture mesurée sur la suite unitaire uniquement.
+Routes API : **118** `route.ts` (88 wrappers, 30 handlers manuels après migration calendrier + Adzuna) · tests `src` : **156** fichiers (141 unitaires exécutés + 15 suites d'intégration) · specs E2E : **17** · couverture mesurée sur la suite unitaire uniquement.
 
 **Non exécuté :** `RUN_DB_INTEGRATION=1 … vitest integration` (pas de base jetable provisionnée), Playwright E2E, build Docker, smoke GlitchTip. À reprendre en CI ou avec une base jetable avant merge.
 
@@ -137,6 +138,62 @@ Routes API : **118** `route.ts` (87 wrappers, 31 handlers manuels après migrati
 
 ## 5. Suivi
 
-- Les constats S-01 à S-09 et O-01 sont corrigés dans les fichiers modifiés par cette revue (commits à scinder par sujet si la vague est fractionnée).
+- Les constats S-01 à S-09 et O-01 sont corrigés dans les fichiers modifiés par cette revue.
 - Les constats ouverts sont à traiter par priorité P2 puis P3 ; toute nouvelle route/worker doit continuer de suivre la checklist observabilité de `CONTRIBUTING.md`.
 - Ne pas réintroduire de valeur brute (email, IP, UA, token, URL de requête) dans les logs/captures : les tests ajoutés (`observability.test.ts`, `auth/audit.test.ts`, `sentryScrub.test.ts`) verrouillent ces règles.
+
+---
+
+## 6. Mise à jour — remédiation des vagues 2 à 5 (2026-12-15)
+
+### Vague 2 — rails, contrats & scripts
+
+- **Adzuna** migré sur `withSessionHandler` (`access: "user"`, Zod body, CSRF, access log, `requestId`, rate-limit par utilisateur). Test dédié `providers/adzuna/search/route.test.ts`.
+- **SSE** : `messages/stream`, `realtime/stream`, `scout/jobs/[jobId]/stream` ouvrent désormais un contexte corrélé (`withRequestContext`/`withRouteContext`), loguent les rejets 401/403/404/429 et capturent les échecs inattendus.
+- **Routes publiques** (`offers/*`, `locations`, `featured-searches`, `pdf/[id]`, `calendar/subscriptions/[token]`, `setup/status`) : contexte de requête + route littérale (`withRouteContext` sur les segments dynamiques) pour une corrélation `requestId` sans fuite de segment.
+- **Contrats homogènes** : panne miroir → `503` JSON (`offers/[id]`, `similar`, `contract-types`, `facets`, `duplicates`), rate-limit → `429` JSON (`contract-types`, `scout/autocomplete`), plus de `200` vide trompeur. Tests routes mis à jour/ajoutés (`offers/[id]`, `similar`, `contract-types`, Adzuna).
+- **Scripts** : `check-audit.mjs` gère les `via` chaîne (advisory synthétique bloquante), timeout 60 s, JSON invalide fail-closed ; `start-with-migrate.mjs` distingue l'échec de migration de l'échec `next start` ; `capture-screenshots.mjs` exige `SCREENSHOT_BASE_URL` (plus de prod en dur) et ferme navigateur/contexte en `finally`.
+- **Proxy** : matching des préfixes avec frontière de segment (`/api/pdfx` n'est plus public). Test ajouté.
+- **Docker/CI** : `tests/` réintégré au contexte Docker (typecheck cohérent avec `tsc`), `redis` cible par glob `*redis*.integration.test.ts`, `test-results/` uploadé en échec E2E, smoke Docker sur `/api/health`, run nocturne planifié.
+
+### Vague 3 — architecture, modularité & qualité
+
+- **Candidatures unifiées** : `applications.ts` déplacé dans `src/lib/server/applications/service.ts` + barrel `applications/index.ts` ; les imports `@/lib/server/applications` restent valides.
+- **SQL sorti des routes** : plus aucun `db.query`/`orm` dans `src/app/api/**/route.ts`. Nouveaux modules `scoutJobs.ts`, extensions `scoutCompanies.ts`, `adminUsers.ts`, `adminAi.ts`, `db.pingDatabase()` ; routes Scout/Admin réécrites dessus.
+- **Caches maison → TanStack Query** : `useOfferDetails`, `useSimilarOffers`, `useOfferFacets` utilisent `useQuery` + `queryKeys.offers.*` (préfetch via `queryClient.prefetchQuery`).
+- **HTTP client unifié** : `useContractTypeOptions`, `useMirrorStatus`, `useJobAlerts`, `useCoachingPrograms`, `useCoachingVocabulary`, `RelatedSearches`, `SearchFiltersBar`, `OfferFeedback`, `StatsRefreshButton`, `ScoutForm`, `useCoachAdminActions`, `useCoachApplicationActions`, `useCoachDashboardData`, `AdminAiQuotasSection`, `AdminCoachingSection` passent par `lib/api/client` (`get/post/patch/del/requestJson`). Les `fetch` restants sont les endpoints d'auth Better Auth, les téléchargements Blob et les appels serveur externes.
+- **Dédoublonnage** : labels de statut candidature (`lib/applicationStatus.ts`), échéances de relance (`lib/applications/followUp.ts`), téléchargement Blob (`lib/download.ts`), `escapeIcsText`/`toIcsDateTime` partagés, schémas de lieux unifiés (`types/location.schemas.ts`), `parseIntegerParam` supprimé (un seul `parseRouteId`), comparaisons de rôles via `authz.ts`, garde MFA client (`lib/auth/clientMfa.ts`), clés localStorage enregistrées (`STORAGE_KEYS.seenOffers/lastOffersVisit`), hook admin déplacé dans `features/admin/hooks/`, collision `utils.ts`/`utils/` résolue (barrel `utils/index.ts`), re-export `@deprecated offerDetails` supprimé.
+- **ESLint/Prettier** : `react-hooks/set-state-in-effect`, `refs`, `purity` passées en `error` ; 4 dérogations explicites documentées dans `docs/technical-debt.md` ; Prettier installé + configuré (`format`, `format:check`) et dépôt formaté une fois ; `format:check` bloquant en CI.
+
+### Vague 4 — tests & CI
+
+- Nouveaux tests : `auth/enforcement.test.ts` (2), `compliance/shared.test.ts` (4), `compliance/legalHolds.test.ts` (2), `applicationStatus.test.ts` (2), `applications/followUp.test.ts` (3), `apiHandler.test.ts` (+1 branche `2FA_REQUIRED`), routes Adzuna (3) et `offers/[id]` (3). `realtime.test.ts` timeout porté à 20 s (flake sous 149 workers).
+- CI : `format:check` ajouté au job `quality` ; job `postgres` mesure la couverture d'intégration (`COVERAGE_INTEGRATION=1`, artefact `coverage-integration-lcov`), `vitest.config.mts` accepte `COVERAGE_REPORTS_DIR` et neutralise les seuils pour cette passe ; `redis` par glob ; artefacts E2E complétés ; cron nocturne.
+
+### Vague 5 — docs & exploitation
+
+- `env.example` complété : `CV_AI_*` (déjà ajouté ensuite), `COOLIFY_URL`, `SOURCE_COMMIT`/`COOLIFY_COMMIT`/`GIT_SHA`, `PRIVACY_PROJECT_LABEL`, `RESET_DATABASE_ON_BOOT`, `ALLOW_DATABASE_RESET`, variables E2E/intégration/captures.
+- `SELF_HOSTING.md` corrigé : `RESET_DATABASE_ON_BOOT` est ignoré en production (contradiction supprimée), `start:migrate` documenté comme réservé aux déploiements sources, reset destructif en prod → restauration de sauvegarde.
+- `docs/security.md` : annuaire Scout partagé documenté ; `docs/technical-debt.md` : 4 dérogations ESLint nommées, aucune affirmation fausse sur les règles ; `docs/testing.md` + README + `vitest.config.mts` alignés.
+
+### Vérification finale (2026-12-15)
+
+```text
+npm run lint              OK
+npx tsc --noEmit          OK
+npm run format:check      OK (après formatage complet)
+npm run test:coverage     OK — 141 fichiers passés, 15 skippés ; 628 tests passés, 87 skippés (715)
+                          statements 33,07 % · branches 28,94 % · functions 31,37 % · lines 33,7 %
+npm run build             OK (Next.js 16.5.1)
+npm run audit:prod        OK (0 accepted, 0 blocking)
+```
+
+### Backlog résiduel non bloquant (P3, assumé)
+
+- Limites de débit : elles restent déclarées route par route (pas de limite par défaut dans le wrapper) pour garder des seuils métier explicites ; un audit automatisé de couverture des routes mutantes reste souhaitable.
+- Persistance du consentement CV et hachage de `job_alerts.unsubscribe_token` : nécessitent une migration de schéma dédiée ; non modifiés ici.
+- Gros modules de domaine/UI restants (messaging, coach, stats, sections admin, hooks `use*PageState`) : responsabilités identifiées ; découpage laissé en refactor incrémental futur pour ne pas mêler comportement et structure dans cette passe.
+- Options `tsconfig` supplémentairement strictes (`noUncheckedIndexedAccess`, etc.), centralisation du `try/catch → feedback`, divergence FR/EN des messages API et fixtures E2E partagées : améliorations P3 déjà listées ci-dessus.
+- `PASSWORD_RESET_RETENTION_DAYS` reste affiché sur la page de confidentialité ; la purge réelle des jetons Better Auth passe par `auth_verifications` (aligner la formulation ou la variable dans un lot doc/feature).
+
+Les tests d'intégration Postgres/Redis et les E2E n'ont pas pu être exécutés localement (pas de base jetable ni navigateur) ; ils sont couverts par les jobs CI déclenchés au push.

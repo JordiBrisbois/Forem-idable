@@ -38,7 +38,7 @@ Le périmètre est défini dans `vitest.config.mts` :
   (`src/lib/server/schema.ts`, sans comportement).
 
 Les **seuils sont un cliquet**, pas un objectif marketing : ils sont fixés juste
-sous la mesure courante (**mesure du 2026-12-15 : 33,4 % de lignes / 32,7 % de
+sous la mesure courante (**mesure du 2026-12-15 : 33,7 % de lignes / 33,1 % de
 statements** sur la suite unitaire ; seuils dans `vitest.config.mts` :
 24,1/22,5/24,5/24,8) pour interdire une régression, et se relèvent au fur et à
 mesure que des tests sont ajoutés. Un seuil que personne n'atteint finit
@@ -112,11 +112,13 @@ La CI fournit un service `postgres:18-alpine` et lance Chromium seul (voir
 Cinq jobs, sur chaque push et pull request :
 
 1. **quality** — `npm ci`, audit des dépendances de production, `tsc --noEmit`,
-   ESLint, tests avec couverture (échec si sous les seuils), `next build`.
-2. **e2e** — Postgres en service, `playwright test`, rapport archivé en cas
-   d'échec.
+   ESLint, `prettier --check .`, tests avec couverture (échec si sous les seuils),
+   `next build`.
+2. **e2e** — Postgres en service, `playwright test`, rapport et `test-results/`
+   archivés en cas d'échec.
 3. **postgres** — Postgres en service, suites `*.integration.test.ts` du SQL réel
-   (recherche, filtres, alertes).
+   (recherche, filtres, alertes) avec couverture d'intégration archivée séparément
+   (`coverage-integration-lcov`).
 4. **redis** — Redis en service, protocole réel (rate limiter, pub/sub).
 5. **docker** — construit la vraie image avec le `Dockerfile` et le
    `.dockerignore` de production, en injectant les mêmes build args que Coolify,

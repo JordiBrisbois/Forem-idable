@@ -17,8 +17,8 @@ produit via des variables d'environnement (nom, branding, fonctionnalités).
 
 ## Aperçu
 
-| Mobile (390 px) | À propos |
-|---|---|
+| Mobile (390 px)                                           | À propos                                     |
+| --------------------------------------------------------- | -------------------------------------------- |
 | ![Recherche sur mobile](docs/screenshots/home-mobile.png) | ![Page à propos](docs/screenshots/about.png) |
 
 Les captures sont générées depuis l'instance déployée avec
@@ -53,11 +53,11 @@ Les captures sont générées depuis l'instance déployée avec
   ([ADR-0018](docs/adr/0018-request-id-access-log.md)). Toute nouvelle fonction
   suit la procédure d’observabilité de
   [`CONTRIBUTING.md`](CONTRIBUTING.md) (même PR, tests et doc inclus).
-- **Qualité vérifiée en CI** : `tsc` strict, ESLint, tests, build, audit des
-  dépendances de production bloquant, et E2E Playwright contre un vrai Postgres.
+- **Qualité vérifiée en CI** : `tsc` strict, ESLint, Prettier (`format:check`),
+  tests, build, audit des dépendances de production bloquant, et E2E Playwright
+  contre un vrai Postgres.
 - **Documentation d'ingénierie** : architecture, stratégie de test, modèle de
   sécurité, conventions UX et décisions d'architecture dans [`docs/`](docs/README.md).
-
 
 ## Fonctionnalités
 
@@ -167,7 +167,7 @@ administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 
 ## Tests & CI
 
-- **694 tests** (Vitest) : **607 exécutés sans base** (logique métier, hooks,
+- **715 tests** (Vitest) : **628 exécutés sans base** (logique métier, hooks,
   utilitaires serveur, wrappers de routes, temps réel, observabilité) et **87
   tests d'intégration** lancés dans les jobs Postgres/Redis de la CI.
 - **36 parcours E2E** (Playwright, 17 fichiers) contre un vrai Postgres : auth,
@@ -178,8 +178,8 @@ administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 - **Audit des dépendances** : `npm run audit:prod` échoue sur tout avis
   `high`/`critical` en production, sans aucune exception acceptée.
 - **CI GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) :
-  `tsc` · `eslint` · `vitest --coverage` · `next build`, puis un job E2E
-  Playwright, sur chaque push et pull request.
+  `tsc` · `eslint` · `prettier --check` · `vitest --coverage` · `next build`, puis
+  un job E2E Playwright, sur chaque push et pull request (et chaque nuit).
 
 ## Démarrage local
 
@@ -202,8 +202,8 @@ ALLOW_DATABASE_RESET=1 npm run db:reset   # ⚠️ réinitialise la base (drop +
 npm run maintenance:purge
 npm run build && npm start
 
-# Régénérer les captures du README depuis une instance déployée
-node scripts/capture-screenshots.mjs
+# Régénérer les captures du README depuis une instance (URL explicite requise)
+SCREENSHOT_BASE_URL=http://localhost:3000 node scripts/capture-screenshots.mjs
 ```
 
 Docker :
@@ -224,14 +224,14 @@ Tout le branding passe par des variables d'environnement (`APP_NAME`, `APP_TITLE
 La configuration est injectée au rendu : **aucun rebuild n'est nécessaire** pour
 changer le nom du produit.
 
-| Domaine | Variables clés |
-|---|---|
-| Identité | `APP_NAME`, `APP_TITLE`, `APP_TITLE_SUFFIX`, `APP_TAGLINE` |
-| Fonctionnalités | `FEATURE_JOB_SEARCH`, `ALLOW_PUBLIC_REGISTRATION`, `DEFAULT_SEARCH_GOAL` |
-| Recherche d'offres | `ODWB_API_KEY` (synchronisation), `OFFERS_SYNC_ENABLED`, `ADZUNA_ENABLED` (+ `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`) |
-| Conformité | `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL`, `PRIVACY_SOURCE_URL` |
+| Domaine                   | Variables clés                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identité                  | `APP_NAME`, `APP_TITLE`, `APP_TITLE_SUFFIX`, `APP_TAGLINE`                                                                                                                                  |
+| Fonctionnalités           | `FEATURE_JOB_SEARCH`, `ALLOW_PUBLIC_REGISTRATION`, `DEFAULT_SEARCH_GOAL`                                                                                                                    |
+| Recherche d'offres        | `ODWB_API_KEY` (synchronisation), `OFFERS_SYNC_ENABLED`, `ADZUNA_ENABLED` (+ `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`)                                                                            |
+| Conformité                | `PRIVACY_CONTROLLER_NAME`, `PRIVACY_CONTACT_EMAIL`, `PRIVACY_SOURCE_URL`                                                                                                                    |
 | Observabilité (optionnel) | `SENTRY_DSN`, `SENTRY_ENABLED`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (+ `SENTRY_URL`/`SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` pour les source maps) |
-| Analytics | `ANALYTICS_ENABLED`, `ANALYTICS_PROVIDER_NAME`, `NEXT_PUBLIC_ANALYTICS_WEBSITE_ID`, `ANALYTICS_ALLOWED_HOSTS` (alias `UMAMI_*` acceptés) |
+| Analytics                 | `ANALYTICS_ENABLED`, `ANALYTICS_PROVIDER_NAME`, `NEXT_PUBLIC_ANALYTICS_WEBSITE_ID`, `ANALYTICS_ALLOWED_HOSTS` (alias `UMAMI_*` acceptés)                                                    |
 
 `env.example` fait foi pour la liste complète.
 

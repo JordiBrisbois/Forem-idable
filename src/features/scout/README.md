@@ -23,10 +23,10 @@ de `useScoutPageState` et ouvre les panneaux :
 `useScoutPageState` (`src/features/scout/hooks/useScoutPageState.ts`) utilise
 TanStack Query :
 
-| Clé | Source |
-|---|---|
-| `["scout","jobs"]` | `GET /api/scout/jobs` |
-| `["scout","job", id]` | `GET /api/scout/jobs/:id` |
+| Clé                            | Source                     |
+| ------------------------------ | -------------------------- |
+| `["scout","jobs"]`             | `GET /api/scout/jobs`      |
+| `["scout","job", id]`          | `GET /api/scout/jobs/:id`  |
 | `["scout","companies", query]` | `GET /api/scout/companies` |
 
 - La mission active ouvre le SSE dédié `GET /api/scout/jobs/:id/stream` (le

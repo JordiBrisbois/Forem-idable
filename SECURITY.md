@@ -12,7 +12,7 @@ le guide de déploiement est dans [SELF_HOSTING.md](SELF_HOSTING.md).
 instances déployées avant qu'un correctif n'existe.
 
 Utilisez les **avis de sécurité GitHub** du dépôt :
-onglet *Security* → *Report a vulnerability*
+onglet _Security_ → _Report a vulnerability_
 (`https://github.com/JordiBrisbois/Forem-idable/security/advisories/new`).
 
 Un signalement utile contient :

@@ -140,7 +140,10 @@ Met à jour l'étape du parcours (recherche stage → en stage → recherche emp
 L'objectif de recherche est ajusté automatiquement.
 
 ```json
-{ "stage": "internship_search|internship_ongoing|job_search|employed|exited", "reason": "optionnel" }
+{
+  "stage": "internship_search|internship_ongoing|job_search|employed|exited",
+  "reason": "optionnel"
+}
 ```
 
 Réponse : `{ "ok": true }`.
