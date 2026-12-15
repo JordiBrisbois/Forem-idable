@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { del, patch, post } from "@/lib/api/client";
 import { requestCoachApplicationNote } from "@/features/coach/coachDashboardApi";
 import { JobApplication, JobApplicationPatch } from "@/types/application";
 
@@ -37,7 +38,7 @@ export function useCoachApplicationActions(input: {
       setSavingCoachNoteKey(null);
       return true;
     },
-    [input]
+    [input],
   );
 
   const createSharedCoachNote = useCallback(
@@ -63,7 +64,7 @@ export function useCoachApplicationActions(input: {
       setSavingCoachNoteKey(null);
       return true;
     },
-    [input]
+    [input],
   );
 
   const updateSharedCoachNote = useCallback(
@@ -90,7 +91,7 @@ export function useCoachApplicationActions(input: {
       setSavingCoachNoteKey(null);
       return true;
     },
-    [input]
+    [input],
   );
 
   const deleteSharedCoachNote = useCallback(
@@ -116,7 +117,7 @@ export function useCoachApplicationActions(input: {
       setSavingCoachNoteKey(null);
       return true;
     },
-    [input]
+    [input],
   );
 
   const importApplicationsForUser = useCallback(
@@ -131,88 +132,84 @@ export function useCoachApplicationActions(input: {
         appliedAt: string;
         status: string;
         notes: string;
-      }>
+      }>,
     ) => {
       setIsImportingApplications(true);
 
-      const response = await fetch(`/api/coach/users/${userId}/applications`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dateFormat, rows }),
-      });
+      try {
+        const { data } = await post<{
+          importedCount?: number;
+          createdCount?: number;
+          updatedCount?: number;
+          ignoredCount?: number;
+        }>(`/api/coach/users/${userId}/applications`, { dateFormat, rows });
 
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        importedCount?: number;
-        createdCount?: number;
-        updatedCount?: number;
-        ignoredCount?: number;
-      };
-
-      setIsImportingApplications(false);
-
-      if (!response.ok) {
-        input.setFeedback(data.error || "Import CSV impossible.");
+        input.setFeedback(
+          `Import CSV terminé: ${data.importedCount ?? rows.length} candidature${(data.importedCount ?? rows.length) > 1 ? "s" : ""} ajoutée${(data.importedCount ?? rows.length) > 1 ? "s" : ""}.`,
+        );
+        input.onImportComplete?.();
+        await input.loadDashboard({ preserveFeedback: true });
+        return {
+          importedCount: data.importedCount ?? rows.length,
+          createdCount: data.createdCount ?? 0,
+          updatedCount: data.updatedCount ?? 0,
+          ignoredCount: data.ignoredCount ?? 0,
+        };
+      } catch (error) {
+        input.setFeedback(
+          error instanceof Error && error.message ? error.message : "Import CSV impossible.",
+        );
         return null;
+      } finally {
+        setIsImportingApplications(false);
       }
-
-      input.setFeedback(
-        `Import CSV terminé: ${data.importedCount ?? rows.length} candidature${(data.importedCount ?? rows.length) > 1 ? "s" : ""} ajoutée${(data.importedCount ?? rows.length) > 1 ? "s" : ""}.`
-      );
-      input.onImportComplete?.();
-      await input.loadDashboard({ preserveFeedback: true });
-      return {
-        importedCount: data.importedCount ?? rows.length,
-        createdCount: data.createdCount ?? 0,
-        updatedCount: data.updatedCount ?? 0,
-        ignoredCount: data.ignoredCount ?? 0,
-      };
     },
-    [input]
+    [input],
   );
 
   const updateManagedApplication = useCallback(
-    async (userId: number, jobId: string, patch: JobApplicationPatch) => {
-      const response = await fetch(`/api/coach/users/${userId}/applications/${jobId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patch }),
-      });
-
-      const data = (await response.json().catch(() => ({}))) as {
-        error?: string;
-        application?: JobApplication;
-      };
-
-      if (!response.ok || !data.application) {
-        input.setFeedback(data.error || "Mise à jour de la candidature impossible.");
+    async (userId: number, jobId: string, nextPatch: JobApplicationPatch) => {
+      try {
+        const { data } = await patch<{ application?: JobApplication }>(
+          `/api/coach/users/${userId}/applications/${jobId}`,
+          { patch: nextPatch },
+        );
+        if (!data.application) {
+          input.setFeedback("Mise à jour de la candidature impossible.");
+          return false;
+        }
+        input.setFeedback("Candidature mise à jour.");
+        input.applyApplicationUpdate(userId, data.application);
+        return true;
+      } catch (error) {
+        input.setFeedback(
+          error instanceof Error && error.message
+            ? error.message
+            : "Mise à jour de la candidature impossible.",
+        );
         return false;
       }
-
-      input.setFeedback("Candidature mise à jour.");
-      input.applyApplicationUpdate(userId, data.application);
-      return true;
     },
-    [input]
+    [input],
   );
 
   const deleteManagedApplication = useCallback(
     async (userId: number, jobId: string) => {
-      const response = await fetch(`/api/coach/users/${userId}/applications/${jobId}`, {
-        method: "DELETE",
-      });
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
-
-      if (!response.ok) {
-        input.setFeedback(data.error || "Suppression de la candidature impossible.");
+      try {
+        await del(`/api/coach/users/${userId}/applications/${jobId}`);
+        input.setFeedback("Candidature supprimée.");
+        input.removeApplicationLocally(userId, jobId);
+        return true;
+      } catch (error) {
+        input.setFeedback(
+          error instanceof Error && error.message
+            ? error.message
+            : "Suppression de la candidature impossible.",
+        );
         return false;
       }
-
-      input.setFeedback("Candidature supprimée.");
-      input.removeApplicationLocally(userId, jobId);
-      return true;
     },
-    [input]
+    [input],
   );
 
   return {

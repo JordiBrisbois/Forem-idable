@@ -29,9 +29,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default process.env.SENTRY_AUTH_TOKEN &&
-process.env.SENTRY_ORG &&
-process.env.SENTRY_PROJECT
+export default process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
   ? withSentryConfig(nextConfig, {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,

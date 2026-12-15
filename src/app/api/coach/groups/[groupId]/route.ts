@@ -18,5 +18,5 @@ export const PATCH = withSessionHandler(
 
     await updateCoachGroup(groupId, body, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

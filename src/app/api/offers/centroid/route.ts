@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { getLocationCentroid } from "@/lib/server/offers/repository";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
  * No geocoder: the coordinates are the ones the dataset carries.
  */
 export async function GET(request: Request) {
+  return withRequestContext(request, () => handleGet(request));
+}
+
+async function handleGet(request: Request) {
   const rateLimit = await checkRateLimit({
     scope: "offers-centroid",
     limit: 120,

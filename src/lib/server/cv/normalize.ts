@@ -45,7 +45,7 @@ function strengths(value: unknown): CvAdviceResult["strengths"] {
         label: text(pick(entry, ["label", "title", "name", "skill", "competence", "point"]), 160),
         evidence: text(
           pick(entry, ["evidence", "proof", "detail", "description", "source", "justification"]),
-          300
+          300,
         ),
       };
     })
@@ -61,11 +61,11 @@ function gaps(value: unknown): CvAdviceResult["gaps"] {
       return {
         label: text(
           pick(entry, ["label", "title", "name", "skill", "competence", "gap", "point"]),
-          160
+          160,
         ),
         advice: text(
           pick(entry, ["advice", "recommendation", "action", "conseil", "how", "suggestion"]),
-          300
+          300,
         ),
       };
     })
@@ -92,11 +92,11 @@ function rewrites(value: unknown): CvAdviceResult["bulletRewrites"] {
       return {
         before: text(
           pick(entry, ["before", "original", "current", "actuel", "avant", "bullet"]),
-          400
+          400,
         ),
         after: text(
           pick(entry, ["after", "improved", "rewrite", "suggested", "reformulation", "apres"]),
-          600
+          600,
         ),
       };
     })
@@ -140,10 +140,13 @@ function unwrap(raw: unknown): UnknownRecord {
 export function normalizeCvAdvice(raw: unknown): CvAdviceResult {
   const root = unwrap(raw);
   const level = matchLevel(
-    pick(root, ["matchLevel", "match_level", "match", "level", "correspondance", "score"])
+    pick(root, ["matchLevel", "match_level", "match", "level", "correspondance", "score"]),
   );
   const summary =
-    text(pick(root, ["summary", "resume", "synthese", "overview", "description", "analyse"]), 800) ||
+    text(
+      pick(root, ["summary", "resume", "synthese", "overview", "description", "analyse"]),
+      800,
+    ) ||
     (level === "strong"
       ? "Votre CV correspond bien aux attentes principales de cette offre."
       : level === "weak"
@@ -156,7 +159,7 @@ export function normalizeCvAdvice(raw: unknown): CvAdviceResult {
     matchLevel: level,
     summary,
     strengths: strengths(
-      pick(root, ["strengths", "points_forts", "pointsForts", "atouts", "forces"])
+      pick(root, ["strengths", "points_forts", "pointsForts", "atouts", "forces"]),
     ),
     gaps: gaps(
       pick(root, [
@@ -167,7 +170,7 @@ export function normalizeCvAdvice(raw: unknown): CvAdviceResult {
         "axes_amelioration",
         "axes",
         "manques",
-      ])
+      ]),
     ),
     missingKeywords: keywords(
       pick(root, [
@@ -176,10 +179,10 @@ export function normalizeCvAdvice(raw: unknown): CvAdviceResult {
         "mots_cles_manquants",
         "motsClesManquants",
         "keywords_missing",
-      ])
+      ]),
     ),
     bulletRewrites: rewrites(
-      pick(root, ["bulletRewrites", "bullet_rewrites", "rewrites", "puces", "reformulations"])
+      pick(root, ["bulletRewrites", "bullet_rewrites", "rewrites", "puces", "reformulations"]),
     ),
     advice: adviceItems(pick(root, ["advice", "conseils", "recommendations", "actions"])),
     ...(letter ? { coverLetter: letter } : {}),

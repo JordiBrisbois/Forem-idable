@@ -11,10 +11,7 @@ import { useEffect, useRef, type RefObject } from "react";
  * happens when the list top is already above the viewport: clicking a page while
  * the results are visible never moves anything.
  */
-export function useScrollToResults(
-  ref: RefObject<HTMLElement | null>,
-  resetKey: string
-): void {
+export function useScrollToResults(ref: RefObject<HTMLElement | null>, resetKey: string): void {
   const isFirstRender = useRef(true);
 
   useEffect(() => {

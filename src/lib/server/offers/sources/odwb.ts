@@ -55,7 +55,7 @@ export const fetchAllOdwbOffers: OffersFetch = async (): Promise<{
   } catch (error) {
     throw new OffersSourceError(
       `ODWB export failed: ${error instanceof Error ? error.message : "unknown"}`,
-      "upstream"
+      "upstream",
     );
   }
 
@@ -63,7 +63,7 @@ export const fetchAllOdwbOffers: OffersFetch = async (): Promise<{
     throw new OffersSourceError(
       "ODWB rate limit reached",
       "rate-limited",
-      await rateLimitResetAt(response)
+      await rateLimitResetAt(response),
     );
   }
   if (!response.ok) {

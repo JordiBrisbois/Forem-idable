@@ -55,5 +55,12 @@ export const DEFAULT_SEARCH_VIEW: SearchView = {
   sort: "date",
   page: 1,
   pageSize: 15,
-  filters: { regimes: [], sectors: [], languages: [], experience: [], education: [], remote: false },
+  filters: {
+    regimes: [],
+    sectors: [],
+    languages: [],
+    experience: [],
+    education: [],
+    remote: false,
+  },
 };

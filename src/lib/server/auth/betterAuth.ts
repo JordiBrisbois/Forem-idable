@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
 import { runtimeConfig } from "@/config/runtime";
+import { canCoach } from "@/lib/authz";
 import { orm } from "@/lib/server/db";
 import { appBaseUrl, isResendConfigured, sendResendEmail } from "@/lib/server/mailer";
 import {
@@ -82,7 +83,6 @@ function createAuth() {
       },
     }),
     advanced: {
-
       cookies: {
         session_token: {
           name: runtimeConfig.app.sessionCookieName,
@@ -129,14 +129,14 @@ function createAuth() {
       session: {
         create: {
           before: async (session, context) => {
-            const endpoint = context as
-              | { path?: string; headers?: Headers; request?: Request }
-              | null;
+            const endpoint = context as {
+              path?: string;
+              headers?: Headers;
+              request?: Request;
+            } | null;
             const path = endpoint?.path ?? "";
             const cookieHeader =
-              endpoint?.headers?.get("cookie") ??
-              endpoint?.request?.headers.get("cookie") ??
-              "";
+              endpoint?.headers?.get("cookie") ?? endpoint?.request?.headers.get("cookie") ?? "";
 
             const mfaMethod = path.includes("passkey/verify-authentication")
               ? "passkey"
@@ -209,7 +209,7 @@ function createAuth() {
 
         const session = await getSessionFromCtx(ctx);
         const role = (session?.user as { role?: string } | undefined)?.role;
-        if (role === "admin" || role === "coach") {
+        if (canCoach(role as Parameters<typeof canCoach>[0])) {
           throw new APIError("FORBIDDEN", {
             message:
               "La double authentification est obligatoire pour les comptes coach et administrateur.",
@@ -229,8 +229,7 @@ function createAuth() {
             // user (biometrics or PIN), not with a mere possession check.
             if (!verification.authenticationInfo.userVerified) {
               throw new APIError("FORBIDDEN", {
-                message:
-                  "Cette clé d'accès n'a pas vérifié l'utilisateur ; utilisez la 2FA.",
+                message: "Cette clé d'accès n'a pas vérifié l'utilisateur ; utilisez la 2FA.",
               });
             }
           },

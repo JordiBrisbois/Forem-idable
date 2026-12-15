@@ -116,7 +116,7 @@ export function AdminCreateCoachDialog({
                 onClick={async () => {
                   await navigator.clipboard
                     .writeText(
-                      `Email: ${createdCredentials.email}\nMot de passe: ${createdCredentials.password}`
+                      `Email: ${createdCredentials.email}\nMot de passe: ${createdCredentials.password}`,
                     )
                     .then(() => {
                       setCopied(true);
@@ -172,9 +172,7 @@ export function AdminCreateCoachDialog({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="create-coach-password">
-                  Mot de passe (optionnel)
-                </FieldLabel>
+                <FieldLabel htmlFor="create-coach-password">Mot de passe (optionnel)</FieldLabel>
                 <Input
                   id="create-coach-password"
                   type="text"

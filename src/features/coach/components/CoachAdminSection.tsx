@@ -76,16 +76,13 @@ export function CoachAdminSection({
       [entry.firstName, entry.lastName, entry.email]
         .join(" ")
         .toLowerCase()
-        .includes(normalizedSearch)
+        .includes(normalizedSearch),
     );
   }, [coaches, search]);
 
   const pageCount = Math.max(1, Math.ceil(filteredCoaches.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
-  const visibleCoaches = filteredCoaches.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
+  const visibleCoaches = filteredCoaches.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <Card className="gap-4 border-border/60 bg-card py-0">

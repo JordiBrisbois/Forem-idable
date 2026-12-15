@@ -38,7 +38,7 @@ export async function createDisclosureLog(input: {
   await recordAuditEvent({
     actorUserId: input.actorUserId,
     action: "disclosure_logged",
-    targetUserId: input.targetType === "user" ? input.targetId ?? null : null,
+    targetUserId: input.targetType === "user" ? (input.targetId ?? null) : null,
     payload: {
       disclosureLogId: created?.id,
       requestType: input.requestType,

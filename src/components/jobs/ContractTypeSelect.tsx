@@ -7,7 +7,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CONTRACT_TYPES, CONTRACT_TYPE_LABELS, normalizeContractType, type ContractType } from "@/lib/contractType";
+import {
+  CONTRACT_TYPES,
+  CONTRACT_TYPE_LABELS,
+  normalizeContractType,
+  type ContractType,
+} from "@/lib/contractType";
 
 interface ContractTypeSelectProps {
   value: string;

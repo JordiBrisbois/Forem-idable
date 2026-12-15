@@ -10,4 +10,3 @@ export const EXPORTABLE_COLUMNS: { key: ExportColumnKey; label: string }[] = [
   { key: "url", label: "Lien" },
   { key: "description", label: "Description (aperçu)" },
 ];
-

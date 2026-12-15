@@ -22,10 +22,10 @@ export const POST = withSessionHandler(
           conversationId,
           userId: user.id,
         },
-        { excludeUserIds: [user.id] }
+        { excludeUserIds: [user.id] },
       );
     }
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

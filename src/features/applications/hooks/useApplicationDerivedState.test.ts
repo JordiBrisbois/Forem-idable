@@ -2,9 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { useApplicationDerivedState } from "@/features/applications/hooks/useApplicationDerivedState";
 import { JobApplication } from "@/types/application";
 
-function buildApplication(
-  overrides: Partial<JobApplication> = {}
-): JobApplication {
+function buildApplication(overrides: Partial<JobApplication> = {}): JobApplication {
   return {
     job: {
       id: "job-1",

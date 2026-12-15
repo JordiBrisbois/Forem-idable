@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet-panel";
 import { Separator } from "@/components/ui/separator";
 import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils";
+import { isAdmin, isBeneficiary, isCoach } from "@/lib/authz";
 import type { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -54,9 +55,7 @@ export function AdminUserSheet({
   const coachedCohorts = user
     ? groups.filter((group) => group.coaches.some((coach) => coach.id === user.id))
     : [];
-  const managedCohorts = user
-    ? groups.filter((group) => group.managerCoachId === user.id)
-    : [];
+  const managedCohorts = user ? groups.filter((group) => group.managerCoachId === user.id) : [];
 
   return (
     <Sheet open={Boolean(user)} onOpenChange={onOpenChange}>
@@ -66,7 +65,7 @@ export function AdminUserSheet({
             <SheetPanelHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <SheetTitle className="text-lg">{getCoachUserDisplayName(user)}</SheetTitle>
-                <Badge variant={user.role === "admin" ? "default" : "secondary"}>
+                <Badge variant={isAdmin(user.role) ? "default" : "secondary"}>
                   {ROLE_LABELS[user.role] ?? user.role}
                 </Badge>
               </div>
@@ -166,7 +165,7 @@ export function AdminUserSheet({
                 </div>
               </SheetPanelSection>
 
-              {user.role === "user" ? (
+              {isBeneficiary(user.role) ? (
                 <Link
                   href={`/coach/participants/${user.id}`}
                   className="text-sm text-primary underline-offset-4 hover:underline"
@@ -181,23 +180,25 @@ export function AdminUserSheet({
                 <Pencil data-icon="inline-start" />
                 Modifier
               </Button>
-              {user.role === "user" ? (
+              {isBeneficiary(user.role) ? (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => onSetPlan(user.id, user.aiPlan === "premium" ? "standard" : "premium")}
+                  onClick={() =>
+                    onSetPlan(user.id, user.aiPlan === "premium" ? "standard" : "premium")
+                  }
                 >
                   <Sparkles data-icon="inline-start" />
                   {user.aiPlan === "premium" ? "Repasser Standard" : "Passer Premium"}
                 </Button>
               ) : null}
-              {user.role === "user" ? (
+              {isBeneficiary(user.role) ? (
                 <Button type="button" variant="outline" onClick={() => onPromoteCoach(user.id)}>
                   <ShieldPlus data-icon="inline-start" />
                   Promouvoir coach
                 </Button>
               ) : null}
-              {user.role === "coach" ? (
+              {isCoach(user.role) ? (
                 <Button type="button" variant="outline" onClick={() => onDemoteCoach(user.id)}>
                   <ShieldMinus data-icon="inline-start" />
                   Rétrograder

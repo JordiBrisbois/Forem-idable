@@ -6,11 +6,7 @@ export async function getCvStatus(): Promise<CvStatus> {
   return data;
 }
 
-export async function uploadCv(
-  file: File,
-  consent: boolean,
-  label: string
-): Promise<CvStatus> {
+export async function uploadCv(file: File, consent: boolean, label: string): Promise<CvStatus> {
   const form = new FormData();
   form.set("file", file);
   form.set("consent", consent ? "true" : "false");
@@ -43,7 +39,7 @@ export async function makeCvDefault(profileId: number): Promise<CvStatus> {
 export async function requestCvAdvice(
   offerId: string,
   includeLetter: boolean,
-  profileId?: number
+  profileId?: number,
 ): Promise<CvAdviceResponse> {
   const { data } = await post<CvAdviceResponse>(`/api/offers/${offerId}/cv-advice`, {
     includeLetter,

@@ -12,8 +12,7 @@ export function isForemOfferUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return (
-      FOREM_OFFER_HOST_PATTERN.test(url.hostname) &&
-      FOREM_OFFER_PATH_PATTERN.test(url.pathname)
+      FOREM_OFFER_HOST_PATTERN.test(url.hostname) && FOREM_OFFER_PATH_PATTERN.test(url.pathname)
     );
   } catch {
     return false;
@@ -22,7 +21,7 @@ export function isForemOfferUrl(value: string): boolean {
 
 export function appendForemTrackingParam(
   value: string,
-  trackingSource = runtimeConfig.app.baseUrl
+  trackingSource = runtimeConfig.app.baseUrl,
 ): string {
   const trimmedValue = value.trim();
   const normalizedTrackingSource = trackingSource.trim();

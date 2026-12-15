@@ -61,9 +61,7 @@ describe("loadScopedUserIdentity", () => {
   });
 
   it("returns null when a coach shares no group with the user", async () => {
-    mockQuery
-      .mockResolvedValueOnce({ rows: [userRow] })
-      .mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [userRow] }).mockResolvedValueOnce({ rows: [] });
 
     await expect(loadScopedUserIdentity(coach, 21)).resolves.toBeNull();
   });

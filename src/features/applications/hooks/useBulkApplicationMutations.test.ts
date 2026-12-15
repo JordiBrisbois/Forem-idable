@@ -184,7 +184,7 @@ describe("useBulkApplicationMutations", () => {
     });
 
     expect(deps.notifyActionError).toHaveBeenCalledWith(
-      "Le statut Entretien doit être défini avec une date."
+      "Le statut Entretien doit être défini avec une date.",
     );
     expect(deps.patchApplication).not.toHaveBeenCalled();
   });

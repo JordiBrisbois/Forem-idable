@@ -20,11 +20,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import { Separator } from "@/components/ui/separator";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -59,7 +55,7 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
-        .includes(q)
+        .includes(q),
     );
   }, [results, deferredSearch]);
 
@@ -80,7 +76,7 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
   const safePage = Math.min(page, pageCount);
   const visible = useMemo(
     () => sorted.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [sorted, safePage]
+    [sorted, safePage],
   );
 
   function toggleSort(column: SortColumn) {
@@ -109,12 +105,17 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
     return (
       <div className="space-y-3 min-w-[200px]">
         <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="text-xs">{result.type}</Badge>
+          <Badge variant="secondary" className="text-xs">
+            {result.type}
+          </Badge>
         </div>
         {result.email && (
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">Email</p>
-            <a href={`mailto:${result.email}`} className="flex items-center gap-2 text-primary hover:underline text-sm">
+            <a
+              href={`mailto:${result.email}`}
+              className="flex items-center gap-2 text-primary hover:underline text-sm"
+            >
               <Mail className="h-3.5 w-3.5" />
               {result.email}
             </a>
@@ -123,7 +124,10 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
         {result.phone && (
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">Téléphone</p>
-            <a href={`tel:${result.phone}`} className="flex items-center gap-2 text-primary hover:underline text-sm">
+            <a
+              href={`tel:${result.phone}`}
+              className="flex items-center gap-2 text-primary hover:underline text-sm"
+            >
               <Phone className="h-3.5 w-3.5" />
               {result.phone}
             </a>
@@ -132,9 +136,16 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
         {result.website && (
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">Site web</p>
-            <a href={result.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-primary hover:underline text-sm">
+            <a
+              href={result.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 text-primary hover:underline text-sm"
+            >
               <ExternalLink className="h-3.5 w-3.5" />
-              <span className="truncate max-w-[180px]">{result.website.replace(/^https?:\/\//, "")}</span>
+              <span className="truncate max-w-[180px]">
+                {result.website.replace(/^https?:\/\//, "")}
+              </span>
             </a>
           </div>
         )}
@@ -176,11 +187,7 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
         ) : null}
         {onApply && (
           <div className="pt-2">
-            <Button
-              size="sm"
-              className="w-full text-xs"
-              onClick={() => onApply(result)}
-            >
+            <Button size="sm" className="w-full text-xs" onClick={() => onApply(result)}>
               <Send className="mr-1.5 h-3.5 w-3.5" />
               Ajouter à mes candidatures
             </Button>
@@ -197,7 +204,9 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
           <Empty className="min-h-40 rounded-xl border border-dashed">
             <EmptyHeader>
               <EmptyTitle>Aucun résultat.</EmptyTitle>
-              <EmptyDescription>Lancez une recherche pour découvrir des entreprises.</EmptyDescription>
+              <EmptyDescription>
+                Lancez une recherche pour découvrir des entreprises.
+              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         </CardContent>
@@ -213,23 +222,42 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
           {/* Filter input */}
           <Input
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Filtrer..."
             className="w-full sm:w-48"
           />
           {/* Export buttons */}
-           <div className="flex gap-2 sm:w-auto">
-             <Button type="button" variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => { void downloadScoutResults(sorted, "excel"); }}>
-               <Download className="mr-1.5 h-3.5 w-3.5" />
-               <span className="hidden sm:inline">Excel</span>
-               <span className="sm:hidden">XLSX</span>
-             </Button>
-             <Button type="button" variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => { void downloadScoutResults(sorted, "csv"); }}>
-               <Download className="mr-1.5 h-3.5 w-3.5" />
-               <span className="hidden sm:inline">CSV</span>
-               <span className="sm:hidden">CSV</span>
-             </Button>
-           </div>
+          <div className="flex gap-2 sm:w-auto">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              onClick={() => {
+                void downloadScoutResults(sorted, "excel");
+              }}
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Excel</span>
+              <span className="sm:hidden">XLSX</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              onClick={() => {
+                void downloadScoutResults(sorted, "csv");
+              }}
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              <span className="hidden sm:inline">CSV</span>
+              <span className="sm:hidden">CSV</span>
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -239,35 +267,41 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
             <Table className="table-fixed w-full min-w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[20%] cursor-pointer select-none" onClick={() => toggleSort("name")}>
-                    <span className="inline-flex items-center">
-                      Nom {sortIcon("name")}
-                    </span>
+                  <TableHead
+                    className="w-[20%] cursor-pointer select-none"
+                    onClick={() => toggleSort("name")}
+                  >
+                    <span className="inline-flex items-center">Nom {sortIcon("name")}</span>
                   </TableHead>
-                  <TableHead className="w-[12%] cursor-pointer select-none" onClick={() => toggleSort("type")}>
-                    <span className="inline-flex items-center">
-                      Type {sortIcon("type")}
-                    </span>
+                  <TableHead
+                    className="w-[12%] cursor-pointer select-none"
+                    onClick={() => toggleSort("type")}
+                  >
+                    <span className="inline-flex items-center">Type {sortIcon("type")}</span>
                   </TableHead>
-                  <TableHead className="w-[18%] cursor-pointer select-none" onClick={() => toggleSort("email")}>
-                    <span className="inline-flex items-center">
-                      Email {sortIcon("email")}
-                    </span>
+                  <TableHead
+                    className="w-[18%] cursor-pointer select-none"
+                    onClick={() => toggleSort("email")}
+                  >
+                    <span className="inline-flex items-center">Email {sortIcon("email")}</span>
                   </TableHead>
-                  <TableHead className="w-[12%] cursor-pointer select-none" onClick={() => toggleSort("phone")}>
-                    <span className="inline-flex items-center">
-                      Tél. {sortIcon("phone")}
-                    </span>
+                  <TableHead
+                    className="w-[12%] cursor-pointer select-none"
+                    onClick={() => toggleSort("phone")}
+                  >
+                    <span className="inline-flex items-center">Tél. {sortIcon("phone")}</span>
                   </TableHead>
-                  <TableHead className="w-[12%] cursor-pointer select-none" onClick={() => toggleSort("website")}>
-                    <span className="inline-flex items-center">
-                      Site {sortIcon("website")}
-                    </span>
+                  <TableHead
+                    className="w-[12%] cursor-pointer select-none"
+                    onClick={() => toggleSort("website")}
+                  >
+                    <span className="inline-flex items-center">Site {sortIcon("website")}</span>
                   </TableHead>
-                  <TableHead className="w-[16%] cursor-pointer select-none" onClick={() => toggleSort("address")}>
-                    <span className="inline-flex items-center">
-                      Adresse {sortIcon("address")}
-                    </span>
+                  <TableHead
+                    className="w-[16%] cursor-pointer select-none"
+                    onClick={() => toggleSort("address")}
+                  >
+                    <span className="inline-flex items-center">Adresse {sortIcon("address")}</span>
                   </TableHead>
                   <TableHead className="w-[10%] text-right">Actions</TableHead>
                 </TableRow>
@@ -284,11 +318,16 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
                       ) : null}
                     </TableCell>
                     <TableCell className="truncate whitespace-nowrap" title={r.type}>
-                      <Badge variant="secondary" className="text-xs">{r.type}</Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        {r.type}
+                      </Badge>
                     </TableCell>
                     <TableCell className="truncate" title={r.email ?? undefined}>
                       {r.email ? (
-                        <a href={`mailto:${r.email}`} className="text-primary hover:underline flex items-center gap-1">
+                        <a
+                          href={`mailto:${r.email}`}
+                          className="text-primary hover:underline flex items-center gap-1"
+                        >
                           <Mail className="h-3 w-3 shrink-0" />
                           <span className="truncate">{r.email}</span>
                         </a>
@@ -301,7 +340,12 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
                     </TableCell>
                     <TableCell className="truncate" title={r.website ?? undefined}>
                       {r.website ? (
-                        <a href={r.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                        <a
+                          href={r.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
                           <ExternalLink className="h-3 w-3 shrink-0" />
                           <span className="truncate">Site</span>
                         </a>
@@ -361,9 +405,13 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
                   <div className="flex-1 min-w-0">
                     <h3 className="truncate text-sm font-semibold">{r.name}</h3>
                     <div className="mt-1 flex flex-wrap gap-1">
-                      <Badge variant="secondary" className="text-xs">{r.type}</Badge>
+                      <Badge variant="secondary" className="text-xs">
+                        {r.type}
+                      </Badge>
                       {r.shared ? (
-                        <Badge variant="outline" className="text-[10px]">Partagé</Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          Partagé
+                        </Badge>
                       ) : null}
                     </div>
                   </div>
@@ -429,7 +477,9 @@ export function ScoutResultsTable({ results, onApply, onScrape }: ScoutResultsTa
                         title={r.website}
                       >
                         <ExternalLink className="h-3 w-3 shrink-0" />
-                        <span className="truncate max-w-[100px]">{r.website.replace(/^https?:\/\//, "")}</span>
+                        <span className="truncate max-w-[100px]">
+                          {r.website.replace(/^https?:\/\//, "")}
+                        </span>
                       </a>
                     )}
                   </div>

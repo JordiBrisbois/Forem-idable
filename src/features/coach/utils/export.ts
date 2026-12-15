@@ -23,7 +23,7 @@ export function buildUserExportRows(user: CoachUserSummary): CoachApplicationExp
 
 export function buildGroupExportRows(
   groupName: string,
-  members: CoachUserSummary[]
+  members: CoachUserSummary[],
 ): CoachApplicationExportRow[] {
   const rows: CoachApplicationExportRow[] = [];
 

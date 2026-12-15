@@ -18,7 +18,7 @@ export function useMessageThreadScroll(isMobileViewport: boolean) {
         : desktopThreadBottomRef;
 
       const viewport = activeScrollAreaRef.current?.querySelector<HTMLElement>(
-        "[data-slot='scroll-area-viewport']"
+        "[data-slot='scroll-area-viewport']",
       );
 
       if (viewport) {
@@ -34,7 +34,7 @@ export function useMessageThreadScroll(isMobileViewport: boolean) {
         block: "end",
       });
     },
-    [isMobileViewport]
+    [isMobileViewport],
   );
 
   const scheduleScrollThreadToBottom = useCallback(
@@ -45,7 +45,7 @@ export function useMessageThreadScroll(isMobileViewport: boolean) {
         });
       });
     },
-    [scrollThreadToBottom]
+    [scrollThreadToBottom],
   );
 
   return {

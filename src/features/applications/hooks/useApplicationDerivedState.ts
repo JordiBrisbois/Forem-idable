@@ -19,15 +19,12 @@ export interface ApplicationDerivedState {
 
 export function useApplicationDerivedState(
   application: JobApplication,
-  now: Date
+  now: Date,
 ): ApplicationDerivedState {
   return useMemo(() => {
     const followUpDue = new Date(application.followUpDueAt);
-    const interviewDate = application.interviewAt
-      ? new Date(application.interviewAt)
-      : null;
-    const hasInterview =
-      Boolean(interviewDate) && !Number.isNaN(interviewDate!.getTime());
+    const interviewDate = application.interviewAt ? new Date(application.interviewAt) : null;
+    const hasInterview = Boolean(interviewDate) && !Number.isNaN(interviewDate!.getTime());
     const followUpEnabled = isFollowUpEnabled(application);
     const isDue =
       isFollowUpPending(application.status) &&

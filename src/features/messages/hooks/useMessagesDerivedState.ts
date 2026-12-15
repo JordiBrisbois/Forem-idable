@@ -1,10 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  ConversationPreview,
-  DirectMessageTarget,
-} from "@/types/messaging";
+import { ConversationPreview, DirectMessageTarget } from "@/types/messaging";
 
 type UseMessagesDerivedStateParams = {
   contactQuery: string;
@@ -21,7 +18,7 @@ export function useMessagesDerivedState({
 }: UseMessagesDerivedStateParams) {
   const selectedPreview = useMemo(
     () => conversations.find((entry) => entry.id === selectedConversationId) ?? null,
-    [conversations, selectedConversationId]
+    [conversations, selectedConversationId],
   );
 
   const groupedConversations = useMemo(
@@ -29,7 +26,7 @@ export function useMessagesDerivedState({
       group: conversations.filter((entry) => entry.type === "group"),
       direct: conversations.filter((entry) => entry.type === "direct"),
     }),
-    [conversations]
+    [conversations],
   );
 
   const filteredContacts = useMemo(() => {
@@ -41,13 +38,13 @@ export function useMessagesDerivedState({
     return contacts.filter((contact) =>
       `${contact.firstName} ${contact.lastName} ${contact.email}`
         .toLowerCase()
-        .includes(normalizedQuery)
+        .includes(normalizedQuery),
     );
   }, [contactQuery, contacts]);
 
   const unreadConversationCount = useMemo(
     () => conversations.reduce((total, conversation) => total + conversation.unreadCount, 0),
-    [conversations]
+    [conversations],
   );
 
   return {

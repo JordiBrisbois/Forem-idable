@@ -12,7 +12,7 @@ const scrypt = promisify(scryptCallback);
 /** Reproduces the pre-Better-Auth hash so the compatibility path stays covered. */
 async function legacyHash(
   password: string,
-  salt = "0123456789abcdef0123456789abcdef"
+  salt = "0123456789abcdef0123456789abcdef",
 ): Promise<string> {
   const derived = (await scrypt(password, salt, 64)) as Buffer;
   return `${salt}:${derived.toString("hex")}`;
@@ -57,12 +57,12 @@ describeWithDatabase("Better Auth integration", () => {
     ]);
 
     await expect(
-      verifyPassword("Old-Password-8", (await getUserPasswordHash(created.id)) ?? "")
+      verifyPassword("Old-Password-8", (await getUserPasswordHash(created.id)) ?? ""),
     ).resolves.toBe(true);
 
     await setUserPassword(created.id, "New-Password-9");
     await expect(
-      verifyPassword("New-Password-9", (await getUserPasswordHash(created.id)) ?? "")
+      verifyPassword("New-Password-9", (await getUserPasswordHash(created.id)) ?? ""),
     ).resolves.toBe(true);
   });
 
@@ -95,7 +95,7 @@ describeWithDatabase("Better Auth integration", () => {
 
     const twoFactorRows = await db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM auth_two_factor WHERE user_id = $1`,
-      [created.id]
+      [created.id],
     );
     expect(Number(twoFactorRows.rows[0]?.count ?? 0)).toBe(1);
   });
@@ -110,14 +110,13 @@ describeWithDatabase("Better Auth integration", () => {
 
     const accounts = await db.query<{ provider_id: string }>(
       `SELECT provider_id FROM auth_accounts WHERE user_id = $1`,
-      [created.id]
+      [created.id],
     );
     expect(accounts.rows.map((row) => row.provider_id)).toEqual(["credential"]);
 
-    const userRows = await db.query<{ name: string }>(
-      `SELECT name FROM users WHERE id = $1`,
-      [created.id]
-    );
+    const userRows = await db.query<{ name: string }>(`SELECT name FROM users WHERE id = $1`, [
+      created.id,
+    ]);
     expect(userRows.rows[0]?.name).toBe("Cred Entials");
   });
 });
@@ -162,14 +161,14 @@ describeWithDatabase("session authentication method", () => {
     await db.query(
       `INSERT INTO auth_verifications (id, identifier, value, expires_at)
        VALUES ($1, $2, $3, now() + interval '14 days')`,
-      ["trusted-id", "trusted-identifier", String(created.id)]
+      ["trusted-id", "trusted-identifier", String(created.id)],
     );
 
     await revokeTrustedDevices(created.id);
 
     const rows = await db.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM auth_verifications WHERE value = $1`,
-      [String(created.id)]
+      [String(created.id)],
     );
     expect(Number(rows.rows[0]?.count ?? 0)).toBe(0);
   });

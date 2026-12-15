@@ -42,9 +42,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         }
         description="Recherche dynamique parmi toutes les personnes disponibles."
         users={page.assignableUsers}
-        onSelect={(entry) =>
-          void page.addMember(page.memberPickerGroup?.id ?? 0, entry.id)
-        }
+        onSelect={(entry) => void page.addMember(page.memberPickerGroup?.id ?? 0, entry.id)}
       />
 
       <UserPickerDialog
@@ -57,9 +55,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         }
         description="Recherche parmi les comptes coach disponibles."
         users={page.assignableCoaches}
-        onSelect={(entry) =>
-          void page.addCoach(page.coachPickerGroup?.id ?? 0, entry.id)
-        }
+        onSelect={(entry) => void page.addCoach(page.coachPickerGroup?.id ?? 0, entry.id)}
       />
 
       <UserPickerDialog
@@ -72,9 +68,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         }
         description="Le responsable doit être un coach déjà attribué à cette cohorte. C'est un libellé : tout coach de la cohorte peut la gérer."
         users={page.assignableManagers}
-        onSelect={(entry) =>
-          void page.setGroupManager(page.managerPickerGroup?.id ?? 0, entry.id)
-        }
+        onSelect={(entry) => void page.setGroupManager(page.managerPickerGroup?.id ?? 0, entry.id)}
       />
 
       <CoachConfirmationDialog
@@ -89,10 +83,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         onOpenChange={(open) => !open && page.setRemoveMembership(null)}
         onConfirm={() => {
           if (!page.removeMembership) return;
-          void page.removeMember(
-            page.removeMembership.groupId,
-            page.removeMembership.userId
-          );
+          void page.removeMember(page.removeMembership.groupId, page.removeMembership.userId);
           page.setRemoveMembership(null);
         }}
       />
@@ -109,10 +100,7 @@ export function CoachDialogs({ page }: CoachDialogsProps) {
         onOpenChange={(open) => !open && page.setRemoveCoach(null)}
         onConfirm={() => {
           if (!page.removeCoach) return;
-          void page.removeAssignedCoach(
-            page.removeCoach.groupId,
-            page.removeCoach.userId
-          );
+          void page.removeAssignedCoach(page.removeCoach.groupId, page.removeCoach.userId);
           page.setRemoveCoach(null);
         }}
       />

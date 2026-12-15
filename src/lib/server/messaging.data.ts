@@ -1,10 +1,7 @@
 import { AuthUser, UserRole } from "@/types/auth";
 import { isAdmin } from "@/lib/authz";
 import { ForbiddenError } from "@/lib/server/errors";
-import {
-  ConversationParticipantSummary,
-  ConversationPreview,
-} from "@/types/messaging";
+import { ConversationParticipantSummary, ConversationPreview } from "@/types/messaging";
 import {
   ConversationSummaryRow,
   MessageRow,
@@ -21,7 +18,7 @@ export async function listAccessibleGroupIds(queryable: Queryable, actor: AuthUs
   if (isAdmin(actor.role)) {
     const result = await queryable.query<{ id: number }>(
       `SELECT id
-       FROM coach_groups`
+       FROM coach_groups`,
     );
 
     return result.rows
@@ -44,7 +41,7 @@ export async function listAccessibleGroupIds(queryable: Queryable, actor: AuthUs
        FROM coach_groups
        WHERE manager_coach_user_id = $1
      ) scoped_groups`,
-    [actor.id]
+    [actor.id],
   );
 
   return result.rows
@@ -55,7 +52,7 @@ export async function listAccessibleGroupIds(queryable: Queryable, actor: AuthUs
 export async function ensureGroupConversations(
   queryable: Queryable,
   actor: AuthUser,
-  groupIds: number[]
+  groupIds: number[],
 ) {
   for (const groupId of groupIds) {
     const existingConversation = await queryable.query<{ id: number }>(
@@ -63,7 +60,7 @@ export async function ensureGroupConversations(
        FROM conversations
        WHERE group_id = $1
        LIMIT 1`,
-      [groupId]
+      [groupId],
     );
 
     const conversationId =
@@ -75,7 +72,7 @@ export async function ensureGroupConversations(
            ON CONFLICT (group_id)
            DO UPDATE SET last_message_at = conversations.last_message_at
            RETURNING id`,
-          [groupId, actor.id]
+          [groupId, actor.id],
         )
       ).rows[0]?.id;
 
@@ -107,7 +104,7 @@ export async function ensureGroupConversations(
          WHERE coach_groups.id = $1
            AND coach_groups.manager_coach_user_id IS NOT NULL
        ) participant`,
-      [groupId]
+      [groupId],
     );
 
     const participantIds = activeParticipants.rows
@@ -131,7 +128,7 @@ export async function ensureGroupConversations(
          DO UPDATE SET
            role_snapshot = EXCLUDED.role_snapshot,
            left_at = NULL`,
-        [conversationId, userId, row.role]
+        [conversationId, userId, row.role],
       );
     }
 
@@ -141,7 +138,7 @@ export async function ensureGroupConversations(
        WHERE conversation_id = $1
          AND user_id <> ALL($2::bigint[])
          AND left_at IS NULL`,
-      [conversationId, participantIds.length > 0 ? participantIds : [0]]
+      [conversationId, participantIds.length > 0 ? participantIds : [0]],
     );
   }
 }
@@ -149,7 +146,7 @@ export async function ensureGroupConversations(
 export async function loadConversationSummaries(
   queryable: Queryable,
   actor: AuthUser,
-  groupIds: number[]
+  groupIds: number[],
 ) {
   return queryable.query<ConversationSummaryRow>(
     `SELECT conversations.id,
@@ -233,7 +230,7 @@ export async function loadConversationSummaries(
      ORDER BY CASE WHEN conversations.type = 'group' THEN 0 ELSE 1 END,
               conversations.last_message_at DESC,
               conversations.id DESC`,
-    [actor.id, groupIds.length > 0 ? groupIds : [0]]
+    [actor.id, groupIds.length > 0 ? groupIds : [0]],
   );
 }
 
@@ -243,14 +240,14 @@ export async function getAccessibleConversationMap(queryable: Queryable, actor: 
   const summaries = await loadConversationSummaries(queryable, actor, groupIds);
 
   return new Map(
-    summaries.rows.map((row) => [toNumericId(row.id) ?? 0, normalizeConversationPreview(row)])
+    summaries.rows.map((row) => [toNumericId(row.id) ?? 0, normalizeConversationPreview(row)]),
   );
 }
 
 export async function assertCanAccessConversation(
   queryable: Queryable,
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ) {
   const conversations = await getAccessibleConversationMap(queryable, actor);
   const conversation = conversations.get(conversationId) ?? null;
@@ -265,7 +262,7 @@ export async function assertCanAccessConversation(
 export async function loadDirectConversationPreview(
   queryable: Queryable,
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ): Promise<ConversationPreview | null> {
   const result = await queryable.query<ConversationSummaryRow>(
     `SELECT conversations.id,
@@ -330,7 +327,7 @@ export async function loadDirectConversationPreview(
               other_user.first_name,
               other_user.last_name,
               other_user.email`,
-    [actor.id, conversationId]
+    [actor.id, conversationId],
   );
 
   const row = result.rows[0];
@@ -351,32 +348,30 @@ export async function loadConversationParticipants(queryable: Queryable, convers
      WHERE conversation_participants.conversation_id = $1
      ORDER BY conversation_participants.left_at NULLS FIRST,
               conversation_participants.joined_at ASC`,
-    [conversationId]
+    [conversationId],
   );
 
-  return result.rows.map(
-    (row): ConversationParticipantSummary => ({
-      userId: toNumericId(row.user_id) ?? 0,
-      firstName: row.first_name,
-      lastName: row.last_name,
-      email: row.email,
-      role: row.role_snapshot,
-      joinedAt: row.joined_at,
-      leftAt: row.left_at,
-    })
-  );
+  return result.rows.map((row): ConversationParticipantSummary => ({
+    userId: toNumericId(row.user_id) ?? 0,
+    firstName: row.first_name,
+    lastName: row.last_name,
+    email: row.email,
+    role: row.role_snapshot,
+    joinedAt: row.joined_at,
+    leftAt: row.left_at,
+  }));
 }
 
 export async function loadActiveConversationParticipantIds(
   queryable: Queryable,
-  conversationId: number
+  conversationId: number,
 ) {
   const result = await queryable.query<{ user_id: number | string }>(
     `SELECT user_id
      FROM conversation_participants
      WHERE conversation_id = $1
        AND left_at IS NULL`,
-    [conversationId]
+    [conversationId],
   );
 
   return result.rows
@@ -387,7 +382,7 @@ export async function loadActiveConversationParticipantIds(
 export async function loadConversationMessages(
   queryable: Queryable,
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ) {
   const result = await queryable.query<MessageRow>(
     `SELECT conversation_messages.id,
@@ -407,7 +402,7 @@ export async function loadConversationMessages(
      LEFT JOIN users ON users.id = conversation_messages.author_user_id
      WHERE conversation_messages.conversation_id = $1
      ORDER BY conversation_messages.created_at ASC, conversation_messages.id ASC`,
-    [conversationId]
+    [conversationId],
   );
 
   return result.rows.map((row) => toConversationMessage(row, actor.id));
@@ -416,7 +411,7 @@ export async function loadConversationMessages(
 export async function markConversationAsReadInternal(
   queryable: Queryable,
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ) {
   const latestMessageResult = await queryable.query<{ id: number; created_at: string }>(
     `SELECT id, created_at
@@ -425,7 +420,7 @@ export async function markConversationAsReadInternal(
        AND deleted_at IS NULL
      ORDER BY created_at DESC, id DESC
      LIMIT 1`,
-    [conversationId]
+    [conversationId],
   );
 
   const latestMessage = latestMessageResult.rows[0];
@@ -443,7 +438,7 @@ export async function markConversationAsReadInternal(
      WHERE conversation_id = $1
        AND user_id = $2
      LIMIT 1`,
-    [conversationId, actor.id]
+    [conversationId, actor.id],
   );
   const existingReadId = toNumericId(existingRead.rows[0]?.last_read_message_id ?? null) ?? 0;
   const latestMessageId = toNumericId(latestMessage.id) ?? 0;
@@ -480,7 +475,7 @@ export async function markConversationAsReadInternal(
          THEN EXCLUDED.last_read_at
          ELSE conversation_reads.last_read_at
        END`,
-    [conversationId, actor.id, latestMessage.id, latestMessage.created_at]
+    [conversationId, actor.id, latestMessage.id, latestMessage.created_at],
   );
 
   return true;
@@ -498,7 +493,7 @@ export async function getUserSummary(queryable: Queryable, userId: number) {
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [userId]
+    [userId],
   );
 
   return result.rows[0] ?? null;

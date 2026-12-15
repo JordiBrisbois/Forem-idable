@@ -37,7 +37,7 @@ export function ForgotPasswordDialog({ open, onOpenChange }: ForgotPasswordDialo
 
       toast.success(
         data.message ||
-          "Si un compte existe pour cette adresse, un email de réinitialisation a été envoyé."
+          "Si un compte existe pour cette adresse, un email de réinitialisation a été envoyé.",
       );
     } catch {
       toast.error("Envoi impossible.");
@@ -67,8 +67,7 @@ export function ForgotPasswordDialog({ open, onOpenChange }: ForgotPasswordDialo
             placeholder="vous@example.com"
           />
           <p className="text-xs text-muted-foreground">
-            Le lien de réinitialisation expire après 60 minutes.
-            {" "}
+            Le lien de réinitialisation expire après 60 minutes.{" "}
             <Link href="/privacy" className="underline underline-offset-4">
               Confidentialité
             </Link>

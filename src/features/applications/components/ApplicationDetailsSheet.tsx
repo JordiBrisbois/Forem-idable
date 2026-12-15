@@ -102,8 +102,10 @@ export function ApplicationDetailsSheet({
   );
 }
 
-interface ApplicationDetailsSheetBodyProps
-  extends Omit<ApplicationDetailsSheetProps, "application" | "open" | "onOpenChange"> {
+interface ApplicationDetailsSheetBodyProps extends Omit<
+  ApplicationDetailsSheetProps,
+  "application" | "open" | "onOpenChange"
+> {
   application: JobApplication;
 }
 
@@ -125,8 +127,10 @@ function ApplicationDetailsSheetBody({
 }: ApplicationDetailsSheetBodyProps) {
   const isManual = isManualApplication(application);
   const now = new Date();
-  const { followUpEnabled, displayStatus, hasInterview, isDue } =
-    useApplicationDerivedState(application, now);
+  const { followUpEnabled, displayStatus, hasInterview, isDue } = useApplicationDerivedState(
+    application,
+    now,
+  );
   const defaultFollowUpDate = formatDefaultFollowUpDate(application.appliedAt);
   const initialFollowUpForm = {
     enabled: followUpEnabled,
@@ -171,9 +175,7 @@ function ApplicationDetailsSheetBody({
             <Badge variant="secondary">Importée</Badge>
           )}
           {application.sharedCoachNotes && application.sharedCoachNotes.length > 0 ? (
-            <Badge variant="secondary">
-              {hasUnreadCoachUpdate ? "Nouveau" : "Retour coach"}
-            </Badge>
+            <Badge variant="secondary">{hasUnreadCoachUpdate ? "Nouveau" : "Retour coach"}</Badge>
           ) : null}
           <Badge variant="outline">Envoyée le {formatApplicationDate(application.appliedAt)}</Badge>
           <Badge variant={getApplicationStatusBadgeVariant(displayStatus, isDue, hasInterview)}>
@@ -211,7 +213,7 @@ function ApplicationDetailsSheetBody({
       </SheetPanelHeader>
 
       <SheetPanelBody className="flex flex-col gap-5">
-        <DetailsSection title="Informations de l&apos;offre">
+        <DetailsSection title="Informations de l'offre">
           <OfferDetailsSection
             application={application}
             isManual={isManual}

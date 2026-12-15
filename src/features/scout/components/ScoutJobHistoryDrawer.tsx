@@ -6,11 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
-import {
-  Sheet,
-
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { SheetPanel, SheetPanelBody, SheetPanelHeader } from "@/components/ui/sheet-panel";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -48,11 +44,16 @@ function formatDate(date: string | null) {
 
 function statusBadge(status: ScoutJob["status"]) {
   switch (status) {
-    case "queued": return { text: "En file", variant: "secondary" as const };
-    case "pending": return { text: "En attente", variant: "warning" as const };
-    case "running": return { text: "En cours", variant: "info" as const };
-    case "completed": return { text: "Terminé", variant: "success" as const };
-    case "failed": return { text: "Échec", variant: "error" as const };
+    case "queued":
+      return { text: "En file", variant: "secondary" as const };
+    case "pending":
+      return { text: "En attente", variant: "warning" as const };
+    case "running":
+      return { text: "En cours", variant: "info" as const };
+    case "completed":
+      return { text: "Terminé", variant: "success" as const };
+    case "failed":
+      return { text: "Échec", variant: "error" as const };
   }
 }
 
@@ -94,7 +95,7 @@ export function ScoutJobHistoryDrawer({
   const safePage = Math.min(page, pageCount);
   const visible = useMemo(
     () => filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filtered, safePage]
+    [filtered, safePage],
   );
 
   return (
@@ -115,12 +116,21 @@ export function ScoutJobHistoryDrawer({
               <Input
                 placeholder="Filtrer par ville..."
                 value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 className="pl-9"
               />
             </div>
 
-            <Tabs value={statusFilter} onValueChange={(v) => { setStatusFilter(v as StatusFilter); setPage(1); }}>
+            <Tabs
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v as StatusFilter);
+                setPage(1);
+              }}
+            >
               <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:h-8 sm:grid-cols-5">
                 {STATUS_OPTIONS.map((opt) => (
                   <TabsTrigger key={opt.value} value={opt.value} className="h-8 text-xs">
@@ -148,7 +158,7 @@ export function ScoutJobHistoryDrawer({
                       key={job.id}
                       className={cn(
                         "flex min-w-0 items-start gap-2 rounded-lg border bg-card p-3 shadow-sm transition-colors",
-                        isActive ? "border-primary bg-primary/5" : "border-border"
+                        isActive ? "border-primary bg-primary/5" : "border-border",
                       )}
                     >
                       <button
@@ -163,10 +173,16 @@ export function ScoutJobHistoryDrawer({
                           {job.query}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {job.radius >= 1000 ? `${(job.radius / 1000).toFixed(1)} km` : `${job.radius} m`} · {formatDate(job.createdAt)}
+                          {job.radius >= 1000
+                            ? `${(job.radius / 1000).toFixed(1)} km`
+                            : `${job.radius} m`}{" "}
+                          · {formatDate(job.createdAt)}
                         </p>
                         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                          <Badge variant={status.variant} className="rounded px-1.5 py-0.5 text-[10px]">
+                          <Badge
+                            variant={status.variant}
+                            className="rounded px-1.5 py-0.5 text-[10px]"
+                          >
                             {status.text}
                           </Badge>
                           <span className="text-xs text-muted-foreground">
@@ -216,11 +232,16 @@ export function ScoutJobHistoryDrawer({
                             <TableCell className="truncate font-medium" title={job.query}>
                               {job.query.length > 25 ? `${job.query.slice(0, 25)}…` : job.query}
                               <div className="text-xs text-muted-foreground">
-                                {job.radius >= 1000 ? `${(job.radius / 1000).toFixed(1)} km` : `${job.radius} m`}
+                                {job.radius >= 1000
+                                  ? `${(job.radius / 1000).toFixed(1)} km`
+                                  : `${job.radius} m`}
                               </div>
                             </TableCell>
                             <TableCell>
-                              <Badge variant={status.variant} className="rounded px-1.5 py-0.5 text-[10px]">
+                              <Badge
+                                variant={status.variant}
+                                className="rounded px-1.5 py-0.5 text-[10px]"
+                              >
                                 {status.text}
                               </Badge>
                             </TableCell>

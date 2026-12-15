@@ -6,7 +6,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CONTRACT_TYPE_LABELS, normalizeContractType } from "@/lib/contractType";
 import type { JobLandingPage } from "@/lib/seo/jobLandingPages";
 
-
 const dateFormatter = new Intl.DateTimeFormat("fr-BE", {
   day: "numeric",
   month: "short",
@@ -93,8 +92,8 @@ export function JobLandingContent({ data }: { data: JobLandingPage }) {
 
       <footer className="border-t border-border/60 pt-6 text-sm text-muted-foreground">
         <p>
-          Les offres proviennent du Forem via le jeu de données Open Data Wallonie-Bruxelles.
-          La recherche est élargie au champ lexical du métier ; les doublons d&apos;agences sont
+          Les offres proviennent du Forem via le jeu de données Open Data Wallonie-Bruxelles. La
+          recherche est élargie au champ lexical du métier ; les doublons d&apos;agences sont
           regroupés.
         </p>
       </footer>

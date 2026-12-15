@@ -50,9 +50,7 @@ describeWithRedis("Redis integration", () => {
   });
 
   it("enforces the rate limit through the Lua script", async () => {
-    headersMock.mockResolvedValue(
-      new Headers({ "x-forwarded-for": "203.0.113.99" }),
-    );
+    headersMock.mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.99" }));
 
     const scope = `itest-${runId}`;
     const limit = 2;

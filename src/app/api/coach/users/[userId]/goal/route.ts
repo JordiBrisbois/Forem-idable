@@ -18,5 +18,5 @@ export const PATCH = withSessionHandler(
 
     await setUserSearchGoal(userId, body.goal, body.reason, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

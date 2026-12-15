@@ -98,43 +98,43 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <AppQueryProvider>
-          {isBare ? (
-            children
-          ) : (
-            <AuthProvider initialUser={initialUser}>
-              <RealtimeProvider>
-              {initialUser ? (
-                <SidebarProvider>
-                  <AppSidebar />
-                  <main className="flex min-h-screen w-full flex-1 flex-col overflow-x-hidden">
-                    <SiteHeader />
-                    <div className="flex-1 bg-muted/10">
-                      <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
-                        {children}
-                      </div>
+            {isBare ? (
+              children
+            ) : (
+              <AuthProvider initialUser={initialUser}>
+                <RealtimeProvider>
+                  {initialUser ? (
+                    <SidebarProvider>
+                      <AppSidebar />
+                      <main className="flex min-h-screen w-full flex-1 flex-col overflow-x-hidden">
+                        <SiteHeader />
+                        <div className="flex-1 bg-muted/10">
+                          <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
+                            {children}
+                          </div>
+                        </div>
+                        <ConditionalSiteFooter />
+                      </main>
+                    </SidebarProvider>
+                  ) : (
+                    // Visitors get a server-rendered header instead of the app
+                    // shell: the sidebar, its messaging hooks and its Radix menus
+                    // are the bulk of the JS and none of it is usable without a
+                    // session. Signing in swaps this branch on the next refresh.
+                    <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
+                      <PublicSiteHeader />
+                      <main className="flex w-full flex-1 flex-col bg-muted/10">
+                        <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
+                          {children}
+                        </div>
+                      </main>
+                      <ConditionalSiteFooter />
                     </div>
-                    <ConditionalSiteFooter />
-                  </main>
-                </SidebarProvider>
-              ) : (
-                // Visitors get a server-rendered header instead of the app
-                // shell: the sidebar, its messaging hooks and its Radix menus
-                // are the bulk of the JS and none of it is usable without a
-                // session. Signing in swaps this branch on the next refresh.
-                <div className="flex min-h-screen w-full flex-col overflow-x-hidden">
-                  <PublicSiteHeader />
-                  <main className="flex w-full flex-1 flex-col bg-muted/10">
-                    <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 lg:px-8 lg:py-8">
-                      {children}
-                    </div>
-                  </main>
-                  <ConditionalSiteFooter />
-                </div>
-              )}
-              </RealtimeProvider>
-            </AuthProvider>
-          )}
-          <Toaster richColors position="top-right" />
+                  )}
+                </RealtimeProvider>
+              </AuthProvider>
+            )}
+            <Toaster richColors position="top-right" />
           </AppQueryProvider>
         </ThemeProvider>
         <AnalyticsConsent

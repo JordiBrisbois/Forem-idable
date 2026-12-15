@@ -1,5 +1,7 @@
 import "server-only";
 import { db, ensureDatabase } from "@/lib/server/db";
+import { isAdmin, isCoach } from "@/lib/authz";
+import type { UserRole } from "@/types/auth";
 import { cvAiConfig } from "./config";
 
 export interface QuotaWindow {
@@ -57,7 +59,7 @@ export async function resolveCvQuota(userId: number): Promise<ResolvedCvQuota> {
        LEFT JOIN cv_user_overrides o
          ON o.user_id = u.id AND (o.expires_at IS NULL OR o.expires_at > NOW())
        WHERE u.id = $1`,
-      [userId]
+      [userId],
     ),
     db.query<{ daily: string; monthly: string; month_cost: string }>(
       `SELECT
@@ -66,14 +68,14 @@ export async function resolveCvQuota(userId: number): Promise<ResolvedCvQuota> {
          COALESCE(SUM(cost_usd) FILTER (WHERE created_at >= date_trunc('month', NOW())), 0)::text
            AS month_cost
        FROM cv_usage WHERE user_id = $1`,
-      [userId]
+      [userId],
     ),
     db.query<{ daily: string; month_cost: string }>(
       `SELECT
          COUNT(*) FILTER (WHERE created_at >= date_trunc('day', NOW()))::text AS daily,
          COALESCE(SUM(cost_usd) FILTER (WHERE created_at >= date_trunc('month', NOW())), 0)::text
            AS month_cost
-       FROM cv_usage`
+       FROM cv_usage`,
     ),
   ]);
 
@@ -98,7 +100,7 @@ export async function resolveCvQuota(userId: number): Promise<ResolvedCvQuota> {
      FROM coach_group_members gm
      JOIN coach_groups g ON g.id = gm.group_id
      WHERE gm.user_id = $1 AND g.archived_at IS NULL`,
-    [userId]
+    [userId],
   );
 
   const groups: GroupLimit[] = groupsResult.rows.map((row) => ({
@@ -110,23 +112,23 @@ export async function resolveCvQuota(userId: number): Promise<ResolvedCvQuota> {
     usedThisMonth: Number(row.used_this_month),
   }));
 
-  const planKey = user.ai_plan || (user.role === "admin" ? "admin" : user.role === "coach" ? "coach" : "standard");
+  const planKey =
+    user.ai_plan ||
+    (isAdmin(user.role as UserRole)
+      ? "admin"
+      : isCoach(user.role as UserRole)
+        ? "coach"
+        : "standard");
   const planDaily = Number(user.plan_daily ?? 3);
   const planMonthly = Number(user.plan_monthly ?? 15);
 
   // A group only grants while its shared pool is not exhausted. If every group
   // pool is exhausted, fall back to the plan rather than blocking the account.
   const availableGroups = groups.filter(
-    (group) => group.pool === null || group.usedThisMonth < group.pool
+    (group) => group.pool === null || group.usedThisMonth < group.pool,
   );
-  const groupDaily = availableGroups.reduce(
-    (max, group) => Math.max(max, group.daily ?? 0),
-    0
-  );
-  const groupMonthly = availableGroups.reduce(
-    (max, group) => Math.max(max, group.monthly ?? 0),
-    0
-  );
+  const groupDaily = availableGroups.reduce((max, group) => Math.max(max, group.daily ?? 0), 0);
+  const groupMonthly = availableGroups.reduce((max, group) => Math.max(max, group.monthly ?? 0), 0);
 
   let dailyLimit = Math.max(planDaily, groupDaily);
   let monthlyLimit = Math.max(planMonthly, groupMonthly);

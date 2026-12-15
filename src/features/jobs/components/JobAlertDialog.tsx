@@ -39,10 +39,11 @@ function searchSummary(query: SearchQuery | null, filters: SearchFilters): strin
       : "toute la Belgique",
   ];
 
-  const filterCount =
-    filters.regimes.length + filters.sectors.length + filters.languages.length;
+  const filterCount = filters.regimes.length + filters.sectors.length + filters.languages.length;
   if (filterCount > 0) {
-    parts.push(`${filterCount} filtre${filterCount > 1 ? "s" : ""} actif${filterCount > 1 ? "s" : ""}`);
+    parts.push(
+      `${filterCount} filtre${filterCount > 1 ? "s" : ""} actif${filterCount > 1 ? "s" : ""}`,
+    );
   }
 
   return parts.join(" · ");
@@ -137,13 +138,9 @@ export function JobAlertDialog({
           <div className="flex flex-col gap-5">
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-foreground">
-                  Alertes enregistrées
-                </h3>
+                <h3 className="text-sm font-semibold text-foreground">Alertes enregistrées</h3>
                 {alertsState.count > 0 ? (
-                  <span className="text-xs text-muted-foreground">
-                    {alertsState.count} / 5
-                  </span>
+                  <span className="text-xs text-muted-foreground">{alertsState.count} / 5</span>
                 ) : null}
               </div>
               <JobAlertList
@@ -169,9 +166,7 @@ export function JobAlertDialog({
                 <h3 className="text-sm font-semibold text-foreground">
                   Créer une alerte pour cette recherche
                 </h3>
-                <p className="text-xs text-muted-foreground">
-                  {searchSummary(query, filters)}
-                </p>
+                <p className="text-xs text-muted-foreground">{searchSummary(query, filters)}</p>
               </div>
 
               <div className="flex flex-col gap-2">

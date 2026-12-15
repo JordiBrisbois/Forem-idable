@@ -1,21 +1,16 @@
 "use client";
 
 import { UserRound, Users } from "lucide-react";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-} from "@/components/ui/avatar";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { ConversationParticipantSummary, ConversationPreview } from "@/types/messaging";
-import { getDisplayName, getInitials, stringToHslBackground, stringToHslForeground } from "@/features/messages/messages.utils";
+import {
+  getDisplayName,
+  getInitials,
+  stringToHslBackground,
+  stringToHslForeground,
+} from "@/features/messages/messages.utils";
 
 export function ConversationAvatar({
   conversation,
@@ -28,9 +23,17 @@ export function ConversationAvatar({
   const fg = stringToHslForeground(conversation.title);
 
   return (
-    <Avatar size={size} className="border border-border/70 shrink-0" style={{ backgroundColor: bg }}>
+    <Avatar
+      size={size}
+      className="border border-border/70 shrink-0"
+      style={{ backgroundColor: bg }}
+    >
       <AvatarFallback style={{ color: fg }}>
-        {conversation.type === "group" ? <Users className="size-[55%]" /> : <UserRound className="size-[55%]" />}
+        {conversation.type === "group" ? (
+          <Users className="size-[55%]" />
+        ) : (
+          <UserRound className="size-[55%]" />
+        )}
       </AvatarFallback>
     </Avatar>
   );
@@ -67,7 +70,11 @@ export function ParticipantStack({
           return (
             <Tooltip key={participant.userId}>
               <TooltipTrigger asChild>
-                <Avatar size="sm" className="border border-border/70" style={{ backgroundColor: bg }}>
+                <Avatar
+                  size="sm"
+                  className="border border-border/70"
+                  style={{ backgroundColor: bg }}
+                >
                   <AvatarFallback style={{ color: fg }}>{getInitials(displayName)}</AvatarFallback>
                 </Avatar>
               </TooltipTrigger>
@@ -92,7 +99,7 @@ export function ParticipantStack({
                       lastName: participant.lastName,
                       email: participant.email,
                       fallback: "Participant",
-                    })
+                    }),
                   )
                   .join(", ")}
               </p>

@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { get } from "@/lib/api/client";
 import { useOfferFacets, type OfferFacetValue } from "@/features/jobs/hooks/useOfferFacets";
 import { formatFreshness, useMirrorStatus } from "@/features/jobs/hooks/useMirrorStatus";
 import type { LocationEntry } from "@/types/location";
@@ -62,11 +63,7 @@ function FacetGroup({
           const checked = selected.includes(facet.value);
           return (
             <div key={id} className="flex items-center gap-2">
-              <Checkbox
-                id={id}
-                checked={checked}
-                onCheckedChange={() => onToggle(facet.value)}
-              />
+              <Checkbox id={id} checked={checked} onCheckedChange={() => onToggle(facet.value)} />
               <Label htmlFor={id} className="flex-1 cursor-pointer text-sm font-normal">
                 {facet.value}
               </Label>
@@ -84,13 +81,11 @@ async function fetchCentroid(location: LocationEntry): Promise<NearPoint | null>
   if (location.postalCode) params.set("postalCode", location.postalCode);
 
   try {
-    const response = await fetch(`/api/offers/centroid?${params.toString()}`, {
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) return null;
-
-    const payload = (await response.json()) as { lat: number; lon: number };
-    return { lat: payload.lat, lon: payload.lon, radiusKm: 25 };
+    const { data } = await get<{ lat: number; lon: number }>(
+      `/api/offers/centroid?${params.toString()}`,
+      { headers: { Accept: "application/json" } },
+    );
+    return { lat: data.lat, lon: data.lon, radiusKm: 25 };
   } catch {
     return null;
   }
@@ -111,7 +106,7 @@ function browserPosition(): Promise<NearPoint | null> {
           radiusKm: 25,
         }),
       () => resolve(null),
-      { timeout: 8000 }
+      { timeout: 8000 },
     );
   });
 }
@@ -153,7 +148,7 @@ export function SearchFiltersBar({
       { value: "date" as const, label: "Plus récentes" },
       { value: "relevance" as const, label: "Pertinence" },
     ],
-    []
+    [],
   );
 
   const locate = async () => {
@@ -183,7 +178,7 @@ export function SearchFiltersBar({
       toast.error(
         selectedPlace
           ? "Position de ce lieu indisponible. Autorisiez la géolocalisation ou choisissez un autre lieu."
-          : "Position indisponible. Autorisez la géolocalisation pour trier par distance."
+          : "Position indisponible. Autorisez la géolocalisation pour trier par distance.",
       );
     } finally {
       setIsLocating(false);
@@ -194,7 +189,10 @@ export function SearchFiltersBar({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {mirror ? (
-          <p className="mr-auto text-xs text-muted-foreground" title={mirror.lastSyncAt ?? undefined}>
+          <p
+            className="mr-auto text-xs text-muted-foreground"
+            title={mirror.lastSyncAt ?? undefined}
+          >
             Données {formatFreshness(mirror.ageMinutes)}
             {mirror.newOffers && mirror.newOffers > 0
               ? ` · ${mirror.newOffers} nouvelle${mirror.newOffers > 1 ? "s" : ""} offre${mirror.newOffers > 1 ? "s" : ""} depuis votre dernière visite`
@@ -377,7 +375,10 @@ export function SearchFiltersBar({
                         onFiltersChange({ ...filters, remote: checked === true })
                       }
                     />
-                    <Label htmlFor="filter-remote" className="flex-1 cursor-pointer text-sm font-normal">
+                    <Label
+                      htmlFor="filter-remote"
+                      className="flex-1 cursor-pointer text-sm font-normal"
+                    >
                       Télétravail / hybride
                     </Label>
                     <span className="text-xs tabular-nums text-muted-foreground">

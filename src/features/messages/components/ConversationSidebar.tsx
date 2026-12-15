@@ -6,12 +6,7 @@ import { fr } from "date-fns/locale";
 import { MessageSquareDashed, UserRound, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Empty,
   EmptyDescription,
@@ -43,10 +38,11 @@ function ConversationListItem({
       type="button"
       className={cn(
         "flex w-full items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all",
-        isMobile && "gap-3 rounded-[1.4rem] border-x-0 border-t-0 border-b border-border/50 px-1 py-3.5",
+        isMobile &&
+          "gap-3 rounded-[1.4rem] border-x-0 border-t-0 border-b border-border/50 px-1 py-3.5",
         isSelected
           ? "border-primary/35 bg-primary/8 shadow-sm"
-          : "border-border/60 bg-background/70 hover:border-primary/20 hover:bg-muted/40"
+          : "border-border/60 bg-background/70 hover:border-primary/20 hover:bg-muted/40",
       )}
       onClick={() => onSelect(conversation.id)}
     >
@@ -115,14 +111,18 @@ export function ConversationSidebar({
   const filteredGroupConversations = useMemo(() => {
     if (!normalizedQuery) return groupedConversations.group;
     return groupedConversations.group.filter((c) =>
-      `${c.title} ${c.subtitle ?? ""} ${c.lastMessagePreview ?? ""}`.toLowerCase().includes(normalizedQuery)
+      `${c.title} ${c.subtitle ?? ""} ${c.lastMessagePreview ?? ""}`
+        .toLowerCase()
+        .includes(normalizedQuery),
     );
   }, [groupedConversations.group, normalizedQuery]);
 
   const filteredDirectConversations = useMemo(() => {
     if (!normalizedQuery) return groupedConversations.direct;
     return groupedConversations.direct.filter((c) =>
-      `${c.title} ${c.subtitle ?? ""} ${c.lastMessagePreview ?? ""}`.toLowerCase().includes(normalizedQuery)
+      `${c.title} ${c.subtitle ?? ""} ${c.lastMessagePreview ?? ""}`
+        .toLowerCase()
+        .includes(normalizedQuery),
     );
   }, [groupedConversations.direct, normalizedQuery]);
 
@@ -134,7 +134,7 @@ export function ConversationSidebar({
           ? filteredDirectConversations
           : [...filteredGroupConversations, ...filteredDirectConversations].sort(
               (left, right) =>
-                new Date(right.lastMessageAt).getTime() - new Date(left.lastMessageAt).getTime()
+                new Date(right.lastMessageAt).getTime() - new Date(left.lastMessageAt).getTime(),
             );
     return source;
   }, [filteredDirectConversations, filteredGroupConversations, mobileFilter]);
@@ -146,14 +146,13 @@ export function ConversationSidebar({
     <Card
       className={cn(
         "overflow-hidden border-border/60 py-0 md:flex md:h-full md:flex-col",
-        isMobile &&
-          "flex h-full rounded-none border-x-0 border-y-0 bg-background shadow-none"
+        isMobile && "flex h-full rounded-none border-x-0 border-y-0 bg-background shadow-none",
       )}
     >
       <CardHeader
         className={cn(
           "border-b border-border/60 px-4 py-3.5",
-          isMobile && "sticky top-0 z-10 bg-background/95 px-4 pb-3 pt-3 backdrop-blur"
+          isMobile && "sticky top-0 z-10 bg-background/95 px-4 pb-3 pt-3 backdrop-blur",
         )}
       >
         <div className="flex items-start justify-between gap-3">
@@ -225,7 +224,9 @@ export function ConversationSidebar({
               type="button"
               variant={isMobile ? "default" : "outline"}
               size={isMobile ? "icon" : "sm"}
-              className={cn(isMobile ? "mt-0.5 size-11 rounded-full shadow-sm" : "hidden md:inline-flex")}
+              className={cn(
+                isMobile ? "mt-0.5 size-11 rounded-full shadow-sm" : "hidden md:inline-flex",
+              )}
               onClick={onOpenDirectDialog}
               aria-label="Nouveau DM"
             >
@@ -239,32 +240,31 @@ export function ConversationSidebar({
       <CardContent
         className={cn(
           "min-h-0 flex-1 px-3 py-3",
-          isMobile && "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-3"
+          isMobile && "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-3",
         )}
       >
         {!hasConversations ? (
           <Empty className="min-h-72 rounded-2xl border border-dashed border-border/60 bg-muted/10">
             <EmptyHeader>
-              <EmptyMedia variant="icon"><MessageSquareDashed /></EmptyMedia>
+              <EmptyMedia variant="icon">
+                <MessageSquareDashed />
+              </EmptyMedia>
               <EmptyTitle>Aucune conversation.</EmptyTitle>
-              <EmptyDescription>
-                Les cohortes et messages privés apparaîtront ici.
-              </EmptyDescription>
+              <EmptyDescription>Les cohortes et messages privés apparaîtront ici.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
           <div className="flex h-full flex-col gap-4">
             <ScrollArea
-              className={cn(
-                "min-h-0 pr-1 md:h-full",
-                isMobile ? "h-full" : "h-[min(64vh,42rem)]"
-              )}
+              className={cn("min-h-0 pr-1 md:h-full", isMobile ? "h-full" : "h-[min(64vh,42rem)]")}
             >
               {isMobile ? (
                 mobileConversations.length === 0 ? (
                   <Empty className="min-h-72 rounded-2xl border border-dashed border-border/60 bg-muted/10">
                     <EmptyHeader>
-                      <EmptyMedia variant="icon"><MessageSquareDashed /></EmptyMedia>
+                      <EmptyMedia variant="icon">
+                        <MessageSquareDashed />
+                      </EmptyMedia>
                       <EmptyTitle>Aucune conversation trouvée.</EmptyTitle>
                       <EmptyDescription>Aucun résultat pour cette recherche.</EmptyDescription>
                     </EmptyHeader>
@@ -295,17 +295,25 @@ export function ConversationSidebar({
                     {groupedConversations.group.length === 0 ? (
                       <Empty className="min-h-40 rounded-2xl border border-dashed border-border/60 bg-muted/10">
                         <EmptyHeader>
-                          <EmptyMedia variant="icon"><Users /></EmptyMedia>
+                          <EmptyMedia variant="icon">
+                            <Users />
+                          </EmptyMedia>
                           <EmptyTitle>Aucune cohorte active.</EmptyTitle>
-                          <EmptyDescription>Les conversations de cohorte apparaîtront ici.</EmptyDescription>
+                          <EmptyDescription>
+                            Les conversations de cohorte apparaîtront ici.
+                          </EmptyDescription>
                         </EmptyHeader>
                       </Empty>
                     ) : filteredGroupConversations.length === 0 ? (
                       <Empty className="min-h-40 rounded-2xl border border-dashed border-border/60 bg-muted/10">
                         <EmptyHeader>
-                          <EmptyMedia variant="icon"><MessageSquareDashed /></EmptyMedia>
+                          <EmptyMedia variant="icon">
+                            <MessageSquareDashed />
+                          </EmptyMedia>
                           <EmptyTitle>Aucun résultat.</EmptyTitle>
-                          <EmptyDescription>Aucune cohorte ne correspond à cette recherche.</EmptyDescription>
+                          <EmptyDescription>
+                            Aucune cohorte ne correspond à cette recherche.
+                          </EmptyDescription>
                         </EmptyHeader>
                       </Empty>
                     ) : (
@@ -332,17 +340,25 @@ export function ConversationSidebar({
                     {groupedConversations.direct.length === 0 ? (
                       <Empty className="min-h-40 rounded-2xl border border-dashed border-border/60 bg-muted/10">
                         <EmptyHeader>
-                          <EmptyMedia variant="icon"><UserRound /></EmptyMedia>
+                          <EmptyMedia variant="icon">
+                            <UserRound />
+                          </EmptyMedia>
                           <EmptyTitle>Aucun DM ouvert.</EmptyTitle>
-                          <EmptyDescription>Ouvre un message privé avec le bouton en haut.</EmptyDescription>
+                          <EmptyDescription>
+                            Ouvre un message privé avec le bouton en haut.
+                          </EmptyDescription>
                         </EmptyHeader>
                       </Empty>
                     ) : filteredDirectConversations.length === 0 ? (
                       <Empty className="min-h-40 rounded-2xl border border-dashed border-border/60 bg-muted/10">
                         <EmptyHeader>
-                          <EmptyMedia variant="icon"><MessageSquareDashed /></EmptyMedia>
+                          <EmptyMedia variant="icon">
+                            <MessageSquareDashed />
+                          </EmptyMedia>
                           <EmptyTitle>Aucun résultat.</EmptyTitle>
-                          <EmptyDescription>Aucun message privé ne correspond à cette recherche.</EmptyDescription>
+                          <EmptyDescription>
+                            Aucun message privé ne correspond à cette recherche.
+                          </EmptyDescription>
                         </EmptyHeader>
                       </Empty>
                     ) : (

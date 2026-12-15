@@ -60,10 +60,12 @@ function groupByUser(alerts: DueAlert[]): Map<number, DueAlert[]> {
  * one), so an offer is announced once and an alert with nothing new stays silent
  * without being marked as sent. One failing recipient never blocks the others.
  */
-export async function runAlertsDigest(options: {
-  now?: Date;
-  sendEmail?: typeof sendAlertsDigestEmail;
-} = {}): Promise<DigestResult> {
+export async function runAlertsDigest(
+  options: {
+    now?: Date;
+    sendEmail?: typeof sendAlertsDigestEmail;
+  } = {},
+): Promise<DigestResult> {
   const now = options.now ?? new Date();
   const sendEmail = options.sendEmail ?? sendAlertsDigestEmail;
   const result: DigestResult = { considered: 0, sent: 0, empty: 0, failed: 0 };
@@ -129,7 +131,10 @@ export async function runAlertsDigest(options: {
         category: "alerts",
         action: "digest_failed",
         level: "warn",
-        meta: { userId: recipient.userId, error: error instanceof Error ? error.message : "unknown" },
+        meta: {
+          userId: recipient.userId,
+          error: error instanceof Error ? error.message : "unknown",
+        },
       });
       void captureServerException(error, {
         category: "alerts",

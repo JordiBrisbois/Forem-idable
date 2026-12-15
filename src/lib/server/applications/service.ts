@@ -77,7 +77,7 @@ async function getNextPosition(userId: number) {
     `SELECT COALESCE(MAX(position), -1) + 1 AS next_position
      FROM applications
      WHERE user_id = $1`,
-    [userId]
+    [userId],
   );
 
   if (typeof result.rows[0]?.next_position === "number") {
@@ -92,7 +92,7 @@ async function getApplicationPosition(userId: number, jobId: string) {
      FROM applications
      WHERE user_id = $1 AND job_id = $2
      LIMIT 1`,
-    [userId, jobId]
+    [userId, jobId],
   );
 
   if (typeof result.rows[0]?.position === "number") {
@@ -105,7 +105,7 @@ export async function listApplicationsForUser(userId: number) {
   await ensureDatabase();
   const relationalApplications = await listApplicationsFromRelationalStore(userId);
   return sortApplicationsByAppliedAt(
-    relationalApplications.map((application) => sanitizeApplicationForBeneficiary(application))
+    relationalApplications.map((application) => sanitizeApplicationForBeneficiary(application)),
   );
 }
 
@@ -131,7 +131,10 @@ export async function createTrackedApplicationForUser(input: {
     ? {
         ...existing,
         job: sanitizedJob,
-        sourceType: inferApplicationSourceType({ sourceType: existing.sourceType, job: sanitizedJob }),
+        sourceType: inferApplicationSourceType({
+          sourceType: existing.sourceType,
+          job: sanitizedJob,
+        }),
         appliedAt: input.appliedAt ?? existing.appliedAt,
         status: input.status ?? existing.status,
         notes: input.notes?.trim() ?? existing.notes,
@@ -280,14 +283,15 @@ export async function updateApplicationForUser(input: {
 }
 
 export async function deleteApplicationForUser(userId: number, jobId: string) {
-  await ensureDatabase();  const client = await db.connect();
+  await ensureDatabase();
+  const client = await db.connect();
 
   try {
     await client.query("BEGIN");
     await client.query(
       `DELETE FROM applications
        WHERE user_id = $1 AND job_id = $2`,
-      [userId, jobId]
+      [userId, jobId],
     );
     await client.query("COMMIT");
   } catch (error) {

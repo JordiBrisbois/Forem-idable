@@ -21,7 +21,8 @@ vi.mock("@/features/jobs/hooks/useOfferFacets", () => ({
 }));
 vi.mock("@/features/jobs/hooks/useMirrorStatus", () => ({
   useMirrorStatus: () => mirrorState,
-  formatFreshness: (minutes: number | null) => (minutes === null ? "date inconnue" : `il y a ${minutes} min`),
+  formatFreshness: (minutes: number | null) =>
+    minutes === null ? "date inconnue" : `il y a ${minutes} min`,
 }));
 
 import { SearchFiltersBar } from "./SearchFiltersBar";
@@ -40,7 +41,7 @@ function renderBar(overrides: Partial<Parameters<typeof SearchFiltersBar>[0]> = 
       hasKeywords={false}
       locations={[]}
       {...overrides}
-    />
+    />,
   );
 }
 
@@ -70,11 +71,11 @@ describe("SearchFiltersBar", () => {
     fireEvent.click(screen.getByRole("button", { name: /autour de namur/i }));
 
     await vi.waitFor(() =>
-      expect(onNearChange).toHaveBeenCalledWith({ lat: 50.47, lon: 4.87, radiusKm: 25 })
+      expect(onNearChange).toHaveBeenCalledWith({ lat: 50.47, lon: 4.87, radiusKm: 25 }),
     );
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/offers/centroid?name=Namur&postalCode=5000"),
-      expect.anything()
+      expect.anything(),
     );
 
     vi.unstubAllGlobals();

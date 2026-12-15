@@ -45,9 +45,7 @@ function parseList(raw: string | null): string[] {
 
 function parsePageSize(raw: string | null): PageSize {
   const parsed = Number(raw);
-  return PAGE_SIZE_VALUES.has(parsed)
-    ? (parsed as PageSize)
-    : DEFAULT_SEARCH_VIEW.pageSize;
+  return PAGE_SIZE_VALUES.has(parsed) ? (parsed as PageSize) : DEFAULT_SEARCH_VIEW.pageSize;
 }
 
 function parsePage(raw: string | null): number {
@@ -75,7 +73,7 @@ function normalizeLocations(locations: LocationEntry[]): LocationEntry[] {
 export function toSearchParams(
   query: SearchQuery,
   view?: SearchView,
-  offerId?: string | null
+  offerId?: string | null,
 ): URLSearchParams {
   const params = new URLSearchParams();
 
@@ -137,7 +135,7 @@ export function toSearchPath(
   pathname: string,
   query: SearchQuery,
   view?: SearchView,
-  offerId?: string | null
+  offerId?: string | null,
 ): string {
   const params = toSearchParams(query, view, offerId);
   const queryString = params.toString();
@@ -159,7 +157,7 @@ function parseLocations(params: SearchParamsLike): LocationEntry[] {
           typeof item.id === "string" &&
           typeof item.name === "string" &&
           typeof item.type === "string" &&
-          LOCATION_TYPES.has(item.type)
+          LOCATION_TYPES.has(item.type),
       )
       .map((item) => ({
         id: item.id,
@@ -189,9 +187,7 @@ export function parseSearchLocation(params: SearchParamsLike): {
   const booleanMode = params.get("bm") === "AND" ? "AND" : "OR";
   const rawGoal = params.get("goal");
   const goal: SearchGoal =
-    rawGoal === "internship" || rawGoal === "job"
-      ? rawGoal
-      : runtimeConfig.defaults.searchGoal;
+    rawGoal === "internship" || rawGoal === "job" ? rawGoal : runtimeConfig.defaults.searchGoal;
 
   const locations = parseLocations(params);
   const view = parseSearchView(params);
@@ -200,9 +196,18 @@ export function parseSearchLocation(params: SearchParamsLike): {
 
   // A link can legitimately carry only filters (e.g. /?secteur=construction from
   // the statistics page): it must run a search too, not land on the empty state.
-  const hasFilters = ["ct", "regime", "secteur", "langue", "exp", "edu", "remote", "lat", "lon", "rayon"].some(
-    (key) => Boolean(params.get(key))
-  );
+  const hasFilters = [
+    "ct",
+    "regime",
+    "secteur",
+    "langue",
+    "exp",
+    "edu",
+    "remote",
+    "lat",
+    "lon",
+    "rayon",
+  ].some((key) => Boolean(params.get(key)));
 
   if (keywords.length === 0 && locations.length === 0 && !hasFilters) {
     return { query: null, view, offerId };

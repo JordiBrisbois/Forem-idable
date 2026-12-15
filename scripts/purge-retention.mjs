@@ -50,20 +50,20 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
     summary.expiredAuthSessions = await deleteCount(
       client,
       `DELETE FROM auth_sessions
-       WHERE expires_at < NOW()`
+       WHERE expires_at < NOW()`,
     );
 
     summary.expiredAuthVerifications = await deleteCount(
       client,
       `DELETE FROM auth_verifications
-       WHERE expires_at < NOW()`
+       WHERE expires_at < NOW()`,
     );
 
     summary.staleSearchHistory = await deleteCount(
       client,
       `DELETE FROM user_search_history
        WHERE created_at < NOW() - ($1::text || ' days')::interval`,
-      [String(config.searchHistoryRetentionDays)]
+      [String(config.searchHistoryRetentionDays)],
     );
 
     summary.expiredDataExports = await deleteCount(
@@ -71,7 +71,7 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
       `DELETE FROM data_export_requests
        WHERE COALESCE(expires_at, created_at + ($1::text || ' days')::interval)
              < NOW()`,
-      [String(config.dataExportRetentionDays)]
+      [String(config.dataExportRetentionDays)],
     );
 
     summary.expiredMessageContent = await deleteCount(
@@ -86,7 +86,7 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
        )
        AND deleted_at IS NULL
        AND content IS NOT NULL`,
-      [String(config.messageRetentionMonths)]
+      [String(config.messageRetentionMonths)],
     );
 
     summary.expiredAuditLogs = await deleteCount(
@@ -101,7 +101,7 @@ export async function runRetentionPurge(client, config = resolveRetentionConfig(
             SELECT target_id FROM legal_holds
             WHERE target_type = 'user' AND released_at IS NULL
           )`,
-      [String(config.auditLogRetentionMonths)]
+      [String(config.auditLogRetentionMonths)],
     );
 
     await client.query("COMMIT");
@@ -133,7 +133,7 @@ async function main() {
           category: "maintenance",
           action: "purge_retention",
           summary,
-        })
+        }),
       );
     } finally {
       client.release();
@@ -144,8 +144,7 @@ async function main() {
 }
 
 const directEntry = process.argv[1];
-const isDirectRun =
-  Boolean(directEntry) && import.meta.url === pathToFileURL(directEntry).href;
+const isDirectRun = Boolean(directEntry) && import.meta.url === pathToFileURL(directEntry).href;
 
 if (isDirectRun) {
   main().catch((error) => {

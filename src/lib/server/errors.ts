@@ -62,9 +62,7 @@ const PG_UNIQUE_VIOLATION = "23505";
 /** The only unique violation translated to a user-facing message. */
 const EMAIL_UNIQUE_CONSTRAINT = "users_email_unique";
 
-function readPostgresError(
-  error: unknown
-): { code?: unknown; constraint?: unknown } | null {
+function readPostgresError(error: unknown): { code?: unknown; constraint?: unknown } | null {
   if (!error || typeof error !== "object") return null;
 
   const candidate = error as { code?: unknown; constraint?: unknown; cause?: unknown };
@@ -84,10 +82,7 @@ function readPostgresError(
  */
 export function isEmailUniqueViolation(error: unknown): boolean {
   const pgError = readPostgresError(error);
-  return (
-    pgError?.code === PG_UNIQUE_VIOLATION &&
-    pgError.constraint === EMAIL_UNIQUE_CONSTRAINT
-  );
+  return pgError?.code === PG_UNIQUE_VIOLATION && pgError.constraint === EMAIL_UNIQUE_CONSTRAINT;
 }
 
 export function isAppError(error: unknown): error is AppError {
@@ -97,7 +92,7 @@ export function isAppError(error: unknown): error is AppError {
 /** Maps a thrown domain error to the HTTP response used across the API. */
 export function handleApiError(
   error: unknown,
-  options: { fallbackMessage: string; status?: number; requestId?: string }
+  options: { fallbackMessage: string; status?: number; requestId?: string },
 ): NextResponse {
   const withRequestId = (body: { error: string }) =>
     options.requestId ? { ...body, requestId: options.requestId } : body;
@@ -111,7 +106,7 @@ export function handleApiError(
   if (isEmailUniqueViolation(error)) {
     return NextResponse.json(
       withRequestId({ error: "Un compte existe déjà avec cette adresse email." }),
-      { status: 409 }
+      { status: 409 },
     );
   }
 

@@ -20,11 +20,11 @@ export const POST = withSessionHandler(
     const participantIds = await loadActiveConversationParticipantIds(db, conversationId);
 
     await closeDirectConversation(user, conversationId);
-    await publishMessageEvent(
-      [...participantIds, user.id],
-      { type: "conversation.closed", conversationId }
-    );
+    await publishMessageEvent([...participantIds, user.id], {
+      type: "conversation.closed",
+      conversationId,
+    });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

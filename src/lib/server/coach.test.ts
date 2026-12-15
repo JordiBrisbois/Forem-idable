@@ -8,10 +8,7 @@ vi.mock("@/lib/server/db", () => ({
   ensureDatabase: vi.fn(),
 }));
 
-import {
-  buildScopedUsersQuery,
-  loadScopedUsers,
-} from "@/lib/server/coach";
+import { buildScopedUsersQuery, loadScopedUsers } from "@/lib/server/coach";
 
 const coach: CoachCapableUser = {
   id: 7,
@@ -114,9 +111,7 @@ describe("loadScopedUsers", () => {
   });
 
   it("falls back to a count query when an out-of-range offset returns no rows", async () => {
-    mockQuery
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ count: "7" }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ count: "7" }] });
 
     const result = await loadScopedUsers(coach, { limit: 10, offset: 500 });
 

@@ -32,7 +32,7 @@ function page(title: string, message: string) {
 </html>`,
     {
       headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-    }
+    },
   );
 }
 
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
       });
       return page(
         "Service indisponible",
-        "La désinscription n'a pas pu être enregistrée. Réessayez dans quelques instants."
+        "La désinscription n'a pas pu être enregistrée. Réessayez dans quelques instants.",
       );
     }
   });

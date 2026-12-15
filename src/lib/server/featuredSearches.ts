@@ -1,7 +1,10 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { ensureDatabase, orm } from "@/lib/server/db";
 import { featuredSearches } from "@/lib/server/schema";
-import { FeaturedSearchPayload, featuredSearchQuerySchema } from "@/features/featured-searches/featuredSearchSchema";
+import {
+  FeaturedSearchPayload,
+  featuredSearchQuerySchema,
+} from "@/features/featured-searches/featuredSearchSchema";
 import { notifyAdminResourceChanged } from "@/lib/server/realtimePublishers";
 import { FeaturedSearch } from "@/types/featuredSearch";
 
@@ -49,7 +52,9 @@ async function getBaseSelect() {
 }
 
 export async function listActiveFeaturedSearches() {
-  const rows = await (await getBaseSelect())
+  const rows = await (
+    await getBaseSelect()
+  )
     .from(featuredSearches)
     .where(eq(featuredSearches.isActive, true))
     .orderBy(asc(featuredSearches.sortOrder), desc(featuredSearches.updatedAt));
@@ -58,7 +63,9 @@ export async function listActiveFeaturedSearches() {
 }
 
 export async function listFeaturedSearchesForAdmin() {
-  const rows = await (await getBaseSelect())
+  const rows = await (
+    await getBaseSelect()
+  )
     .from(featuredSearches)
     .orderBy(asc(featuredSearches.sortOrder), desc(featuredSearches.updatedAt));
 

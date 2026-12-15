@@ -38,5 +38,5 @@ export const PATCH = withSessionHandler(
     } catch {
       return NextResponse.json({ error: "Mot de passe actuel incorrect." }, { status: 400 });
     }
-  }
+  },
 );

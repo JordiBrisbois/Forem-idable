@@ -129,7 +129,7 @@ export function useScoutPageState(initialJobId?: number) {
         setProgress(null);
       };
     },
-    [closeStream, loadJobs, queryClient]
+    [closeStream, loadJobs, queryClient],
   );
 
   const loadJobDetail = useCallback(
@@ -148,8 +148,7 @@ export function useScoutPageState(initialJobId?: number) {
             step: detail.job.completedSteps,
             total: detail.job.totalSteps || 1,
             found: detail.job.resultCount,
-            message:
-              detail.job.status === "queued" ? "En attente dans la file..." : "Reprise…",
+            message: detail.job.status === "queued" ? "En attente dans la file..." : "Reprise…",
           });
           connectToJob(jobId);
         } else {
@@ -160,7 +159,7 @@ export function useScoutPageState(initialJobId?: number) {
         toast.error("Chargement de la mission impossible.");
       }
     },
-    [closeStream, connectToJob, queryClient]
+    [closeStream, connectToJob, queryClient],
   );
 
   const startJob = useCallback(
@@ -186,7 +185,7 @@ export function useScoutPageState(initialJobId?: number) {
         setIsSubmitting(false);
       }
     },
-    [connectToJob, loadJobs, queryClient]
+    [connectToJob, loadJobs, queryClient],
   );
 
   const removeJob = useCallback(
@@ -194,7 +193,7 @@ export function useScoutPageState(initialJobId?: number) {
       try {
         await deleteScoutJob(jobId);
         queryClient.setQueryData<ScoutJob[]>(queryKeys.scout.jobs, (current) =>
-          (current ?? []).filter((job) => job.id !== jobId)
+          (current ?? []).filter((job) => job.id !== jobId),
         );
 
         if (activeJobId === jobId) {
@@ -210,7 +209,7 @@ export function useScoutPageState(initialJobId?: number) {
         toast.error(error instanceof Error ? error.message : "Suppression impossible.");
       }
     },
-    [activeJobId, closeStream, queryClient]
+    [activeJobId, closeStream, queryClient],
   );
 
   useEffect(() => {

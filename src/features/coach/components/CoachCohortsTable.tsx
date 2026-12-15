@@ -27,12 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import {
@@ -97,18 +92,15 @@ export function CoachCohortsTable({
     () =>
       Array.from(
         new Set(
-          groups
-            .map((group) => group.programName)
-            .filter((name): name is string => Boolean(name))
-        )
+          groups.map((group) => group.programName).filter((name): name is string => Boolean(name)),
+        ),
       ).sort((left, right) => left.localeCompare(right, "fr")),
-    [groups]
+    [groups],
   );
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const byStatus =
-      status === "active" ? active : status === "archived" ? archived : groups;
+    const byStatus = status === "active" ? active : status === "archived" ? archived : groups;
 
     return byStatus.filter((group) => {
       if (program !== "all") {
@@ -238,9 +230,7 @@ export function CoachCohortsTable({
               </TableRow>
             ) : (
               visible.map((group) => {
-                const manager = group.coaches.find(
-                  (coach) => coach.id === group.managerCoachId
-                );
+                const manager = group.coaches.find((coach) => coach.id === group.managerCoachId);
                 const manageable = canManageGroup(group);
 
                 return (
@@ -257,9 +247,7 @@ export function CoachCohortsTable({
                       </p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm">
-                      {group.programName ?? (
-                        <span className="text-muted-foreground">—</span>
-                      )}
+                      {group.programName ?? <span className="text-muted-foreground">—</span>}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge variant="secondary">
@@ -321,9 +309,7 @@ export function CoachCohortsTable({
                             <Download className="size-4" />
                             Exporter
                           </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() => onCopyCalendar(group.id, group.name)}
-                          >
+                          <DropdownMenuItem onSelect={() => onCopyCalendar(group.id, group.name)}>
                             <CalendarDays className="size-4" />
                             Copier l’agenda
                           </DropdownMenuItem>

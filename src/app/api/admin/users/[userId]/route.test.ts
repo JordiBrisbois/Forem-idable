@@ -20,11 +20,10 @@ const mockWithRequestContext = vi.fn(
       ip?: string;
       userAgent?: string;
       userId?: number;
-    }) => Promise<Response>
-  ) => run({ requestId: "req-1", method: "PATCH", path: "/api/admin/users/42" })
+    }) => Promise<Response>,
+  ) => run({ requestId: "req-1", method: "PATCH", path: "/api/admin/users/42" }),
 );
 const mockRejectCrossOriginRequest = vi.fn();
-const mockParseIntegerParam = vi.fn();
 const mockReadValidatedJson = vi.fn();
 const mockDbQuery = vi.fn();
 const mockEnsureDatabase = vi.fn();
@@ -48,7 +47,8 @@ vi.mock("@/lib/server/observability", () => ({
   setCurrentRequestRoute: vi.fn(),
   setCurrentRequestUserId: vi.fn(),
   toLogRoute: (pathname: string) => pathname.replace(/\/\d+(?=\/|$)/, "/[param]"),
-  withRequestContext: (...args: unknown[]) => (mockWithRequestContext as unknown as (...a: unknown[]) => unknown)(...args),
+  withRequestContext: (...args: unknown[]) =>
+    (mockWithRequestContext as unknown as (...a: unknown[]) => unknown)(...args),
 }));
 
 vi.mock("@/lib/server/requestOrigin", () => ({
@@ -57,7 +57,6 @@ vi.mock("@/lib/server/requestOrigin", () => ({
 
 vi.mock("@/lib/server/requestSchemas", () => ({
   managedUserUpdateSchema: {},
-  parseIntegerParam: (...args: unknown[]) => mockParseIntegerParam(...args),
   readValidatedJson: (...args: unknown[]) => mockReadValidatedJson(...args),
 }));
 
@@ -82,7 +81,6 @@ describe("PATCH /api/admin/users/[userId]", () => {
       id: 7,
       role: "coach",
     });
-    mockParseIntegerParam.mockReturnValue(42);
     mockReadValidatedJson.mockResolvedValue({
       success: true,
       data: {
@@ -108,7 +106,7 @@ describe("PATCH /api/admin/users/[userId]", () => {
         },
         body: JSON.stringify({ firstName: "Camille", lastName: "Rousseau" }),
       }),
-      { params: Promise.resolve({ userId: "42" }) }
+      { params: Promise.resolve({ userId: "42" }) },
     );
 
     expect(response.status).toBe(403);

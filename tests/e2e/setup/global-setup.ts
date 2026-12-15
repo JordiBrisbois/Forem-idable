@@ -78,8 +78,8 @@ export default async function globalSetup() {
         origins: [],
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 
   console.log("[e2e] Authenticated storage state written.");
@@ -150,7 +150,7 @@ async function seedOffers(databaseUrl: string) {
           `https://example.test/offres/${row.id}`,
           `${row.title.toLowerCase()} e2e employeur informatique ${row.city.toLowerCase()} ${row.regime.toLowerCase()}`,
           JSON.stringify({ numerooffreforem: row.id, titreoffre: row.title }),
-        ]
+        ],
       );
     }
 
@@ -158,7 +158,7 @@ async function seedOffers(databaseUrl: string) {
       `INSERT INTO forem_offers_sync_state (id, status, records_synced, finished_at)
        VALUES ('forem-offers', 'success', $1, now())
        ON CONFLICT (id) DO UPDATE SET status = 'success', records_synced = $1, finished_at = now()`,
-      [rows.length]
+      [rows.length],
     );
   } finally {
     await pool.end();

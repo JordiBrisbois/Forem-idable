@@ -79,9 +79,7 @@ export function CvUploadDialog({
             ) : (
               <Upload className="size-5 text-muted-foreground" />
             )}
-            <span className="text-sm font-medium">
-              {file ? file.name : "Choisir un PDF"}
-            </span>
+            <span className="text-sm font-medium">{file ? file.name : "Choisir un PDF"}</span>
             <span className="text-xs text-muted-foreground">PDF avec texte sélectionnable.</span>
           </button>
 

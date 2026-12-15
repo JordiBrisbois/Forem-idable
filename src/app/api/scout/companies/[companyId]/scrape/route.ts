@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import { db, ensureDatabase } from "@/lib/server/db";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { parseRouteId } from "@/lib/server/routeParams";
-import { addCompanyEmails } from "@/lib/server/scoutCompanies";
+import {
+  addCompanyEmails,
+  getScoutCompanyWebsite,
+  updateScoutResultsEmailsFromScrape,
+} from "@/lib/server/scoutCompanies";
 import { scrapeEmails } from "@/lib/server/scoutScraper";
 import { notifyScoutCompaniesChanged } from "@/lib/server/realtimePublishers";
 
@@ -27,24 +30,20 @@ export const POST = withSessionHandler(
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Limite atteinte : 6 enrichissements par minute." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
-    await ensureDatabase();
-    const company = await db.query<{ website: string | null }>(
-      `SELECT website FROM scout_companies WHERE id = $1`,
-      [companyId]
-    );
-    if (company.rows.length === 0) {
+    const company = await getScoutCompanyWebsite(companyId);
+    if (!company.exists) {
       return NextResponse.json({ error: "Entreprise introuvable." }, { status: 404 });
     }
 
-    const website = company.rows[0].website;
+    const website = company.website;
     if (!website) {
       return NextResponse.json(
         { error: "Aucun site web à explorer pour cette entreprise." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -54,15 +53,10 @@ export const POST = withSessionHandler(
     }
 
     await addCompanyEmails(companyId, emails, "scrape");
-    await db.query(
-      `UPDATE scout_results
-       SET email = $1, email_source = 'scrape', all_emails = $2::jsonb
-       WHERE company_id = $3 AND (email IS NULL OR email = '')`,
-      [emails[0], JSON.stringify(emails), companyId]
-    );
+    await updateScoutResultsEmailsFromScrape(companyId, emails);
 
     void notifyScoutCompaniesChanged();
 
     return NextResponse.json({ emails });
-  }
+  },
 );

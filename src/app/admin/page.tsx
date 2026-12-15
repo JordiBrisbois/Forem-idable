@@ -27,7 +27,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
-import { isMfaSatisfied } from "@/lib/auth/permissions";
+import { canCoach, isBeneficiary } from "@/lib/authz";
+import { isClientMfaRequired } from "@/lib/auth/clientMfa";
 
 function isAdminSection(value: string | null): value is AdminSectionId {
   return ADMIN_SECTIONS.some((section) => section.id === value);
@@ -51,9 +52,7 @@ function AdminPageContent() {
   // Derived from the URL rather than copied into state, so a sidebar link (which
   // changes the query without remounting) switches sections immediately, and a
   // deep link / reload keeps the current section.
-  const section: AdminSectionId = isAdminSection(requestedSection)
-    ? requestedSection
-    : "overview";
+  const section: AdminSectionId = isAdminSection(requestedSection) ? requestedSection : "overview";
   const [isLegalHoldDialogOpen, setIsLegalHoldDialogOpen] = useState(false);
   const [isCreateCoachOpen, setIsCreateCoachOpen] = useState(false);
   const [legalHoldDraft, setLegalHoldDraft] = useState<{
@@ -71,7 +70,7 @@ function AdminPageContent() {
         lastName: entry.lastName,
         role: entry.role,
       })),
-    [page.dashboard?.users]
+    [page.dashboard?.users],
   );
 
   const handleLegalHoldDialogOpenChange = useCallback((open: boolean) => {
@@ -106,7 +105,7 @@ function AdminPageContent() {
         scroll: false,
       });
     },
-    [router]
+    [router],
   );
 
   const loadAuditLogs = page.loadAuditLogs;
@@ -128,12 +127,7 @@ function AdminPageContent() {
 
   if (isInitialPageLoading) return <AdminPageSkeleton />;
 
-  if (
-    page.user &&
-    !isMfaSatisfied(page.user) &&
-    page.user.role !== "user" &&
-    process.env.NEXT_PUBLIC_AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
-  ) {
+  if (isClientMfaRequired(page.user)) {
     return <TwoFactorRequiredCard />;
   }
 
@@ -142,9 +136,7 @@ function AdminPageContent() {
       <Card className="mx-auto max-w-3xl">
         <CardContent className="p-8">
           <h1 className="text-2xl font-black tracking-tight">Accès réservé</h1>
-          <p className="mt-2 text-muted-foreground">
-            Cette page est réservée aux comptes admin.
-          </p>
+          <p className="mt-2 text-muted-foreground">Cette page est réservée aux comptes admin.</p>
         </CardContent>
       </Card>
     );
@@ -154,8 +146,8 @@ function AdminPageContent() {
   const groups = page.dashboard?.groups ?? [];
   const counts = {
     users: users.length,
-    beneficiaries: users.filter((entry) => entry.role === "user").length,
-    coaches: users.filter((entry) => entry.role === "coach" || entry.role === "admin").length,
+    beneficiaries: users.filter((entry) => isBeneficiary(entry.role)).length,
+    coaches: users.filter((entry) => canCoach(entry.role)).length,
     groups: groups.filter((group) => !group.archivedAt).length,
     pendingDeletions: page.deletionRequests.filter((entry) => entry.status === "pending").length,
     activeKeys: page.apiKeyStats.active,
@@ -185,119 +177,115 @@ function AdminPageContent() {
       <AdminSectionNav section={section} onChange={changeSection} />
 
       <div id={section} className="flex flex-col gap-4">
+        {section === "overview" ? (
+          <AdminOverviewSection
+            counts={counts}
+            auditLogs={page.auditLogs}
+            onNavigate={changeSection}
+          />
+        ) : null}
 
-      {section === "overview" ? (
-        <AdminOverviewSection
-          counts={counts}
-          auditLogs={page.auditLogs}
-          onNavigate={changeSection}
-        />
-      ) : null}
+        {section === "coaching" ? <AdminCoachingSection /> : null}
 
-      {section === "coaching" ? <AdminCoachingSection /> : null}
+        {section === "utilisateurs" ? (
+          <AdminUsersSection
+            users={users}
+            groups={groups}
+            isLoading={page.isLoading}
+            currentUserId={page.user.id}
+            onRefresh={() => page.loadDashboard()}
+            onPromoteCoach={page.promoteCoach}
+            onDemoteCoach={page.demoteCoach}
+            onUpdateUser={page.updateUser}
+            onDeleteUser={page.deleteUser}
+            onSetPlan={page.setUserPlan}
+            onCreateUser={page.createUser}
+          />
+        ) : null}
 
-      {section === "utilisateurs" ? (
-        <AdminUsersSection
-          users={users}
-          groups={groups}
-          isLoading={page.isLoading}
-          currentUserId={page.user.id}
-          onRefresh={() => page.loadDashboard()}
-          onPromoteCoach={page.promoteCoach}
-          onDemoteCoach={page.demoteCoach}
-          onUpdateUser={page.updateUser}
-          onDeleteUser={page.deleteUser}
-          onSetPlan={page.setUserPlan}
-          onCreateUser={page.createUser}
-        />
-      ) : null}
+        {section === "cohortes" ? <AdminCohortsSection groups={groups} /> : null}
 
-      {section === "cohortes" ? (
-        <AdminCohortsSection groups={groups} />
-      ) : null}
+        {section === "coachs" ? (
+          <CoachAdminSection
+            coaches={page.managedCoaches}
+            groups={groups}
+            promotableUsers={page.promotableUsers}
+            isPromoteCoachOpen={page.isPromoteCoachOpen}
+            onPromoteCoachOpenChange={page.setIsPromoteCoachOpen}
+            onPromoteCoach={(userId) => void page.promoteCoach(userId)}
+            onDemoteCoach={(userId) => void page.demoteCoach(userId)}
+            onOpenCreateCoach={() => setIsCreateCoachOpen(true)}
+          />
+        ) : null}
 
-      {section === "coachs" ? (
-        <CoachAdminSection
-          coaches={page.managedCoaches}
-          groups={groups}
-          promotableUsers={page.promotableUsers}
-          isPromoteCoachOpen={page.isPromoteCoachOpen}
-          onPromoteCoachOpenChange={page.setIsPromoteCoachOpen}
-          onPromoteCoach={(userId) => void page.promoteCoach(userId)}
-          onDemoteCoach={(userId) => void page.demoteCoach(userId)}
-          onOpenCreateCoach={() => setIsCreateCoachOpen(true)}
-        />
-      ) : null}
+        {section === "ia" ? <AdminAiQuotasSection /> : null}
 
-      {section === "ia" ? <AdminAiQuotasSection /> : null}
+        {section === "recherches" ? (
+          <AdminFeaturedSearchesSection
+            featuredSearches={page.featuredSearches}
+            isLoading={page.isFeaturedSearchesLoading}
+            isSaving={page.isSavingFeaturedSearch}
+            savingId={page.savingFeaturedSearchId}
+            isDeleting={page.isDeletingFeaturedSearch}
+            onRefresh={() => void page.loadFeaturedSearches()}
+            onCreate={(payload) => page.createFeaturedSearch(payload)}
+            onUpdate={(id, payload) => page.updateFeaturedSearch(id, payload)}
+            onDelete={(id) => page.deleteFeaturedSearch(id)}
+          />
+        ) : null}
 
-      {section === "recherches" ? (
-        <AdminFeaturedSearchesSection
-          featuredSearches={page.featuredSearches}
-          isLoading={page.isFeaturedSearchesLoading}
-          isSaving={page.isSavingFeaturedSearch}
-          savingId={page.savingFeaturedSearchId}
-          isDeleting={page.isDeletingFeaturedSearch}
-          onRefresh={() => void page.loadFeaturedSearches()}
-          onCreate={(payload) => page.createFeaturedSearch(payload)}
-          onUpdate={(id, payload) => page.updateFeaturedSearch(id, payload)}
-          onDelete={(id) => page.deleteFeaturedSearch(id)}
-        />
-      ) : null}
+        {section === "cles-api" ? (
+          <AdminApiKeysSection
+            apiKeys={page.apiKeys}
+            isLoading={page.isApiKeysLoading}
+            isRevoking={page.isRevokingApiKey}
+            revokeTarget={page.revokeTarget}
+            onRefresh={() => void page.loadApiKeys()}
+            onRevokeRequest={page.setRevokeTarget}
+            onRevokeConfirm={() => void page.revokeApiKey()}
+            onRevokeDialogOpenChange={(open) => !open && page.setRevokeTarget(null)}
+          />
+        ) : null}
 
-      {section === "cles-api" ? (
-        <AdminApiKeysSection
-          apiKeys={page.apiKeys}
-          isLoading={page.isApiKeysLoading}
-          isRevoking={page.isRevokingApiKey}
-          revokeTarget={page.revokeTarget}
-          onRefresh={() => void page.loadApiKeys()}
-          onRevokeRequest={page.setRevokeTarget}
-          onRevokeConfirm={() => void page.revokeApiKey()}
-          onRevokeDialogOpenChange={(open) => !open && page.setRevokeTarget(null)}
-        />
-      ) : null}
+        {section === "suppression-comptes" ? (
+          <AdminAccountDeletionRequestsSection
+            requests={page.deletionRequests}
+            isLoading={page.isDeletionRequestsLoading}
+            reviewingId={page.reviewingDeletionRequestId}
+            onRefresh={() => void page.loadDeletionRequests()}
+            onRequestLegalHold={(user) => openUserLegalHoldDialog(user.id)}
+            onReview={(input) => page.reviewDeletionRequest(input)}
+          />
+        ) : null}
 
-      {section === "suppression-comptes" ? (
-        <AdminAccountDeletionRequestsSection
-          requests={page.deletionRequests}
-          isLoading={page.isDeletionRequestsLoading}
-          reviewingId={page.reviewingDeletionRequestId}
-          onRefresh={() => void page.loadDeletionRequests()}
-          onRequestLegalHold={(user) => openUserLegalHoldDialog(user.id)}
-          onReview={(input) => page.reviewDeletionRequest(input)}
-        />
-      ) : null}
+        {section === "conformite" ? (
+          <AdminComplianceSection
+            userTargets={legalHoldUserTargets}
+            legalHolds={page.legalHolds}
+            disclosureLogs={page.disclosureLogs}
+            legalHoldDialogOpen={isLegalHoldDialogOpen}
+            onLegalHoldDialogOpenChange={handleLegalHoldDialogOpenChange}
+            legalHoldDraft={legalHoldDraft}
+            isLegalHoldsLoading={page.isLegalHoldsLoading}
+            isDisclosureLogsLoading={page.isDisclosureLogsLoading}
+            isCreatingLegalHold={page.isCreatingLegalHold}
+            isReleasingLegalHold={page.isReleasingLegalHold}
+            isCreatingDisclosureLog={page.isCreatingDisclosureLog}
+            onRefreshLegalHolds={() => void page.loadLegalHolds()}
+            onRefreshDisclosureLogs={() => void page.loadDisclosureLogs()}
+            onCreateLegalHold={(payload) => page.createLegalHold(payload)}
+            onReleaseLegalHold={(id) => page.releaseLegalHold(id)}
+            onCreateDisclosureLog={(payload) => page.createDisclosureLog(payload)}
+          />
+        ) : null}
 
-      {section === "conformite" ? (
-        <AdminComplianceSection
-          userTargets={legalHoldUserTargets}
-          legalHolds={page.legalHolds}
-          disclosureLogs={page.disclosureLogs}
-          legalHoldDialogOpen={isLegalHoldDialogOpen}
-          onLegalHoldDialogOpenChange={handleLegalHoldDialogOpenChange}
-          legalHoldDraft={legalHoldDraft}
-          isLegalHoldsLoading={page.isLegalHoldsLoading}
-          isDisclosureLogsLoading={page.isDisclosureLogsLoading}
-          isCreatingLegalHold={page.isCreatingLegalHold}
-          isReleasingLegalHold={page.isReleasingLegalHold}
-          isCreatingDisclosureLog={page.isCreatingDisclosureLog}
-          onRefreshLegalHolds={() => void page.loadLegalHolds()}
-          onRefreshDisclosureLogs={() => void page.loadDisclosureLogs()}
-          onCreateLegalHold={(payload) => page.createLegalHold(payload)}
-          onReleaseLegalHold={(id) => page.releaseLegalHold(id)}
-          onCreateDisclosureLog={(payload) => page.createDisclosureLog(payload)}
-        />
-      ) : null}
-
-      {section === "audit" ? (
-        <AdminAuditLogsSection
-          auditLogs={page.auditLogs}
-          isLoading={page.isAuditLogsLoading}
-          onRefresh={() => void page.loadAuditLogs()}
-        />
-      ) : null}
-
+        {section === "audit" ? (
+          <AdminAuditLogsSection
+            auditLogs={page.auditLogs}
+            isLoading={page.isAuditLogsLoading}
+            onRefresh={() => void page.loadAuditLogs()}
+          />
+        ) : null}
       </div>
 
       <AdminCreateCoachDialog

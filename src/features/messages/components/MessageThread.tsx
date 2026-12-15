@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { isSameDay } from "date-fns";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { MessagesSquare, MessageSquareDashed } from "lucide-react";
 import { MessageBubbleGroup } from "@/features/messages/components/MessageBubbleGroup";
 import { DateSeparator } from "@/features/messages/components/DateSeparator";
@@ -65,7 +71,9 @@ export function MessageThread({
   }, []);
 
   useEffect(() => {
-    const viewport = scrollAreaRef.current?.querySelector<HTMLElement>("[data-slot='scroll-area-viewport']");
+    const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+      "[data-slot='scroll-area-viewport']",
+    );
     if (viewport) {
       viewportRef.current = viewport;
       viewport.addEventListener("scroll", handleScroll);
@@ -90,7 +98,9 @@ export function MessageThread({
     return (
       <Empty className="min-h-72 rounded-2xl border border-dashed border-border/60 bg-muted/10">
         <EmptyHeader>
-          <EmptyMedia variant="icon"><MessageSquareDashed /></EmptyMedia>
+          <EmptyMedia variant="icon">
+            <MessageSquareDashed />
+          </EmptyMedia>
           <EmptyTitle>Conversation indisponible.</EmptyTitle>
           <EmptyDescription>{error}</EmptyDescription>
         </EmptyHeader>
@@ -106,7 +116,7 @@ export function MessageThread({
             key={i}
             className={cn(
               "h-24 animate-pulse rounded-3xl bg-muted",
-              i % 2 === 0 ? "w-3/4" : "ml-auto w-2/3"
+              i % 2 === 0 ? "w-3/4" : "ml-auto w-2/3",
             )}
           />
         ))}
@@ -120,13 +130,15 @@ export function MessageThread({
         ref={scrollAreaRef}
         className={cn(
           "min-h-[220px] flex-1 px-3 py-3 sm:px-4 sm:py-4",
-          isMobile && "min-h-0 px-2 py-2"
+          isMobile && "min-h-0 px-2 py-2",
         )}
       >
         {conversation.messages.length === 0 ? (
           <Empty className="min-h-[320px] rounded-2xl border border-dashed border-border/60 bg-background/75">
             <EmptyHeader>
-              <EmptyMedia variant="icon"><MessagesSquare /></EmptyMedia>
+              <EmptyMedia variant="icon">
+                <MessagesSquare />
+              </EmptyMedia>
               <EmptyTitle>Aucun message pour l&apos;instant.</EmptyTitle>
               <EmptyDescription>Envoie le premier message.</EmptyDescription>
             </EmptyHeader>
@@ -138,13 +150,14 @@ export function MessageThread({
               const prevGroup = messageGroups[groupIndex - 1];
               const showDate =
                 !prevGroup ||
-                !isSameDay(new Date(firstMessage.createdAt), new Date(prevGroup.messages[0].createdAt));
+                !isSameDay(
+                  new Date(firstMessage.createdAt),
+                  new Date(prevGroup.messages[0].createdAt),
+                );
 
               return (
                 <div key={`${group.authorKey}-${firstMessage.id}`} className="flex flex-col gap-1">
-                  {showDate ? (
-                    <DateSeparator date={new Date(firstMessage.createdAt)} />
-                  ) : null}
+                  {showDate ? <DateSeparator date={new Date(firstMessage.createdAt)} /> : null}
                   <MessageBubbleGroup
                     group={group}
                     canModerateMessages={conversation.canModerateMessages}

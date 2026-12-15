@@ -1,6 +1,6 @@
 "use client";
 
-import { canCoach, isAdmin } from "@/lib/authz";
+import { canCoach, isAdmin, isBeneficiary } from "@/lib/authz";
 
 import { useDeferredValue, useMemo } from "react";
 import { CoachDashboardData } from "@/types/coach";
@@ -48,28 +48,26 @@ export function useCoachDashboardDerivedState({
 
   const selectedUser = useMemo(
     () => dashboard?.users.find((entry) => entry.id === selectedUserId) ?? null,
-    [dashboard, selectedUserId]
+    [dashboard, selectedUserId],
   );
 
   const memberPickerGroup: CoachMemberPickerGroup | null = useMemo(
     () => buildMemberPickerGroup(dashboard?.groups, memberPickerGroupId),
-    [dashboard?.groups, memberPickerGroupId]
+    [dashboard?.groups, memberPickerGroupId],
   );
   const coachPickerGroup: CoachMemberPickerGroup | null = useMemo(
     () => buildMemberPickerGroup(dashboard?.groups, coachPickerGroupId),
-    [dashboard?.groups, coachPickerGroupId]
+    [dashboard?.groups, coachPickerGroupId],
   );
   const managerPickerGroup: CoachManagerPickerGroup | null = useMemo(
     () => buildManagerPickerGroup(dashboard?.groups, managerPickerGroupId),
-    [dashboard?.groups, managerPickerGroupId]
+    [dashboard?.groups, managerPickerGroupId],
   );
 
   const assignableUsers = useMemo(() => {
     if (!dashboard || !memberPickerGroup) return [];
     const memberIds = new Set(memberPickerGroup.members.map((entry) => entry.id));
-    return dashboard.users.filter(
-      (entry) => entry.role === "user" && !memberIds.has(entry.id)
-    );
+    return dashboard.users.filter((entry) => isBeneficiary(entry.role) && !memberIds.has(entry.id));
   }, [dashboard, memberPickerGroup]);
 
   const assignableCoaches = useMemo(() => {
@@ -79,10 +77,7 @@ export function useCoachDashboardDerivedState({
     return dashboard.availableCoaches.filter((entry) => !assignedCoachIds.has(entry.id));
   }, [coachPickerGroup, dashboard]);
 
-  const assignableManagers = useMemo(
-    () => managerPickerGroup?.coaches ?? [],
-    [managerPickerGroup]
-  );
+  const assignableManagers = useMemo(() => managerPickerGroup?.coaches ?? [], [managerPickerGroup]);
 
   const groupedUsers: CoachGroupedUserGroup[] = useMemo(() => {
     if (!dashboard) return [];
@@ -98,26 +93,23 @@ export function useCoachDashboardDerivedState({
 
   const recentActivity = useMemo(
     () => buildCoachRecentActivity(dashboard?.users ?? []),
-    [dashboard?.users]
+    [dashboard?.users],
   );
 
   const importTargetUser = useMemo(
     () => dashboard?.users.find((entry) => entry.id === importTargetUserId) ?? null,
-    [dashboard, importTargetUserId]
+    [dashboard, importTargetUserId],
   );
 
   const canEditSelectedUser = useMemo(() => {
     if (!selectedUser || !user) return false;
     if (isAdmin(user.role)) return true;
-    return selectedUser.role === "user";
+    return isBeneficiary(selectedUser.role);
   }, [selectedUser, user]);
 
   const canManageSelectedUserApiKeys = useMemo(
-    () =>
-      isAdmin(user?.role) &&
-      Boolean(selectedUser) &&
-      canCoach(selectedUser?.role),
-    [selectedUser, user?.role]
+    () => isAdmin(user?.role) && Boolean(selectedUser) && canCoach(selectedUser?.role),
+    [selectedUser, user?.role],
   );
 
   const totalApplications =
@@ -125,10 +117,8 @@ export function useCoachDashboardDerivedState({
   const totalInterviews =
     dashboard?.users.reduce((sum, entry) => sum + entry.interviewCount, 0) ?? 0;
   const totalDue = dashboard?.users.reduce((sum, entry) => sum + entry.dueCount, 0) ?? 0;
-  const totalAccepted =
-    dashboard?.users.reduce((sum, entry) => sum + entry.acceptedCount, 0) ?? 0;
-  const totalRejected =
-    dashboard?.users.reduce((sum, entry) => sum + entry.rejectedCount, 0) ?? 0;
+  const totalAccepted = dashboard?.users.reduce((sum, entry) => sum + entry.acceptedCount, 0) ?? 0;
+  const totalRejected = dashboard?.users.reduce((sum, entry) => sum + entry.rejectedCount, 0) ?? 0;
 
   const stageCounts = useMemo<Record<CoachStageFilter, number>>(() => {
     const counts: Record<CoachStageFilter, number> = {

@@ -47,20 +47,16 @@ export const getJobLandingPage = cache(
     const family = familyFromSlug(familySlug);
     if (!family) return null;
 
-    const city = citySlug
-      ? { slug: citySlug, label: cityLabelFromSlug(citySlug) }
-      : null;
+    const city = citySlug ? { slug: citySlug, label: cityLabelFromSlug(citySlug) } : null;
 
     const result = await searchOffers({
       keywords: [family.triggers[0] ?? family.id],
-      locations: city
-        ? [{ name: city.label, type: "Communes" }]
-        : undefined,
+      locations: city ? [{ name: city.label, type: "Communes" }] : undefined,
       sort: "relevance",
       limit: 24,
       offset: 0,
     });
 
     return { family, city, total: result.total, jobs: result.jobs };
-  }
+  },
 );

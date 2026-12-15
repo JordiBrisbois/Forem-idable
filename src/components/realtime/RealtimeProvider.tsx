@@ -38,7 +38,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
       window.setTimeout(() => {
         timers.delete(slot);
         run();
-      }, INVALIDATION_DEBOUNCE_MS)
+      }, INVALIDATION_DEBOUNCE_MS),
     );
   }, []);
 
@@ -46,7 +46,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     (queryKey: readonly unknown[]) => {
       void queryClient.invalidateQueries({ queryKey });
     },
-    [queryClient]
+    [queryClient],
   );
 
   const onEvent = useCallback(
@@ -59,7 +59,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         case "applications.changed":
           if (user?.id === event.userId) {
             schedule(`applications:${event.userId}`, () =>
-              invalidate(queryKeys.applications(event.userId))
+              invalidate(queryKeys.applications(event.userId)),
             );
           }
           break;
@@ -74,7 +74,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
         case "admin.resources.changed":
           schedule(`admin:${event.resource}`, () =>
-            invalidate(ADMIN_RESOURCE_QUERIES[event.resource])
+            invalidate(ADMIN_RESOURCE_QUERIES[event.resource]),
           );
           break;
 
@@ -105,7 +105,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           break;
       }
     },
-    [invalidate, queryClient, refresh, router, schedule, user?.id]
+    [invalidate, queryClient, refresh, router, schedule, user?.id],
   );
 
   useEventSource<RealtimeEvent>({

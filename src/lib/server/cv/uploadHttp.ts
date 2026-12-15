@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { cvAiConfig } from "./config";
-import {
-  CvProfileLimitError,
-  CvValidationError,
-  uploadCv,
-} from "./service";
+import { CvProfileLimitError, CvValidationError, uploadCv } from "./service";
 
 /** Shared multipart upload handler for the legacy and multi-CV endpoints. */
 export async function handleCvUpload(
   request: NextRequest,
   userId: number,
-  fallbackLabel: string
+  fallbackLabel: string,
 ): Promise<NextResponse> {
   const rateLimit = await checkRateLimit({
     scope: "cv-upload",
@@ -22,7 +18,7 @@ export async function handleCvUpload(
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: "Trop d'uploads. Réessayez dans une heure." },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -30,7 +26,7 @@ export async function handleCvUpload(
   if (form?.get("consent") !== "true") {
     return NextResponse.json(
       { error: "Le consentement à l'analyse du CV est requis." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -39,10 +35,7 @@ export async function handleCvUpload(
     return NextResponse.json({ error: "Aucun fichier reçu." }, { status: 400 });
   }
   if (file.size === 0 || file.size > cvAiConfig.maxPdfBytes) {
-    return NextResponse.json(
-      { error: "Le PDF doit faire moins de 10 Mo." },
-      { status: 413 }
-    );
+    return NextResponse.json({ error: "Le PDF doit faire moins de 10 Mo." }, { status: 413 });
   }
 
   const rawLabel = String(form.get("label") ?? "").trim();

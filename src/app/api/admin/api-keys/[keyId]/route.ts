@@ -28,5 +28,5 @@ export const DELETE = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

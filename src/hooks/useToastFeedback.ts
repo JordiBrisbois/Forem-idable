@@ -16,7 +16,7 @@ type UseToastFeedbackOptions = {
 
 export function useToastFeedback(
   feedback: FeedbackValue | null | undefined,
-  options?: UseToastFeedbackOptions
+  options?: UseToastFeedbackOptions,
 ) {
   const previousKeyRef = useRef<string | null>(null);
 
@@ -26,7 +26,7 @@ export function useToastFeedback(
       return;
     }
 
-    const type = typeof feedback === "string" ? "info" : feedback.type ?? "info";
+    const type = typeof feedback === "string" ? "info" : (feedback.type ?? "info");
     const message = typeof feedback === "string" ? feedback : feedback.message;
     const key = `${type}:${message}`;
 

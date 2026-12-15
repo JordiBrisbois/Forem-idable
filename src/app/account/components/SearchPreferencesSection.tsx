@@ -6,15 +6,10 @@ type SearchPreferencesSectionProps = {
   onChange: (value: "AND" | "OR") => void;
 };
 
-function SearchPreferencesSectionComponent({
-  value,
-  onChange,
-}: SearchPreferencesSectionProps) {
+function SearchPreferencesSectionComponent({ value, onChange }: SearchPreferencesSectionProps) {
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="text-sm font-medium text-muted-foreground">
-        Mode de recherche par défaut
-      </h3>
+      <h3 className="text-sm font-medium text-muted-foreground">Mode de recherche par défaut</h3>
       <ToggleGroup
         type="single"
         variant="outline"

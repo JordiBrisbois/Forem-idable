@@ -49,30 +49,20 @@ function StatCell({
         : "text-foreground";
 
   return (
-    <div
-      className={`rounded-lg border px-2.5 py-2 text-center sm:px-3 ${styles}`}
-    >
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
+    <div className={`rounded-lg border px-2.5 py-2 text-center sm:px-3 ${styles}`}>
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className={`text-sm font-semibold ${textStyles}`}>{value}</p>
-      <span className="sr-only">{value} {label.toLowerCase()}</span>
+      <span className="sr-only">
+        {value} {label.toLowerCase()}
+      </span>
     </div>
   );
 }
 
-function StatResultCell({
-  accepted,
-  rejected,
-}: {
-  accepted: number;
-  rejected: number;
-}) {
+function StatResultCell({ accepted, rejected }: { accepted: number; rejected: number }) {
   return (
     <div className="rounded-lg border border-border/60 bg-background px-2.5 py-2 text-center sm:px-3">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-        Résultats
-      </p>
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Résultats</p>
       <div className="flex items-center justify-center gap-1 text-sm font-semibold text-foreground">
         <span className="text-[#2F7A3E] dark:text-emerald-300">{accepted}</span>
         <span className="text-muted-foreground">/</span>

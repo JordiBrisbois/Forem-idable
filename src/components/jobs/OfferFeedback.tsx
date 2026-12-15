@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { post } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 
 interface OfferFeedbackProps {
@@ -34,25 +36,15 @@ export function OfferFeedback({
     }
     setIsSaving(true);
     try {
-      const response = await fetch("/api/offers/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ offerId, verdict: next }),
-      });
-
-      if (response.status === 401) {
-        toast.error("Connectez-vous pour donner votre avis.");
-        return;
-      }
-      if (!response.ok) {
-        toast.error("Avis non enregistré.");
-        return;
-      }
-
+      await post("/api/offers/feedback", { offerId, verdict: next });
       setVerdict(next);
       toast.success("Merci, avis enregistré.");
-    } catch {
-      toast.error("Avis non enregistré.");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        toast.error("Connectez-vous pour donner votre avis.");
+      } else {
+        toast.error("Avis non enregistré.");
+      }
     } finally {
       setIsSaving(false);
     }
@@ -81,7 +73,7 @@ export function OfferFeedback({
         size="icon"
         className={cn(
           "size-6 text-muted-foreground",
-          verdict === "irrelevant" && "text-destructive"
+          verdict === "irrelevant" && "text-destructive",
         )}
         aria-label="Offre non pertinente"
         aria-pressed={verdict === "irrelevant"}

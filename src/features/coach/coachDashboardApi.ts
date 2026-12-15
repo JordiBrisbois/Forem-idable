@@ -24,15 +24,14 @@ export async function requestCoachApplicationNote(input: {
       action: input.action,
       content: input.content,
       noteId: input.noteId,
-    }
+    },
   );
 }
 
 export async function fetchManagedUserApiKeys(userId: number) {
-  return get<{ error?: string; apiKeys?: ApiKeySummary[] }>(
-    `/api/admin/users/${userId}/api-keys`,
-    { cache: "no-store" }
-  );
+  return get<{ error?: string; apiKeys?: ApiKeySummary[] }>(`/api/admin/users/${userId}/api-keys`, {
+    cache: "no-store",
+  });
 }
 
 export async function requestCalendarSubscription(input: {
@@ -46,6 +45,6 @@ export async function requestCalendarSubscription(input: {
       scope: input.scope,
       groupId: input.groupId,
       regenerate: input.regenerate === true,
-    }
+    },
   );
 }

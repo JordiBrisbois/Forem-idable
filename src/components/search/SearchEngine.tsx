@@ -48,18 +48,16 @@ export function SearchEngine({
   } = useKeywordParser(initialState?.keywords);
 
   const [selectedLocations, setSelectedLocations] = useState<LocationEntry[]>(
-    initialState?.locations || []
+    initialState?.locations || [],
   );
-  const [booleanMode, setBooleanMode] = useState<BooleanMode>(
-    initialState?.booleanMode || "OR"
-  );
+  const [booleanMode, setBooleanMode] = useState<BooleanMode>(initialState?.booleanMode || "OR");
 
   // The objective is kept in the query (URL, history, coaching) but no longer
   // hard-filters the search, and it does not pre-select anything: contract
   // filters start empty ("all contracts") and are driven by the available data.
   const goal: SearchGoal = initialState?.goal ?? runtimeConfig.defaults.searchGoal;
   const [contractTypes, setContractTypes] = useState<ContractType[]>(
-    initialState?.contractTypes ?? []
+    initialState?.contractTypes ?? [],
   );
   const contractTypeOptions = useContractTypeOptions();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -118,8 +116,8 @@ export function SearchEngine({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Astuce : vous pouvez tout taper (« développeur Namur CDI ») ou préciser le lieu et
-        le contrat avec les filtres ci-dessous.
+        Astuce : vous pouvez tout taper (« développeur Namur CDI ») ou préciser le lieu et le
+        contrat avec les filtres ci-dessous.
       </p>
 
       <div className="flex flex-col gap-3 border-t border-border/50 pt-3">
@@ -148,9 +146,7 @@ export function SearchEngine({
             {contractTypeOptions.map((option) => (
               <ToggleGroupItem key={option.type} value={option.type} className="px-3">
                 {option.label}
-                {typeof option.count === "number" && option.count > 0
-                  ? ` (${option.count})`
-                  : ""}
+                {typeof option.count === "number" && option.count > 0 ? ` (${option.count})` : ""}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -178,4 +174,3 @@ export function SearchEngine({
     </div>
   );
 }
-

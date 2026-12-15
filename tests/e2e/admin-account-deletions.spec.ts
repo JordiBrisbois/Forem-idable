@@ -117,7 +117,9 @@ test("admin can approve and complete an account deletion request", async ({ page
   await page.goto("/admin?section=suppression-comptes");
 
   await expect(page.getByRole("main").getByText("Administration", { exact: true })).toBeVisible();
-  await expect(page.getByRole("main").getByText("Demandes de suppression", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Demandes de suppression", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("main").getByText("Camille Rousseau", { exact: true })).toBeVisible();
 
   await page.getByLabel("Note de revue").fill("Demande validée après vérification.");
@@ -127,7 +129,7 @@ test("admin can approve and complete an account deletion request", async ({ page
   await page.getByRole("button", { name: "Finaliser" }).click();
 
   await expect(
-    page.getByRole("alertdialog", { name: "Finaliser la suppression du compte" })
+    page.getByRole("alertdialog", { name: "Finaliser la suppression du compte" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
 
@@ -225,7 +227,9 @@ test("admin can reject an account deletion request without breaking the page", a
 
   await page.goto("/admin?section=suppression-comptes");
 
-  await expect(page.getByRole("main").getByText("Demandes de suppression", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("Demandes de suppression", { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Note de revue").fill("Compte conservé après vérification.");
   await page.getByRole("button", { name: "Refuser" }).click();
 

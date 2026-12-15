@@ -18,7 +18,7 @@ export function fetchConversations() {
 
 export async function fetchConversationDetail(
   conversationId: number,
-  options?: { markAsRead?: boolean }
+  options?: { markAsRead?: boolean },
 ) {
   if (options?.markAsRead) {
     await post<Record<string, never>>(`/api/messages/conversations/${conversationId}/read`);
@@ -26,7 +26,7 @@ export async function fetchConversationDetail(
 
   return get<{ conversation?: ConversationDetail }>(
     `/api/messages/conversations/${conversationId}`,
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
 }
 
@@ -44,7 +44,7 @@ export function fetchTrackedApplications() {
 export function postConversationMessage(conversationId: number, content: string) {
   return post<{ cleared?: boolean; message?: ConversationMessage }>(
     `/api/messages/conversations/${conversationId}/messages`,
-    { content }
+    { content },
   );
 }
 
@@ -54,7 +54,7 @@ export function createTrackedApplication(job: Job) {
 
 export function removeConversationMessage(conversationId: number, messageId: number) {
   return del<{ message?: ConversationMessage }>(
-    `/api/messages/conversations/${conversationId}/messages/${messageId}`
+    `/api/messages/conversations/${conversationId}/messages/${messageId}`,
   );
 }
 

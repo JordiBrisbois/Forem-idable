@@ -18,5 +18,5 @@ export const POST = withExternalHandler(
 
     const response = await createExternalSharedNote(actor, applicationId, body.content);
     return NextResponse.json(response, { status: 201 });
-  }
+  },
 );

@@ -11,7 +11,7 @@ export const offerDetailsService = {
    */
   async getByOfferId(
     offerId: string,
-    options?: { signal?: AbortSignal }
+    options?: { signal?: AbortSignal },
   ): Promise<OfferDetails | null> {
     try {
       const { data } = await fetchOfferDetails(offerId, options?.signal);

@@ -18,7 +18,7 @@ export function patchConversationPreview(
     content: string | null;
     unreadDelta?: number;
     unreadCount?: number;
-  }
+  },
 ) {
   const next = items.map((entry) =>
     entry.id === message.conversationId
@@ -31,7 +31,7 @@ export function patchConversationPreview(
               ? Math.max(0, message.unreadCount)
               : Math.max(0, entry.unreadCount + (message.unreadDelta ?? 0)),
         }
-      : entry
+      : entry,
   );
 
   return sortConversationPreviews(next);
@@ -39,7 +39,7 @@ export function patchConversationPreview(
 
 export function markConversationPreviewAsRead(
   items: ConversationPreview[],
-  conversationId: number
+  conversationId: number,
 ) {
   return items.map((entry) =>
     entry.id === conversationId
@@ -47,14 +47,14 @@ export function markConversationPreviewAsRead(
           ...entry,
           unreadCount: 0,
         }
-      : entry
+      : entry,
   );
 }
 
 export function appendMessageToConversation(
   conversation: ConversationDetail | null,
   message: ConversationMessage,
-  userId?: number
+  userId?: number,
 ) {
   const normalizedMessage =
     userId && message.author?.userId !== null

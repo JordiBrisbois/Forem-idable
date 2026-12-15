@@ -64,66 +64,69 @@ export function useCoachGroupActions(input: {
   setIsDeletingGroup: Dispatch<SetStateAction<boolean>>;
   updateGroupLocally: (
     groupId: number,
-    patch: { name?: string; programId?: number | null; programName?: string | null }
+    patch: { name?: string; programId?: number | null; programName?: string | null },
   ) => void;
 }) {
-  const createGroup = useCallback(async (program?: { id: number; name: string }) => {
-    const trimmedGroupName = input.groupName.trim();
-    if (!trimmedGroupName) return;
+  const createGroup = useCallback(
+    async (program?: { id: number; name: string }) => {
+      const trimmedGroupName = input.groupName.trim();
+      if (!trimmedGroupName) return;
 
-    const temporaryGroupId = -Date.now();
-    const createdAt = new Date().toISOString();
-    const creatorEmail = input.user?.email ?? input.dashboard?.viewer.email ?? "";
-    const creatorRole = input.user?.role;
-    const creatorIsStaff = canCoach(creatorRole);
+      const temporaryGroupId = -Date.now();
+      const createdAt = new Date().toISOString();
+      const creatorEmail = input.user?.email ?? input.dashboard?.viewer.email ?? "";
+      const creatorRole = input.user?.role;
+      const creatorIsStaff = canCoach(creatorRole);
 
-    input.addGroupLocally({
-      id: temporaryGroupId,
-      name: trimmedGroupName,
-      createdAt,
-      createdBy: {
-        id: input.user?.id ?? 0,
-        email: creatorEmail,
-        firstName: input.user?.firstName ?? "",
-        lastName: input.user?.lastName ?? "",
-      },
-      managerCoachId: creatorIsStaff ? input.user?.id ?? null : null,
-      programId: program?.id ?? null,
-      programName: program?.name ?? null,
-      initialCoach: creatorIsStaff
-        ? {
-            id: input.user?.id ?? 0,
-            email: creatorEmail,
-            firstName: input.user?.firstName ?? "",
-            lastName: input.user?.lastName ?? "",
-            role: creatorRole ?? "coach",
-            lastSeenAt: null,
-          }
-        : null,
-    });
+      input.addGroupLocally({
+        id: temporaryGroupId,
+        name: trimmedGroupName,
+        createdAt,
+        createdBy: {
+          id: input.user?.id ?? 0,
+          email: creatorEmail,
+          firstName: input.user?.firstName ?? "",
+          lastName: input.user?.lastName ?? "",
+        },
+        managerCoachId: creatorIsStaff ? (input.user?.id ?? null) : null,
+        programId: program?.id ?? null,
+        programName: program?.name ?? null,
+        initialCoach: creatorIsStaff
+          ? {
+              id: input.user?.id ?? 0,
+              email: creatorEmail,
+              firstName: input.user?.firstName ?? "",
+              lastName: input.user?.lastName ?? "",
+              role: creatorRole ?? "coach",
+              lastSeenAt: null,
+            }
+          : null,
+      });
 
-    try {
-      const { data } = await createCoachGroup(trimmedGroupName, program?.id);
+      try {
+        const { data } = await createCoachGroup(trimmedGroupName, program?.id);
 
-      if (data.group?.id) {
-        input.replaceGroupIdLocally(temporaryGroupId, data.group.id);
+        if (data.group?.id) {
+          input.replaceGroupIdLocally(temporaryGroupId, data.group.id);
+        }
+      } catch {
+        input.removeGroupLocally(temporaryGroupId);
+        input.setFeedback("Création de la cohorte impossible.");
+        return;
       }
-    } catch {
-      input.removeGroupLocally(temporaryGroupId);
-      input.setFeedback("Création de la cohorte impossible.");
-      return;
-    }
 
-    input.setUndoAction(null);
-    input.setGroupName("");
-    input.setIsCreateGroupOpen(false);
-    input.setFeedback(`Cohorte créée : ${trimmedGroupName}.`);
-  }, [input]);
+      input.setUndoAction(null);
+      input.setGroupName("");
+      input.setIsCreateGroupOpen(false);
+      input.setFeedback(`Cohorte créée : ${trimmedGroupName}.`);
+    },
+    [input],
+  );
 
   const updateGroup = useCallback(
     async (
       groupId: number,
-      changes: { name: string; programId: number | null; programName: string | null }
+      changes: { name: string; programId: number | null; programName: string | null },
     ) => {
       const previous = input.dashboard?.groups.find((group) => group.id === groupId);
       if (!previous) {
@@ -144,7 +147,7 @@ export function useCoachGroupActions(input: {
           programName: previous.programName,
         });
         input.setFeedback(
-          error instanceof Error ? error.message : "Mise à jour de la cohorte impossible."
+          error instanceof Error ? error.message : "Mise à jour de la cohorte impossible.",
         );
         return;
       }
@@ -153,7 +156,7 @@ export function useCoachGroupActions(input: {
       input.setEditGroupTarget(null);
       input.setFeedback("Cohorte mise à jour.");
     },
-    [input]
+    [input],
   );
 
   const addMember = useCallback(
@@ -171,7 +174,7 @@ export function useCoachGroupActions(input: {
       input.setMemberPickerGroupId(null);
       input.setFeedback("Membre ajouté à la cohorte.");
     },
-    [input]
+    [input],
   );
 
   const addCoach = useCallback(
@@ -189,7 +192,7 @@ export function useCoachGroupActions(input: {
       input.setCoachPickerGroupId(null);
       input.setFeedback("Coach attribué à la cohorte.");
     },
-    [input]
+    [input],
   );
 
   const setGroupManager = useCallback(
@@ -210,7 +213,7 @@ export function useCoachGroupActions(input: {
                     ...entry,
                     managerCoachId: previousManagerId,
                   }
-                : entry
+                : entry,
             ),
           };
         });
@@ -222,7 +225,7 @@ export function useCoachGroupActions(input: {
       input.setUndoAction(null);
       input.setFeedback("Responsable de la cohorte mis à jour.");
     },
-    [input]
+    [input],
   );
 
   const removeMember = useCallback(
@@ -251,7 +254,7 @@ export function useCoachGroupActions(input: {
       });
       input.setFeedback("Membre retiré de la cohorte.");
     },
-    [input]
+    [input],
   );
 
   const removeAssignedCoach = useCallback(
@@ -266,16 +269,14 @@ export function useCoachGroupActions(input: {
         if (previousManagerId) {
           input.setGroupManagerLocally(groupId, previousManagerId);
         }
-        input.setFeedback(
-          error instanceof Error ? error.message : "Retrait du coach impossible."
-        );
+        input.setFeedback(error instanceof Error ? error.message : "Retrait du coach impossible.");
         return;
       }
 
       input.setUndoAction(null);
       input.setFeedback("Coach retiré de la cohorte.");
     },
-    [input]
+    [input],
   );
 
   const deleteGroup = useCallback(
@@ -287,7 +288,7 @@ export function useCoachGroupActions(input: {
       } catch (error) {
         await input.loadDashboard();
         input.setFeedback(
-          error instanceof Error ? error.message : "Suppression de la cohorte impossible."
+          error instanceof Error ? error.message : "Suppression de la cohorte impossible.",
         );
         input.setIsDeletingGroup(false);
         return;
@@ -297,7 +298,7 @@ export function useCoachGroupActions(input: {
       input.setFeedback("Cohorte supprimée.");
       input.setIsDeletingGroup(false);
     },
-    [input]
+    [input],
   );
 
   const restoreMembership = useCallback(
@@ -315,7 +316,7 @@ export function useCoachGroupActions(input: {
       input.setFeedback("Retrait de la cohorte annulé.");
       return true;
     },
-    [input]
+    [input],
   );
 
   const archiveGroup = useCallback(
@@ -327,7 +328,7 @@ export function useCoachGroupActions(input: {
           groups: current.groups.map((group) =>
             group.id === groupId
               ? { ...group, archivedAt: archived ? new Date().toISOString() : null }
-              : group
+              : group,
           ),
         };
       });
@@ -342,7 +343,7 @@ export function useCoachGroupActions(input: {
             groups: current.groups.map((group) =>
               group.id === groupId
                 ? { ...group, archivedAt: archived ? null : new Date().toISOString() }
-                : group
+                : group,
             ),
           };
         });
@@ -353,7 +354,7 @@ export function useCoachGroupActions(input: {
       input.setUndoAction(null);
       input.setFeedback(archived ? "Cohorte archivée." : "Cohorte désarchivée.");
     },
-    [input]
+    [input],
   );
 
   return {

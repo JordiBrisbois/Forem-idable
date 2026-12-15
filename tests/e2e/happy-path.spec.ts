@@ -194,7 +194,7 @@ async function mockCoachSession(
       jobId: string;
       patch: Partial<Application>;
     }) => Application;
-  }
+  },
 ) {
   let actor: Actor = options.actor ?? "coach";
 
@@ -288,7 +288,7 @@ async function mockUserApplicationsSession(
       jobId: string;
       patch: Partial<Application> & { job?: Partial<Job> };
     }) => Application;
-  }
+  },
 ) {
   await page.route("**/api/auth/me", async (route: Route) => {
     await route.fulfill({
@@ -502,7 +502,7 @@ test("coach can manage private and shared notes from the user sheet", async ({ p
                   content: content ?? entry.content,
                   updatedAt: "2026-03-23T16:03:00.000Z",
                 }
-              : entry
+              : entry,
           ) ?? [];
       }
 
@@ -526,7 +526,9 @@ test("coach can manage private and shared notes from the user sheet", async ({ p
   await expect(privateNoteArea).toHaveValue("Note privée mise à jour");
 
   await page.getByRole("button", { name: "Ajouter une note partagée" }).first().click();
-  const sharedCreateArea = page.getByPlaceholder("Message ou consigne visible par le bénéficiaire...");
+  const sharedCreateArea = page.getByPlaceholder(
+    "Message ou consigne visible par le bénéficiaire...",
+  );
   await sharedCreateArea.fill("Nouvelle note visible");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   await expect(page.getByText("Note partagée enregistrée.")).toBeVisible();
@@ -628,7 +630,7 @@ test("coach can edit a manual application from the user sheet", async ({ page })
   await expect(page.getByText("Candidature spontanée senior").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "WEB" })).toHaveAttribute(
     "href",
-    "https://example.test/manual-1"
+    "https://example.test/manual-1",
   );
 });
 
@@ -659,36 +661,26 @@ test("user can manage follow-up and interview from the applications page", async
   await page.goto("/applications");
 
   await page.getByRole("button", { name: "Relancer" }).first().click();
-  await expect
-    .poll(() => applications[0]?.lastFollowUpAt ?? null)
-    .not.toBeNull();
+  await expect.poll(() => applications[0]?.lastFollowUpAt ?? null).not.toBeNull();
 
   await page.getByRole("button", { name: "Détails", exact: true }).click();
 
   const followUpInput = page.getByLabel("Relance active");
   await followUpInput.fill("2026-04-01");
   await page.getByRole("button", { name: "Mettre à jour la relance" }).click();
-  await expect
-    .poll(() => applications[0]?.followUpDueAt ?? "")
-    .toBe("2026-04-01");
+  await expect.poll(() => applications[0]?.followUpDueAt ?? "").toBe("2026-04-01");
 
   await page.getByRole("button", { name: "Désactiver la relance" }).click();
-  await expect
-    .poll(() => applications[0]?.followUpEnabled)
-    .toBe(false);
+  await expect.poll(() => applications[0]?.followUpEnabled).toBe(false);
   await expect(page.getByText("Relance désactivée pour cette candidature.")).toBeVisible();
 
   await page.getByRole("button", { name: "Activer la relance" }).click();
-  await expect
-    .poll(() => applications[0]?.followUpEnabled)
-    .toBe(true);
+  await expect.poll(() => applications[0]?.followUpEnabled).toBe(true);
 
   await page.getByRole("button", { name: "Entretien" }).last().click();
   const interviewDialog = page.getByRole("dialog");
   await interviewDialog.getByLabel("Date et heure").fill("2026-04-03T14:30");
-  await interviewDialog
-    .getByLabel("Informations pratiques")
-    .fill("Visio RH avec partage d'écran");
+  await interviewDialog.getByLabel("Informations pratiques").fill("Visio RH avec partage d'écran");
   await interviewDialog.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect
@@ -738,7 +730,10 @@ test("user can edit a manual application from the applications page", async ({ p
   await page.getByRole("button", { name: "Éditer" }).click();
   await page.getByLabel("Intitulé").fill("Candidature spontanée senior");
   await page.getByLabel("Lien de l'offre").fill("https://example.test/manual-2");
-  await page.getByRole("button", { name: /^Enregistrer$/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Enregistrer$/ })
+    .first()
+    .click();
 
   await expect(page.getByText("Candidature spontanée senior").first()).toBeVisible();
   await expect(page.getByText("Lien: https://example.test/manual-2")).toBeVisible();

@@ -51,12 +51,14 @@ describe("AuthSidebarPanel", () => {
     render(
       <SidebarProvider>
         <AuthSidebarPanel />
-      </SidebarProvider>
+      </SidebarProvider>,
     );
 
     expect(screen.getByRole("button", { name: "Connexion" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Inscription" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ouvrir le menu du compte" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ouvrir le menu du compte" }),
+    ).not.toBeInTheDocument();
   });
 
   it("renders a compact account trigger for a connected user", () => {
@@ -76,7 +78,7 @@ describe("AuthSidebarPanel", () => {
     render(
       <SidebarProvider>
         <AuthSidebarPanel />
-      </SidebarProvider>
+      </SidebarProvider>,
     );
 
     expect(screen.getByRole("button", { name: "Ouvrir le menu du compte" })).toBeInTheDocument();

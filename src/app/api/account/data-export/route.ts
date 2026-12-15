@@ -4,7 +4,7 @@ import { createUserDataExport, listUserDataExportRequests } from "@/lib/server/c
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Exports indisponibles." },
-  async ({ user }) => NextResponse.json({ requests: await listUserDataExportRequests(user.id) })
+  async ({ user }) => NextResponse.json({ requests: await listUserDataExportRequests(user.id) }),
 );
 
 export const POST = withSessionHandler(
@@ -12,5 +12,5 @@ export const POST = withSessionHandler(
   async ({ user }) => {
     const exportRequest = await createUserDataExport(user);
     return NextResponse.json({ request: exportRequest }, { status: 201 });
-  }
+  },
 );

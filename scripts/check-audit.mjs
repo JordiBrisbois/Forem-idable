@@ -27,6 +27,7 @@ function runAudit() {
       encoding: "utf8",
       shell: true,
       stdio: ["ignore", "pipe", "ignore"],
+      timeout: 60_000,
     });
   } catch (error) {
     if (typeof error.stdout === "string" && error.stdout.trim()) {
@@ -40,9 +41,13 @@ function runAudit() {
 function advisoriesFrom(report) {
   const found = new Map();
   for (const [packageName, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
+    let hasObjectAdvisory = false;
     for (const via of vulnerability.via ?? []) {
       if (typeof via !== "object" || !via) continue;
-      const id = String(via.url ?? "").split("/").pop();
+      hasObjectAdvisory = true;
+      const id = String(via.url ?? "")
+        .split("/")
+        .pop();
       if (!id || found.has(id)) continue;
       found.set(id, {
         id,
@@ -51,11 +56,34 @@ function advisoriesFrom(report) {
         packageNames: new Set([packageName]),
       });
     }
+
+    // A high/critical package whose only `via` entries are dependency names
+    // still blocks: synthesise an advisory instead of silently ignoring it.
+    if (!hasObjectAdvisory && BLOCKING.has(vulnerability.severity)) {
+      const viaNames = (vulnerability.via ?? [])
+        .filter((entry) => typeof entry === "string")
+        .join(", ");
+      const id = `transitive:${packageName}`;
+      if (!found.has(id)) {
+        found.set(id, {
+          id,
+          severity: vulnerability.severity,
+          title: `transitive dependency${viaNames ? ` via ${viaNames}` : ""}`,
+          packageNames: new Set([packageName]),
+        });
+      }
+    }
   }
   return [...found.values()];
 }
 
-const report = JSON.parse(runAudit());
+let report;
+try {
+  report = JSON.parse(runAudit());
+} catch {
+  console.error("npm audit did not return valid JSON.");
+  process.exit(1);
+}
 
 if (report.error) {
   console.error("npm audit returned an error:", report.error.summary ?? report.error);
@@ -86,7 +114,9 @@ if (blocking.length > 0) {
   for (const advisory of blocking) {
     console.error(`  ${advisory.severity.toUpperCase()}  ${advisory.id}  ${advisory.title}`);
   }
-  console.error("\nUpgrade the affected packages, or add a justified entry to ACCEPTED in scripts/check-audit.mjs.");
+  console.error(
+    "\nUpgrade the affected packages, or add a justified entry to ACCEPTED in scripts/check-audit.mjs.",
+  );
   process.exit(1);
 }
 

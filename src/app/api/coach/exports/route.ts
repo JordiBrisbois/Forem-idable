@@ -19,8 +19,7 @@ export const GET = withSessionHandler(
       cohortId,
       format,
     });
-    const body =
-      typeof result.body === "string" ? result.body : new Uint8Array(result.body);
+    const body = typeof result.body === "string" ? result.body : new Uint8Array(result.body);
     return new NextResponse(body, {
       status: 200,
       headers: {
@@ -30,5 +29,5 @@ export const GET = withSessionHandler(
         "X-Export-Rows": String(result.rowCount),
       },
     });
-  }
+  },
 );

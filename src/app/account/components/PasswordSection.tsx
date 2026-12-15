@@ -11,12 +11,7 @@ type PasswordSectionProps = {
   onSubmit: (values: PasswordFormValues) => Promise<void>;
 };
 
-export function PasswordSection({
-  form,
-  canSubmit,
-  isSubmitting,
-  onSubmit,
-}: PasswordSectionProps) {
+export function PasswordSection({ form, canSubmit, isSubmitting, onSubmit }: PasswordSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <h3 className="text-sm font-medium text-muted-foreground">Mot de passe</h3>

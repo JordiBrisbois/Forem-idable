@@ -23,7 +23,7 @@ export const POST = withSessionHandler(
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Trop de messages envoyés. Veuillez patienter." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -49,5 +49,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ message: result });
-  }
+  },
 );

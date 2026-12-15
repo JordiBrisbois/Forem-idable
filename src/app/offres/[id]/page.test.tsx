@@ -59,11 +59,11 @@ describe("offer page", () => {
     expect(screen.getByRole("heading", { name: "Comment postuler" })).toBeVisible();
     expect(screen.getByRole("link", { name: /postuler sur le forem/i })).toHaveAttribute(
       "href",
-      expect.stringContaining("leforem.be")
+      expect.stringContaining("leforem.be"),
     );
     expect(screen.getByRole("link", { name: /voir d'autres offres/i })).toHaveAttribute(
       "href",
-      "/"
+      "/",
     );
   });
 
@@ -118,7 +118,7 @@ describe("offer page back link", () => {
 
     expect(screen.getByRole("link", { name: /revenir à la recherche/i })).toHaveAttribute(
       "href",
-      from
+      from,
     );
   });
 
@@ -127,7 +127,7 @@ describe("offer page back link", () => {
 
     expect(screen.getByRole("link", { name: /voir d'autres offres/i })).toHaveAttribute(
       "href",
-      "/"
+      "/",
     );
     expect(screen.queryByRole("link", { name: /revenir à la recherche/i })).toBeNull();
   });

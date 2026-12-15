@@ -10,7 +10,7 @@ describe("normalizeSearchText", () => {
 
   it("collapses whitespace and trims", () => {
     expect(normalizeSearchText("  technicien   de\n maintenance ")).toBe(
-      "technicien de maintenance"
+      "technicien de maintenance",
     );
   });
 

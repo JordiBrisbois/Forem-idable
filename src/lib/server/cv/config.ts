@@ -22,7 +22,7 @@ export const cvAiConfig = {
   apiKey: process.env.CV_AI_API_KEY?.trim() || "",
   baseUrl: (process.env.CV_AI_BASE_URL?.trim() || "https://api.commandcode.ai/provider/v1").replace(
     /\/+$/,
-    ""
+    "",
   ),
   model: process.env.CV_AI_MODEL?.trim() || "deepseek/deepseek-v4.1-flash",
   dailyLimit: positiveInt(process.env.CV_AI_DAILY_LIMIT, 3),

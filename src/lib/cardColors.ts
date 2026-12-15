@@ -87,7 +87,7 @@ function toClassString(c: StatusCardClasses): string {
 }
 
 export function getStatusCardColors(
-  tone: "info" | "success" | "error" | "warning" | "primary"
+  tone: "info" | "success" | "error" | "warning" | "primary",
 ): StatusCardClasses {
   switch (tone) {
     case "info":
@@ -110,7 +110,7 @@ export function getStatusCardClasses(
   status: string,
   isDue: boolean,
   hasInterview: boolean,
-  hasUnreadCoachUpdate?: boolean
+  hasUnreadCoachUpdate?: boolean,
 ): string {
   if (hasUnreadCoachUpdate) {
     return toClassString(PRIMARY);
@@ -136,7 +136,7 @@ export function getStatusCardClasses(
 export function getApplicationStatusBadgeVariant(
   status: string,
   isDue: boolean,
-  hasInterview: boolean
+  hasInterview: boolean,
 ): "success" | "error" | "info" | "warning" | "secondary" {
   if (status === "accepted") return "success";
   if (status === "rejected") return "error";

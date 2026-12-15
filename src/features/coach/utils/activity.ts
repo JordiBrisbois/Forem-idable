@@ -1,10 +1,4 @@
-import {
-  addDays,
-  differenceInCalendarDays,
-  isAfter,
-  isBefore,
-  startOfDay,
-} from "date-fns";
+import { addDays, differenceInCalendarDays, isAfter, isBefore, startOfDay } from "date-fns";
 import { CoachUserSummary } from "@/types/coach";
 import {
   formatCoachDate,
@@ -29,7 +23,7 @@ export interface CoachRecentActivityItem {
 
 export function buildCoachRecentActivity(
   users: CoachUserSummary[],
-  maxItems = 10
+  maxItems = 10,
 ): CoachRecentActivityItem[] {
   const items: CoachRecentActivityItem[] = [];
 
@@ -103,7 +97,8 @@ export interface CoachPriorityItem {
   detail: string;
   timestamp: string | null;
   computedGoalLabel: string;
-  computedGoalVariant: "default" | "secondary" | "success" | "outline" | "destructive" | "error" | "info" | "warning";
+  computedGoalVariant:
+    "default" | "secondary" | "success" | "outline" | "destructive" | "error" | "info" | "warning";
 }
 
 function computeGoalBadge(user: CoachUserSummary) {
@@ -123,7 +118,8 @@ function comparePriorityItemsByTimestamp(left: CoachPriorityItem, right: CoachPr
   const leftTime = parseTimestamp(left.timestamp);
   const rightTime = parseTimestamp(right.timestamp);
 
-  if (leftTime === null && rightTime === null) return left.userName.localeCompare(right.userName, "fr");
+  if (leftTime === null && rightTime === null)
+    return left.userName.localeCompare(right.userName, "fr");
   if (leftTime === null) return 1;
   if (rightTime === null) return -1;
   if (leftTime !== rightTime) return leftTime - rightTime;
@@ -133,7 +129,7 @@ function comparePriorityItemsByTimestamp(left: CoachPriorityItem, right: CoachPr
 
 export function buildCoachPrioritySections(
   users: CoachUserSummary[],
-  now = new Date()
+  now = new Date(),
 ): CoachPrioritySection[] {
   const startToday = startOfDay(now);
   const interviewWindowEnd = addDays(startToday, 7);
@@ -143,7 +139,9 @@ export function buildCoachPrioritySections(
   const dueItems = beneficiaryUsers
     .filter((user) => !user.hasAcceptedStage)
     .map<CoachPriorityItem | null>((user) => {
-      const dueApplications = user.applications.filter((application) => isApplicationDue(application));
+      const dueApplications = user.applications.filter((application) =>
+        isApplicationDue(application),
+      );
       if (dueApplications.length === 0) {
         return null;
       }
@@ -153,13 +151,18 @@ export function buildCoachPrioritySections(
           application,
           time: parseTimestamp(application.followUpDueAt),
         }))
-        .filter((entry): entry is { application: typeof dueApplications[number]; time: number } => entry.time !== null)
+        .filter(
+          (entry): entry is { application: (typeof dueApplications)[number]; time: number } =>
+            entry.time !== null,
+        )
         .sort((left, right) => left.time - right.time)[0];
       const oldestDueApplication = oldestDue?.application;
       const oldestDueTime = oldestDue?.time;
       const oldestDueCompany = oldestDueApplication?.job.company || "Entreprise non précisée";
       const dueBadgeLabel =
-        dueApplications.length > 1 ? `${oldestDueCompany} + ${dueApplications.length - 1}` : oldestDueCompany;
+        dueApplications.length > 1
+          ? `${oldestDueCompany} + ${dueApplications.length - 1}`
+          : oldestDueCompany;
       const phaseBadge = computeGoalBadge(user);
 
       return {
@@ -213,7 +216,10 @@ export function buildCoachPrioritySections(
           application,
           time: parseTimestamp(application.interviewAt),
         }))
-        .filter((entry): entry is { application: typeof upcomingInterviews[number]; time: number } => entry.time !== null)
+        .filter(
+          (entry): entry is { application: (typeof upcomingInterviews)[number]; time: number } =>
+            entry.time !== null,
+        )
         .sort((left, right) => left.time - right.time)[0];
       const earliestInterviewApplication = earliestInterview?.application;
       const earliestInterviewTime = earliestInterview?.time;
@@ -262,7 +268,10 @@ export function buildCoachPrioritySections(
     })
     .map<CoachPriorityItem | null>((user) => {
       const latestActivityTime = parseTimestamp(user.latestActivityAt);
-      if (latestActivityTime !== null && differenceInCalendarDays(now, new Date(latestActivityTime)) < 14) {
+      if (
+        latestActivityTime !== null &&
+        differenceInCalendarDays(now, new Date(latestActivityTime)) < 14
+      ) {
         return null;
       }
 
@@ -291,7 +300,8 @@ export function buildCoachPrioritySections(
       const leftTime = parseTimestamp(left.timestamp);
       const rightTime = parseTimestamp(right.timestamp);
 
-      if (leftTime === null && rightTime === null) return left.userName.localeCompare(right.userName, "fr");
+      if (leftTime === null && rightTime === null)
+        return left.userName.localeCompare(right.userName, "fr");
       if (leftTime === null) return -1;
       if (rightTime === null) return 1;
       if (leftTime !== rightTime) return leftTime - rightTime;

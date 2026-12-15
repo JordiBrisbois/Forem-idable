@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  deleteCv,
-  getCvStatus,
-  makeCvDefault,
-  requestCvAdvice,
-  uploadCv,
-} from "../api";
+import { deleteCv, getCvStatus, makeCvDefault, requestCvAdvice, uploadCv } from "../api";
 import type { CvAdviceResponse, CvStatus } from "../types";
 
 function errorMessage(error: unknown): string {
@@ -47,9 +41,9 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || status) return;
-    // Status is fetched asynchronously when the panel opens.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void loadStatus();
+    queueMicrotask(() => {
+      void loadStatus();
+    });
   }, [enabled, loadStatus, status]);
 
   const upload = useCallback(
@@ -69,7 +63,7 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
         setIsUploading(false);
       }
     },
-    [applyStatus]
+    [applyStatus],
   );
 
   const remove = useCallback(
@@ -84,7 +78,7 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
         return false;
       }
     },
-    [applyStatus]
+    [applyStatus],
   );
 
   const makeDefault = useCallback(
@@ -98,7 +92,7 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
         return false;
       }
     },
-    [applyStatus]
+    [applyStatus],
   );
 
   const analyze = useCallback(
@@ -109,12 +103,10 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
         const result = await requestCvAdvice(
           offerId,
           includeLetter,
-          selectedProfileId ?? undefined
+          selectedProfileId ?? undefined,
         );
         setAdvice(result);
-        setStatus((current) =>
-          current ? { ...current, quota: result.quota } : current
-        );
+        setStatus((current) => (current ? { ...current, quota: result.quota } : current));
         return true;
       } catch (analyzeError) {
         setError(errorMessage(analyzeError));
@@ -123,7 +115,7 @@ export function useCvAdvisor(offerId: string, enabled: boolean) {
         setIsAnalyzing(false);
       }
     },
-    [offerId, selectedProfileId]
+    [offerId, selectedProfileId],
   );
 
   const selectProfile = useCallback((profileId: number) => {

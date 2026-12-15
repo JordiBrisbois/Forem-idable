@@ -134,7 +134,7 @@ export async function listApiKeysForAdmin(): Promise<AdminApiKeySummary[]> {
 export async function createApiKey(
   userId: number,
   name: string,
-  expiresAt?: string | null
+  expiresAt?: string | null,
 ): Promise<ApiKeyCreateResult> {
   await ensureDatabase();
   if (!orm) throw new Error("Database unavailable");
@@ -238,8 +238,8 @@ export async function requireExternalApiActor(): Promise<ExternalApiActor | null
         isNull(apiKeys.revokedAt),
         or(isNull(apiKeys.expiresAt), gt(apiKeys.expiresAt, new Date())),
         eq(apiKeys.tokenHash, tokenHash),
-        or(eq(users.role, "coach"), eq(users.role, "admin"))
-      )
+        or(eq(users.role, "coach"), eq(users.role, "admin")),
+      ),
     )
     .limit(1);
 

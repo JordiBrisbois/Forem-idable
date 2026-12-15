@@ -34,20 +34,20 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
         published: point.publishedOffers,
         newOffers: point.newOffers,
       })),
-    [history, range]
+    [history, range],
   );
 
   const total = useMemo(() => sumPublished(lastDays(history, range)), [history, range]);
   const best = useMemo(
     () => data.reduce((max, point) => (point.published > max.published ? point : max), data[0]),
-    [data]
+    [data],
   );
   // The mirror's first synchronization imports every existing offer at once: the
   // resulting spike is an artefact of the mirror, not a hiring boom.
   const firstSync = useMemo(() => data.find((point) => point.newOffers > 0), [data]);
   const maxNew = useMemo(
     () => data.reduce((max, point) => Math.max(max, point.newOffers), 0),
-    [data]
+    [data],
   );
   const isFirstSyncSpike = Boolean(firstSync && maxNew > 0 && firstSync.newOffers === maxNew);
 
@@ -63,8 +63,8 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{total.toLocaleString("fr-BE")}</span> offres
-          publiées sur {range} jours
+          <span className="font-medium text-foreground">{total.toLocaleString("fr-BE")}</span>{" "}
+          offres publiées sur {range} jours
           {best ? (
             <>
               {" "}
@@ -92,13 +92,7 @@ export function StatsTrendChart({ history }: { history: DailyPoint[] }) {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="label"
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            minTickGap={24}
-          />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
           <YAxis tickLine={false} axisLine={false} width={36} allowDecimals={false} />
           <ChartTooltip
             cursor={false}

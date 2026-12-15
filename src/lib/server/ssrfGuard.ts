@@ -20,7 +20,10 @@ const ALLOWED_PORTS = new Set(["", "80", "443"]);
 
 function isPrivateIpv4(address: string): boolean {
   const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+  if (
+    parts.length !== 4 ||
+    parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
+  ) {
     return true;
   }
 
@@ -41,7 +44,12 @@ function isPrivateIpv6(address: string): boolean {
 
   if (normalized === "::" || normalized === "::1") return true;
   if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
-  if (normalized.startsWith("fe8") || normalized.startsWith("fe9") || normalized.startsWith("fea") || normalized.startsWith("feb")) {
+  if (
+    normalized.startsWith("fe8") ||
+    normalized.startsWith("fe9") ||
+    normalized.startsWith("fea") ||
+    normalized.startsWith("feb")
+  ) {
     return true;
   }
   if (normalized.startsWith("ff")) return true;
@@ -92,7 +100,11 @@ export async function assertPublicHttpUrl(raw: string): Promise<URL> {
   if (!hostname || BLOCKED_HOSTNAMES.has(hostname)) {
     throw new UnsafeUrlError("Blocked hostname");
   }
-  if (hostname.endsWith(".local") || hostname.endsWith(".internal") || hostname.endsWith(".home.arpa")) {
+  if (
+    hostname.endsWith(".local") ||
+    hostname.endsWith(".internal") ||
+    hostname.endsWith(".home.arpa")
+  ) {
     throw new UnsafeUrlError("Blocked internal hostname");
   }
 

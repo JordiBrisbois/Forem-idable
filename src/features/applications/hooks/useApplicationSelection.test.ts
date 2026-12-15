@@ -29,7 +29,7 @@ describe("useApplicationSelection", () => {
 
   it("starts with empty selection", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     expect(result.current.selectedJobIds.size).toBe(0);
     expect(result.current.isAllSelected).toBe(false);
@@ -37,7 +37,7 @@ describe("useApplicationSelection", () => {
 
   it("toggles a selection on", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     act(() => result.current.toggleSelection("a"));
     expect(result.current.selectedJobIds.has("a")).toBe(true);
@@ -45,7 +45,7 @@ describe("useApplicationSelection", () => {
 
   it("toggles a selection off", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     act(() => result.current.toggleSelection("a"));
     act(() => result.current.toggleSelection("a"));
@@ -54,7 +54,7 @@ describe("useApplicationSelection", () => {
 
   it("selects all visible applications", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     act(() => result.current.toggleSelectAll());
     expect(result.current.isAllSelected).toBe(true);
@@ -65,7 +65,7 @@ describe("useApplicationSelection", () => {
 
   it("deselects all when already all selected", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     act(() => result.current.toggleSelectAll());
     act(() => result.current.toggleSelectAll());
@@ -75,7 +75,7 @@ describe("useApplicationSelection", () => {
 
   it("clears selection", () => {
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: visible, allApplications: all })
+      useApplicationSelection({ visibleApplications: visible, allApplications: all }),
     );
     act(() => result.current.toggleSelection("a"));
     act(() => result.current.clearSelection());
@@ -89,7 +89,7 @@ describe("useApplicationSelection", () => {
       { ...buildApp("c"), followUpEnabled: true, status: "accepted" as const },
     ];
     const { result } = renderHook(() =>
-      useApplicationSelection({ visibleApplications: apps, allApplications: apps })
+      useApplicationSelection({ visibleApplications: apps, allApplications: apps }),
     );
     act(() => result.current.toggleSelection("a"));
     act(() => result.current.toggleSelection("b"));

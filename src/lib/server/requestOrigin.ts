@@ -34,10 +34,7 @@ function getReceivedOrigin(request: NextRequest) {
   }
 }
 
-export function rejectCrossOriginRequest(
-  request: NextRequest,
-  options?: { requestId?: string }
-) {
+export function rejectCrossOriginRequest(request: NextRequest, options?: { requestId?: string }) {
   const forbiddenBody = options?.requestId
     ? { error: "Requête interdite.", requestId: options.requestId }
     : { error: "Requête interdite." };

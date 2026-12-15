@@ -26,17 +26,14 @@ import { useScoutPageState } from "@/features/scout/hooks/useScoutPageState";
 import { ScoutResult } from "@/features/scout/scoutSchemas";
 import { scrapeCompanyEmails } from "@/features/scout/scoutApi";
 
-const ScoutResultsMap = dynamic(
-  () => import("@/features/scout/components/ScoutResultsMap"),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border/60 text-sm text-muted-foreground">
-        Chargement de la carte…
-      </div>
-    ),
-  }
-);
+const ScoutResultsMap = dynamic(() => import("@/features/scout/components/ScoutResultsMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[480px] items-center justify-center rounded-2xl border border-border/60 text-sm text-muted-foreground">
+      Chargement de la carte…
+    </div>
+  ),
+});
 
 function ScoutPageContent() {
   const { user } = useAuth();
@@ -54,9 +51,7 @@ function ScoutPageContent() {
         <Card>
           <CardContent className="p-8 text-center">
             <h1 className="text-2xl font-bold">Connexion requise</h1>
-            <p className="mt-2 text-muted-foreground">
-              Connectez-vous pour utiliser le Scout.
-            </p>
+            <p className="mt-2 text-muted-foreground">Connectez-vous pour utiliser le Scout.</p>
           </CardContent>
         </Card>
       </div>
@@ -81,19 +76,16 @@ function ScoutPageContent() {
         return;
       }
       toast.success(
-        `${emails.length} email${emails.length > 1 ? "s" : ""} trouvé${emails.length > 1 ? "s" : ""}.`
+        `${emails.length} email${emails.length > 1 ? "s" : ""} trouvé${emails.length > 1 ? "s" : ""}.`,
       );
       if (page.activeJob) await page.loadJobDetail(page.activeJob.id);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Recherche d'emails impossible."
-      );
+      toast.error(error instanceof Error ? error.message : "Recherche d'emails impossible.");
     }
   };
 
   const showResults =
-    Boolean(page.activeJob) &&
-    (page.results.length > 0 || page.activeJob?.status === "completed");
+    Boolean(page.activeJob) && (page.results.length > 0 || page.activeJob?.status === "completed");
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -104,8 +96,8 @@ function ScoutPageContent() {
             <h1 className="text-2xl font-black tracking-tight">Scout</h1>
           </div>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Trouvez les entreprises autour d&apos;une zone. Les contacts déjà explorés sont
-            partagés entre les utilisateurs.
+            Trouvez les entreprises autour d&apos;une zone. Les contacts déjà explorés sont partagés
+            entre les utilisateurs.
           </p>
         </div>
 
@@ -119,7 +111,11 @@ function ScoutPageContent() {
             Missions
             <Badge variant="secondary">{page.jobs.length}</Badge>
           </Button>
-          <Button variant="outline" onClick={() => setIsCompaniesOpen(true)} className="w-fit gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsCompaniesOpen(true)}
+            className="w-fit gap-2"
+          >
             <Building2 className="size-4" />
             Entreprises
           </Button>
@@ -176,10 +172,7 @@ function ScoutPageContent() {
             <TabsContent value="map">
               <ScoutResultsMap
                 results={page.results}
-                center={[
-                  Number(page.activeJob?.lat) || 50.5,
-                  Number(page.activeJob?.lon) || 4.5,
-                ]}
+                center={[Number(page.activeJob?.lat) || 50.5, Number(page.activeJob?.lon) || 4.5]}
                 radiusMeters={page.activeJob?.radius ?? 5000}
               />
             </TabsContent>
@@ -190,8 +183,8 @@ function ScoutPageContent() {
               <MapPin className="size-6 text-muted-foreground" />
               <p className="font-medium">Choisissez une zone pour commencer.</p>
               <p className="max-w-sm text-sm text-muted-foreground">
-                La découverte utilise OpenStreetMap. Le scraping des emails est une étape
-                séparée, plus lente et limitée.
+                La découverte utilise OpenStreetMap. Le scraping des emails est une étape séparée,
+                plus lente et limitée.
               </p>
               <Button onClick={() => setIsComposerOpen(true)} className="mt-2 gap-2">
                 <Plus className="size-4" />
@@ -239,9 +232,7 @@ export default function ScoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-muted-foreground">
-          Chargement…
-        </div>
+        <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-muted-foreground">Chargement…</div>
       }
     >
       <ScoutPageContent />

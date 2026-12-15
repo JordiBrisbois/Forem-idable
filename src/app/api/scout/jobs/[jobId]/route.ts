@@ -1,21 +1,9 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import { db, ensureDatabase } from "@/lib/server/db";
 import { parseRouteId } from "@/lib/server/routeParams";
-import { toScoutJob, type ScoutJobRow } from "@/lib/server/scoutJobView";
+import { toScoutJob } from "@/lib/server/scoutJobView";
+import { deleteScoutJob, getScoutJobForUser, getScoutJobOwnerId } from "@/lib/server/scoutJobs";
 import { notifyScoutJobChanged } from "@/lib/server/realtimePublishers";
-
-function safeJson(value: unknown) {
-  if (value === null || value === undefined) return value;
-  if (typeof value === "string") {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
-    }
-  }
-  return value;
-}
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Chargement impossible." },
@@ -25,67 +13,19 @@ export const GET = withSessionHandler(
       return NextResponse.json({ error: "ID invalide." }, { status: 400 });
     }
 
-    await ensureDatabase();
-    const jobResult = await db.query<ScoutJobRow & { user_id: number }>(
-      `SELECT id, status, query, lat, lon, radius, categories, scrape_emails, total_steps, completed_steps, result_count, error_message, created_at, completed_at, user_id
-       FROM scout_jobs
-       WHERE id = $1`,
-      [jobId]
-    );
-
-    const job = jobResult.rows[0];
-    if (!job) {
+    const data = await getScoutJobForUser(jobId);
+    if (!data) {
       return NextResponse.json({ error: "Job introuvable." }, { status: 404 });
     }
-    if (Number(job.user_id) !== user.id) {
+    if (Number(data.job.user_id) !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const resultsResult = await db.query<{
-      id: number;
-      name: string;
-      type: string;
-      email: string | null;
-      website: string | null;
-      phone: string | null;
-      address: string | null;
-      lat: string | null;
-      lon: string | null;
-      town: string | null;
-      email_source: string;
-      all_emails: string;
-      osm_id: number | null;
-      company_id: number | null;
-      shared: boolean;
-    }>(
-      `SELECT id, name, type, email, website, phone, address, lat, lon, town, email_source, all_emails, osm_id, company_id, shared
-       FROM scout_results
-       WHERE job_id = $1
-       ORDER BY name ASC`,
-      [jobId]
-    );
-
     return NextResponse.json({
-      job: toScoutJob(job),
-      results: resultsResult.rows.map((r) => ({
-        id: r.id,
-        name: r.name,
-        type: r.type,
-        email: r.email,
-        website: r.website,
-        phone: r.phone,
-        address: r.address,
-        lat: r.lat,
-        lon: r.lon,
-        town: r.town,
-        emailSource: r.email_source,
-        allEmails: safeJson(r.all_emails),
-        osmId: r.osm_id,
-        companyId: r.company_id,
-        shared: r.shared,
-      })),
+      job: toScoutJob(data.job),
+      results: data.results,
     });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -96,20 +36,16 @@ export const DELETE = withSessionHandler(
       return NextResponse.json({ error: "ID invalide." }, { status: 400 });
     }
 
-    await ensureDatabase();
-    const check = await db.query<{ user_id: number }>(
-      `SELECT user_id FROM scout_jobs WHERE id = $1`,
-      [jobId]
-    );
-    if (check.rows.length === 0) {
+    const ownerId = await getScoutJobOwnerId(jobId);
+    if (ownerId === null) {
       return NextResponse.json({ error: "Job introuvable." }, { status: 404 });
     }
-    if (Number(check.rows[0].user_id) !== user.id) {
+    if (ownerId !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await db.query(`DELETE FROM scout_jobs WHERE id = $1`, [jobId]);
+    await deleteScoutJob(jobId);
     void notifyScoutJobChanged(user.id);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

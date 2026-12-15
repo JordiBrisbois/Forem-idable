@@ -6,7 +6,11 @@ import { db, ensureDatabase } from "@/lib/server/db";
 import { NotFoundError, ValidationError } from "@/lib/server/errors";
 import { listApplicationRecordsFromRelationalStoreByUsers } from "@/lib/server/applicationStore";
 import { UserRole } from "@/types/auth";
-import { CalendarFeedApplicationRow, CalendarSubscriptionScope, CalendarSubscriptionSummary } from "@/types/calendar";
+import {
+  CalendarFeedApplicationRow,
+  CalendarSubscriptionScope,
+  CalendarSubscriptionSummary,
+} from "@/types/calendar";
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -33,7 +37,7 @@ async function getGroupById(groupId: number) {
      FROM coach_groups
      WHERE id = $1
      LIMIT 1`,
-    [groupId]
+    [groupId],
   );
 
   return result.rows[0] ?? null;
@@ -43,7 +47,7 @@ async function resolveSubscriptionTarget(input: {
   scope: CalendarSubscriptionScope;
   groupId?: number | null;
 }) {
-  const groupId = input.scope === "group" ? input.groupId ?? null : null;
+  const groupId = input.scope === "group" ? (input.groupId ?? null) : null;
 
   if (input.scope !== "group") {
     return {
@@ -88,7 +92,7 @@ async function createSubscription(input: {
                created_at,
                last_used_at,
                group_id`,
-    [input.scope, input.groupId, tokenHash, keyPrefix, lastFour, input.createdBy]
+    [input.scope, input.groupId, tokenHash, keyPrefix, lastFour, input.createdBy],
   );
 
   return {
@@ -159,7 +163,7 @@ export async function regenerateCalendarSubscription(input: {
      WHERE scope = $1
        AND group_id IS NOT DISTINCT FROM $2
        AND revoked_at IS NULL`,
-    [input.scope, target.groupId]
+    [input.scope, target.groupId],
   );
 
   const created = await createSubscription({
@@ -199,7 +203,7 @@ export async function resolveCalendarSubscription(token: string) {
      WHERE calendar_subscriptions.token_hash = $1
        AND calendar_subscriptions.revoked_at IS NULL
      LIMIT 1`,
-    [hashToken(token)]
+    [hashToken(token)],
   );
 
   return result.rows[0] ?? null;
@@ -211,7 +215,7 @@ export async function touchCalendarSubscriptionUsage(subscriptionId: number) {
     `UPDATE calendar_subscriptions
      SET last_used_at = NOW()
      WHERE id = $1`,
-    [subscriptionId]
+    [subscriptionId],
   );
 }
 
@@ -258,22 +262,25 @@ export async function listCalendarFeedRowsForGroup(groupId: number): Promise<{
      INNER JOIN users ON users.id = coach_group_members.user_id
      WHERE coach_group_members.group_id = $1
      ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
-    [groupId]
+    [groupId],
   );
 
   const memberIds = membersResult.rows.map((row) => row.id);
   const applications = await listApplicationsForUsers(memberIds);
   const membersById = new Map(
-    membersResult.rows.map((row) => [
-      row.id,
-      {
-        userId: row.id,
-        userEmail: row.email,
-        userFirstName: row.first_name,
-        userLastName: row.last_name,
-        groupNames: target.groupName ? [target.groupName] : [],
-      },
-    ] as const)
+    membersResult.rows.map(
+      (row) =>
+        [
+          row.id,
+          {
+            userId: row.id,
+            userEmail: row.email,
+            userFirstName: row.first_name,
+            userLastName: row.last_name,
+            groupNames: target.groupName ? [target.groupName] : [],
+          },
+        ] as const,
+    ),
   );
 
   const rows = buildCalendarFeedRows({
@@ -293,7 +300,7 @@ async function resolveCalendarActorScope(actorId: number) {
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [actorId]
+    [actorId],
   );
 
   const role = actorResult.rows[0]?.role;
@@ -312,7 +319,7 @@ async function resolveCalendarActorScope(actorId: number) {
     `SELECT group_id
      FROM coach_group_coaches
      WHERE user_id = $1`,
-    [actorId]
+    [actorId],
   );
 
   return {
@@ -352,22 +359,25 @@ export async function listCalendarFeedRowsForAllGroups(actorId: number): Promise
      WHERE ($1::bigint[] IS NULL OR coach_group_members.group_id = ANY($1::bigint[]))
      GROUP BY users.id, users.email, users.first_name, users.last_name
      ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
-    [actorScope.managedGroupIds]
+    [actorScope.managedGroupIds],
   );
 
   const memberIds = membersResult.rows.map((row) => row.id);
   const applications = await listApplicationsForUsers(memberIds);
   const membersById = new Map(
-    membersResult.rows.map((row) => [
-      row.id,
-      {
-        userId: row.id,
-        userEmail: row.email,
-        userFirstName: row.first_name,
-        userLastName: row.last_name,
-        groupNames: row.group_names,
-      },
-    ] as const)
+    membersResult.rows.map(
+      (row) =>
+        [
+          row.id,
+          {
+            userId: row.id,
+            userEmail: row.email,
+            userFirstName: row.first_name,
+            userLastName: row.last_name,
+            groupNames: row.group_names,
+          },
+        ] as const,
+    ),
   );
 
   const rows = buildCalendarFeedRows({
@@ -376,10 +386,9 @@ export async function listCalendarFeedRowsForAllGroups(actorId: number): Promise
   });
 
   return {
-    calendarName:
-      isAdmin(actorScope.role)
-        ? `${runtimeConfig.app.name} - Toutes les cohortes beneficiaires`
-        : `${runtimeConfig.app.name} - Mes cohortes beneficiaires`,
+    calendarName: isAdmin(actorScope.role)
+      ? `${runtimeConfig.app.name} - Toutes les cohortes beneficiaires`
+      : `${runtimeConfig.app.name} - Mes cohortes beneficiaires`,
     rows,
   };
 }

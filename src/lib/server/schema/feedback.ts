@@ -34,8 +34,8 @@ export const offerSearchFeedback = pgTable(
   (table) => ({
     userOfferIdx: uniqueIndex("offer_search_feedback_user_offer_idx").on(
       table.userId,
-      table.offerId
+      table.offerId,
     ),
     offerIdx: index("offer_search_feedback_offer_idx").on(table.offerId),
-  })
+  }),
 );

@@ -1,13 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  BadgeCheck,
-  Bot,
-  Briefcase,
-  Database,
-  MapPinned,
-  Scale,
-} from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Bot, Briefcase, Database, MapPinned, Scale } from "lucide-react";
 import { runtimeConfig } from "@/config/runtime";
 import {
   ContentPageHeader,
@@ -114,8 +106,8 @@ export default function AboutPage() {
               <p>
                 {projectLabel} réunit dans un même espace la gestion des coachs, des cohortes et des
                 bénéficiaires, le suivi des candidatures et la messagerie. Un utilisateur sans
-                cohorte peut aussi s&apos;en servir en autonomie pour rechercher des offres et conserver
-                ses candidatures.
+                cohorte peut aussi s&apos;en servir en autonomie pour rechercher des offres et
+                conserver ses candidatures.
               </p>
               <p>
                 Le module de recherche d&apos;offres est optionnel. Quand il est activé, les offres
@@ -126,7 +118,10 @@ export default function AboutPage() {
 
             <div className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
               {FEATURES.map((feature) => (
-                <div key={feature.title} className="flex flex-col gap-1 border-l-2 border-border/70 pl-4">
+                <div
+                  key={feature.title}
+                  className="flex flex-col gap-1 border-l-2 border-border/70 pl-4"
+                >
                   <p className="text-sm font-semibold text-foreground">{feature.title}</p>
                   <p className="text-sm leading-6 text-muted-foreground">{feature.description}</p>
                 </div>
@@ -134,7 +129,10 @@ export default function AboutPage() {
             </div>
 
             <div className="mt-6 flex items-start gap-3 rounded-xl border bg-muted/30 p-4 text-sm leading-6 text-muted-foreground">
-              <MapPinned className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <MapPinned
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
               <p>
                 Les données d&apos;offres et de localisation dépendent de fournisseurs externes.
                 Certaines offres peuvent être dupliquées, évoluer rapidement ou ne pas proposer de
@@ -175,8 +173,8 @@ export default function AboutPage() {
                     </p>
                   </div>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    Géocodage des lieux pour la recherche autour d&apos;une adresse et le module Scout.
-                    Seul le texte de recherche est transmis, jamais votre identité.
+                    Géocodage des lieux pour la recherche autour d&apos;une adresse et le module
+                    Scout. Seul le texte de recherche est transmis, jamais votre identité.
                   </p>
                 </li>
               </ul>
@@ -191,16 +189,16 @@ export default function AboutPage() {
           >
             <div className="flex flex-col gap-4 text-base leading-7 text-muted-foreground">
               <p>
-                L&apos;analyse de CV est une fonction facultative, déclenchée par vous. Votre CV et le
-                texte de l&apos;offre sont envoyés au fournisseur d&apos;IA configuré par l&apos;établissement,
-                qui renvoie une critique structurée : points forts appuyés sur le CV, écarts,
-                mots-clés manquants et suggestions de reformulation.
+                L&apos;analyse de CV est une fonction facultative, déclenchée par vous. Votre CV et
+                le texte de l&apos;offre sont envoyés au fournisseur d&apos;IA configuré par
+                l&apos;établissement, qui renvoie une critique structurée : points forts appuyés sur
+                le CV, écarts, mots-clés manquants et suggestions de reformulation.
               </p>
               <p>
                 Le résultat est une aide à la décision. Aucune décision automatisée produisant des
-                effets juridiques n&apos;est prise : vous restez libre de suivre ou non les conseils.
-                Le fournisseur et le modèle sont fixés par configuration, jamais par un compte
-                administrateur, et seuls les CV et offres transmis à cet effet sont traités.
+                effets juridiques n&apos;est prise : vous restez libre de suivre ou non les
+                conseils. Le fournisseur et le modèle sont fixés par configuration, jamais par un
+                compte administrateur, et seuls les CV et offres transmis à cet effet sont traités.
               </p>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
@@ -232,8 +230,8 @@ export default function AboutPage() {
                 : il peut être audité, modifié et auto-hébergé.
               </p>
               <p>
-                Les données d&apos;offres issues de jeux externes, par exemple ODWB / Le Forem, restent
-                publiées sous leurs licences respectives, notamment{" "}
+                Les données d&apos;offres issues de jeux externes, par exemple ODWB / Le Forem,
+                restent publiées sous leurs licences respectives, notamment{" "}
                 <a
                   href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr"
                   target="_blank"
@@ -291,7 +289,10 @@ export default function AboutPage() {
           </ContentSection>
         </div>
 
-        <ContentRail title="Sur cette page" className="hidden self-start lg:sticky lg:top-24 lg:block">
+        <ContentRail
+          title="Sur cette page"
+          className="hidden self-start lg:sticky lg:top-24 lg:block"
+        >
           <nav aria-label="Sommaire de la page À propos">
             <ul className="flex flex-col gap-2 text-sm">
               <li>

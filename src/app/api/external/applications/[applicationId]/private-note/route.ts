@@ -18,5 +18,5 @@ export const PUT = withExternalHandler(
 
     const response = await saveExternalPrivateNote(actor, applicationId, body.content);
     return NextResponse.json(response);
-  }
+  },
 );

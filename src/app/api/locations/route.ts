@@ -3,7 +3,7 @@ import { appendOdwbApiKey } from "@/lib/odwbApiKey";
 import { getLocationsCacheStore } from "@/lib/server/cache";
 import { cachedResource, type LoaderResult } from "@/lib/server/cache/cached";
 import { reserveOdwbCall } from "@/lib/server/cache/budget";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import type { LocationCategory, LocationEntry } from "@/types/location";
@@ -248,7 +248,7 @@ function paginate(
   limit: number,
   source: string,
   cacheSource: string,
-  budgetRemaining?: number
+  budgetRemaining?: number,
 ) {
   return NextResponse.json(
     {
@@ -256,11 +256,15 @@ function paginate(
       total: entries.length,
       source,
     },
-    { headers: cacheHeaders(cacheSource, budgetRemaining) }
+    { headers: cacheHeaders(cacheSource, budgetRemaining) },
   );
 }
 
 export async function GET(request: NextRequest) {
+  return withRequestContext(request, () => handleGet(request));
+}
+
+async function handleGet(request: NextRequest) {
   try {
     const rateLimit = await checkRateLimit({
       scope: "locations",
@@ -270,7 +274,7 @@ export async function GET(request: NextRequest) {
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Trop de requêtes. Réessayez dans quelques instants." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -282,7 +286,7 @@ export async function GET(request: NextRequest) {
       getLocationsCacheStore(),
       LOCATIONS_CACHE_KEY,
       { ttlMs: LOCATIONS_TTL_MS, staleTtlMs: LOCATIONS_STALE_TTL_MS },
-      loadLocations
+      loadLocations,
     );
 
     if (!result.ok) {
@@ -292,7 +296,7 @@ export async function GET(request: NextRequest) {
         {
           status: isBudget ? 200 : result.status || 502,
           headers: cacheHeaders(isBudget ? "budget" : "miss", result.budgetRemaining),
-        }
+        },
       );
     }
 
@@ -302,7 +306,7 @@ export async function GET(request: NextRequest) {
       limitParam,
       result.value.source,
       result.source,
-      result.budgetRemaining
+      result.budgetRemaining,
     );
   } catch (error) {
     logServerEvent({

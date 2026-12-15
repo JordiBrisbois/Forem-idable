@@ -3,12 +3,7 @@
 import { canCoach } from "@/lib/authz";
 
 import { Circle, Clock, UserCheck } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCoachDate } from "@/features/coach/utils";
 import { formatRelativeTime } from "@/features/coach/utils/relativeTime";
 import { CoachUserSummary } from "@/types/coach";
@@ -70,13 +65,17 @@ export function CoachUserActivityMeta({
   const Tag = as;
 
   const lastSeenText = formatRelativeTime(user.lastSeenAt) ?? "N/A";
-  const lastSeenTooltip = buildTooltip("Dernière connexion", formatCoachDate(user.lastSeenAt, true));
+  const lastSeenTooltip = buildTooltip(
+    "Dernière connexion",
+    formatCoachDate(user.lastSeenAt, true),
+  );
   const isCoach = canCoach(user.role);
-  const actionText = formatRelativeTime(isCoach ? user.lastCoachActionAt : user.latestActivityAt) ?? "N/A";
+  const actionText =
+    formatRelativeTime(isCoach ? user.lastCoachActionAt : user.latestActivityAt) ?? "N/A";
   const actionLabel = isCoach ? "Dernière action coach" : "Dernière activité";
   const actionTooltip = buildTooltip(
     actionLabel,
-    formatCoachDate(isCoach ? user.lastCoachActionAt : user.latestActivityAt, isCoach || undefined)
+    formatCoachDate(isCoach ? user.lastCoachActionAt : user.latestActivityAt, isCoach || undefined),
   );
 
   if (compact) {

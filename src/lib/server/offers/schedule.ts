@@ -13,7 +13,7 @@ export function nextRunAfter(
   now: Date,
   intervalMs: number,
   anchorUtcHour = 0,
-  anchorUtcMinute = 5
+  anchorUtcMinute = 5,
 ): Date {
   const period = Math.max(intervalMs, MINUTE_MS);
   const anchor = Date.UTC(
@@ -23,7 +23,7 @@ export function nextRunAfter(
     anchorUtcHour,
     anchorUtcMinute,
     0,
-    0
+    0,
   );
 
   let next = anchor;

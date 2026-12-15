@@ -57,7 +57,7 @@ describe("getOfferDetail", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(saveDetail).toHaveBeenCalledWith(
       "1",
-      expect.objectContaining({ source: "forem-detail-api" })
+      expect.objectContaining({ source: "forem-detail-api" }),
     );
   });
 
@@ -93,7 +93,10 @@ describe("getOfferDetail", () => {
   });
 
   it("falls back to the mirror when the Forem does not know the offer", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ html: "SPA" })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ html: "SPA" })),
+    );
     getPayload.mockResolvedValue({ numerooffreforem: "1", metier: "Peinture industrielle" });
 
     const detail = await getOfferDetail("1");
@@ -104,7 +107,10 @@ describe("getOfferDetail", () => {
   });
 
   it("returns null when neither the Forem nor the mirror knows the offer", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 404 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("nope", { status: 404 })),
+    );
     getPayload.mockResolvedValue(null);
 
     expect(await getOfferDetail("1")).toBeNull();
@@ -112,9 +118,7 @@ describe("getOfferDetail", () => {
 
   it("falls back immediately instead of queuing past the wait cap", async () => {
     const pending: Array<(response: Response) => void> = [];
-    const fetchMock = vi.fn(
-      () => new Promise<Response>((resolve) => pending.push(resolve))
-    );
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve)));
     vi.stubGlobal("fetch", fetchMock);
     setOfferDetailQueueLimitForTests(0);
 

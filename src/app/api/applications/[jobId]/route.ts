@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import {
-  deleteApplicationForUser,
-  updateApplicationForUser,
-} from "@/lib/server/applications";
+import { deleteApplicationForUser, updateApplicationForUser } from "@/lib/server/applications";
 import { normalizeApplicationPatch, patchEnvelopeSchema } from "@/lib/server/requestSchemas";
 
 export const PATCH = withSessionHandler(
@@ -21,7 +18,7 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json({ application });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -29,5 +26,5 @@ export const DELETE = withSessionHandler(
   async ({ user, params }) => {
     await deleteApplicationForUser(user.id, params.jobId as string);
     return NextResponse.json({ success: true });
-  }
+  },
 );

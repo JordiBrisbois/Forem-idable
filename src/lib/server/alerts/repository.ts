@@ -55,7 +55,7 @@ function toRecord(row: typeof jobAlerts.$inferSelect): JobAlertRecord {
 /** Creates an alert for a user. The consent timestamp is recorded implicitly. */
 export async function createJobAlert(
   userId: number,
-  input: JobAlertInput
+  input: JobAlertInput,
 ): Promise<JobAlertRecord> {
   const db = await database();
   const [row] = await db
@@ -201,7 +201,7 @@ export async function deleteAllJobAlerts(userId: number): Promise<number> {
 export async function setJobAlertActive(
   userId: number,
   alertId: number,
-  isActive: boolean
+  isActive: boolean,
 ): Promise<boolean> {
   const db = await database();
   const updated = await db

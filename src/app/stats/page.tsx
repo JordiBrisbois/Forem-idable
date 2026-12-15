@@ -17,25 +17,10 @@ import { StatsExpiringCard } from "@/features/stats/components/StatsExpiringCard
 import { StatsMethodology } from "@/features/stats/components/StatsMethodology";
 import { StatsFiltersBar } from "@/features/stats/components/StatsFiltersBar";
 import { runtimeConfig } from "@/config/runtime";
-import {
-  getOfferStatsCached,
-  refreshOfferStats,
-} from "@/lib/server/stats/repository";
-import {
-  capitalizeLabel,
-  formatStatPercent,
-  toChartData,
-  topEntries,
-} from "@/lib/stats/format";
-import {
-  EMPTY_STATS_FILTERS,
-  hasStatsFilters,
-  parseStatsFilters,
-} from "@/lib/stats/filters";
-import {
-  JOB_FAMILY_LABEL_BY_ID,
-  JOB_FAMILY_TRIGGER_BY_ID,
-} from "@/lib/server/offers/taxonomy";
+import { getOfferStatsCached, refreshOfferStats } from "@/lib/server/stats/repository";
+import { capitalizeLabel, formatStatPercent, toChartData, topEntries } from "@/lib/stats/format";
+import { EMPTY_STATS_FILTERS, hasStatsFilters, parseStatsFilters } from "@/lib/stats/filters";
+import { JOB_FAMILY_LABEL_BY_ID, JOB_FAMILY_TRIGGER_BY_ID } from "@/lib/server/offers/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -125,8 +110,8 @@ export default async function StatsPage({
           {total !== null
             ? `${total.toLocaleString("fr-BE")} offres du Forem actuellement dans notre miroir, `
             : "Les offres du Forem actuellement dans notre miroir, "}
-          analysées par contrat, région, famille de métiers et langue demandée. Données
-          agrégées, sans information personnelle.
+          analysées par contrat, région, famille de métiers et langue demandée. Données agrégées,
+          sans information personnelle.
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Badge variant="outline">
@@ -229,17 +214,12 @@ export default async function StatsPage({
         <CardHeader>
           <CardTitle>Familles de métiers qui recrutent</CardTitle>
           <CardDescription>
-            Offres regroupées par famille professionnelle d&apos;après l&apos;intitulé et le
-            métier. Une offre peut appartenir à plusieurs familles.
+            Offres regroupées par famille professionnelle d&apos;après l&apos;intitulé et le métier.
+            Une offre peut appartenir à plusieurs familles.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <StatsRankedList
-            data={jobFamilyEntries}
-            total={total}
-            columns={2}
-            indicator="2"
-          />
+          <StatsRankedList data={jobFamilyEntries} total={total} columns={2} indicator="2" />
         </CardContent>
       </Card>
 
@@ -249,7 +229,7 @@ export default async function StatsPage({
           <CardDescription>
             {formatStatPercent(
               toChartData(snapshot.byCommune, 15).reduce((sum, entry) => sum + entry.value, 0),
-              total
+              total,
             )}{" "}
             des offres sont concentrées dans ces quinze communes.
           </CardDescription>

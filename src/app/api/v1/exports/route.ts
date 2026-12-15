@@ -20,8 +20,7 @@ export const GET = withExternalHandler(
       cohortId,
       format,
     });
-    const body =
-      typeof result.body === "string" ? result.body : new Uint8Array(result.body);
+    const body = typeof result.body === "string" ? result.body : new Uint8Array(result.body);
     return new NextResponse(body, {
       headers: {
         "Content-Type": result.contentType,
@@ -30,5 +29,5 @@ export const GET = withExternalHandler(
         "X-Export-Rows": String(result.rowCount),
       },
     });
-  }
+  },
 );

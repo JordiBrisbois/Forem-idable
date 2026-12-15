@@ -87,7 +87,7 @@ export function toConversationMessage(row: MessageRow, actorId: number): Convers
 
 function extractForemOfferIdFromText(content: string): { offerId: string; url: string } | null {
   const match = content.match(
-    /https?:\/\/(?:www\.)?leforem\.be\/recherche-offres\/offre-detail\/(\d+)(?:[/?#][^\s]*)?/i
+    /https?:\/\/(?:www\.)?leforem\.be\/recherche-offres\/offre-detail\/(\d+)(?:[/?#][^\s]*)?/i,
   );
   if (!match) {
     return null;

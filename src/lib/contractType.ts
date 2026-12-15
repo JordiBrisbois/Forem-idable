@@ -26,9 +26,7 @@ export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
 };
 
 /** Contract types exposed as search filters (AUTRE is not a useful filter). */
-export const FILTERABLE_CONTRACT_TYPES = CONTRACT_TYPES.filter(
-  (type) => type !== "AUTRE"
-);
+export const FILTERABLE_CONTRACT_TYPES = CONTRACT_TYPES.filter((type) => type !== "AUTRE");
 
 function deaccent(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");

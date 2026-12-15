@@ -19,7 +19,7 @@ import {
 
 export async function getExternalUsers(
   actor: ExternalApiActor,
-  filters: ExternalApiFilters = {}
+  filters: ExternalApiFilters = {},
 ): Promise<ExternalApiUsersResponse> {
   const dashboard = await loadDashboard(actor, {
     userId: filters.userId,
@@ -43,7 +43,7 @@ export async function getExternalUsers(
 
 export async function getExternalUserDetail(
   actor: ExternalApiActor,
-  userId: number
+  userId: number,
 ): Promise<ExternalApiUserDetail | null> {
   const dashboard = await loadDashboard(actor, { userId });
   const user = dashboard.users.find((entry) => entry.id === userId);
@@ -54,7 +54,7 @@ export async function getExternalUserDetail(
 
 export async function getExternalGroups(
   actor: ExternalApiActor,
-  filters: ExternalApiFilters = {}
+  filters: ExternalApiFilters = {},
 ): Promise<ExternalApiGroupsResponse> {
   const dashboard = await loadDashboard(actor, {
     groupId: filters.groupId,
@@ -76,15 +76,15 @@ export async function getExternalGroups(
             `${coach.firstName} ${coach.lastName}`.trim(),
           ]),
         ],
-        filters.search
-      )
+        filters.search,
+      ),
     )
     .map((group) => {
       const members = group.members
         .map((member) => usersById.get(member.id))
         .filter((entry): entry is CoachUserSummary => Boolean(entry));
       const coaches = group.coaches.map((coach) =>
-        toExternalGroupCoachSummary(coach, group.managerCoachId)
+        toExternalGroupCoachSummary(coach, group.managerCoachId),
       );
       const manager = coaches.find((coach) => coach.isManager) ?? null;
 

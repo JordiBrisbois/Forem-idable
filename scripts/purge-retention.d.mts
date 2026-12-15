@@ -16,11 +16,9 @@ export interface RetentionSummary {
   expiredAuditLogs: number;
 }
 
-export function resolveRetentionConfig(
-  env?: NodeJS.ProcessEnv
-): RetentionConfig;
+export function resolveRetentionConfig(env?: NodeJS.ProcessEnv): RetentionConfig;
 
 export function runRetentionPurge(
   client: PoolClient,
-  config?: RetentionConfig
+  config?: RetentionConfig,
 ): Promise<RetentionSummary>;

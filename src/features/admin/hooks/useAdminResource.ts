@@ -46,7 +46,7 @@ export function useAdminResource<T>({
         return typeof updater === "function" ? updater(entries) : updater;
       });
     },
-    [queryClient, queryKey]
+    [queryClient, queryKey],
   );
 
   const load = useCallback(async () => {
@@ -61,11 +61,7 @@ export function useAdminResource<T>({
   const items = useMemo(() => query.data ?? [], [query.data]);
   const isLoading = isAuthorized && query.isPending;
   const loadError =
-    query.error instanceof Error
-      ? query.error.message
-      : query.error
-        ? errorMessage
-        : null;
+    query.error instanceof Error ? query.error.message : query.error ? errorMessage : null;
 
   return useMemo(
     () => ({
@@ -76,6 +72,6 @@ export function useAdminResource<T>({
       isLoading,
       load,
     }),
-    [items, setItems, feedback, loadError, isLoading, load]
+    [items, setItems, feedback, loadError, isLoading, load],
   );
 }

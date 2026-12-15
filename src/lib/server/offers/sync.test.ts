@@ -38,7 +38,7 @@ function snapshot(count: number) {
       normalizeOffer({
         numerooffreforem: String(index + 1),
         titreoffre: `Offre ${index + 1}`,
-      })
+      }),
     ),
     total: count,
   };
@@ -74,7 +74,7 @@ describe("runOffersSync", () => {
 
   it("refuses an empty snapshot instead of wiping the mirror", async () => {
     await expect(runOffersSync({ fetchOffers: async () => snapshot(0) })).rejects.toThrow(
-      "no offers"
+      "no offers",
     );
 
     expect(deleteOffersSyncedBefore).not.toHaveBeenCalled();

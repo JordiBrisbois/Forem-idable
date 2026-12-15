@@ -43,7 +43,8 @@ export function ExportDialog({
         <DialogHeader>
           <DialogTitle>Export CSV avancé</DialogTitle>
           <DialogDescription>
-            Choisissez les colonnes à exporter. Les filtres de recherche actifs seront ajoutés en en-tête.
+            Choisissez les colonnes à exporter. Les filtres de recherche actifs seront ajoutés en
+            en-tête.
           </DialogDescription>
           <div className="pt-1">
             <Badge variant="outline" className="rounded-full">
@@ -65,7 +66,9 @@ export function ExportDialog({
               >
                 <Checkbox
                   checked={checked}
-                  onCheckedChange={(nextChecked) => onToggleColumn(column.key, Boolean(nextChecked))}
+                  onCheckedChange={(nextChecked) =>
+                    onToggleColumn(column.key, Boolean(nextChecked))
+                  }
                 />
                 <span className="font-medium text-foreground">{column.label}</span>
               </label>

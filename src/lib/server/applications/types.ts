@@ -82,7 +82,6 @@ export type ContributorRow = {
   role: CoachNoteAuthor["role"];
 };
 
-
 export type ApplicationNotesAggregate = {
   privateNotesByApplication: Map<number, CoachPrivateNote>;
   sharedNotesByApplication: Map<number, CoachSharedNote[]>;

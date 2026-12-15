@@ -8,7 +8,7 @@ export const GET = withSessionHandler(
   async ({ user }) => {
     const apiKeys = await listApiKeysForUser(user.id);
     return NextResponse.json({ apiKeys });
-  }
+  },
 );
 
 export const POST = withSessionHandler(
@@ -20,5 +20,5 @@ export const POST = withSessionHandler(
   async ({ user, body }) => {
     const result = await createApiKey(user.id, body.name, body.expiresAt);
     return NextResponse.json(result);
-  }
+  },
 );

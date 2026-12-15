@@ -5,19 +5,8 @@ import { useMemo, useState } from "react";
 import { Search, UserMinus, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import {
@@ -56,10 +45,7 @@ export function CoachCohortMembersCard({
     const query = search.trim().toLowerCase();
     if (!query) return members;
     return members.filter((member) =>
-      [getCoachUserDisplayName(member), member.email]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
+      [getCoachUserDisplayName(member), member.email].join(" ").toLowerCase().includes(query),
     );
   }, [members, search]);
 
@@ -124,7 +110,10 @@ export function CoachCohortMembersCard({
                 <TableBody>
                   {visible.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                      <TableCell
+                        colSpan={6}
+                        className="py-8 text-center text-sm text-muted-foreground"
+                      >
                         Aucun participant ne correspond à cette recherche.
                       </TableCell>
                     </TableRow>
@@ -154,9 +143,7 @@ export function CoachCohortMembersCard({
                             </Badge>
                           ) : null}
                         </TableCell>
-                        <TableCell className="hidden lg:table-cell">
-                          {member.dueCount}
-                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">{member.dueCount}</TableCell>
                         <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">
                           {formatCoachDate(member.lastSeenAt, true)}
                         </TableCell>

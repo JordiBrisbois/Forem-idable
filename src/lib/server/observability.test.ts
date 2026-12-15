@@ -10,8 +10,7 @@ import {
   withRequestContext,
 } from "@/lib/server/observability";
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 describe("resolveRequestId", () => {
   it("preserves a valid identifier", () => {
@@ -20,7 +19,15 @@ describe("resolveRequestId", () => {
   });
 
   it("generates a UUID for absent or malformed values", () => {
-    for (const invalid of [undefined, null, "", "   ", "not valid!", "a".repeat(200), "-leading-dash"]) {
+    for (const invalid of [
+      undefined,
+      null,
+      "",
+      "   ",
+      "not valid!",
+      "a".repeat(200),
+      "-leading-dash",
+    ]) {
       expect(resolveRequestId(invalid)).toMatch(UUID_PATTERN);
     }
   });
@@ -29,28 +36,26 @@ describe("resolveRequestId", () => {
 describe("toLogRoute", () => {
   it("redacts known route param values", () => {
     expect(toLogRoute("/api/admin/users/42/plan", { userId: "42" })).toBe(
-      "/api/admin/users/[param]/plan"
+      "/api/admin/users/[param]/plan",
     );
     expect(
       toLogRoute("/api/calendar/subscriptions/frmcal_abc123secret", {
         token: "frmcal_abc123secret",
-      })
+      }),
     ).toBe("/api/calendar/subscriptions/[param]");
   });
 
   it("redacts UUIDs, secret-looking and long opaque segments without params", () => {
-    expect(toLogRoute("/api/x/550e8400-e29b-41d4-a716-446655440000/y")).toBe(
-      "/api/x/[param]/y"
-    );
+    expect(toLogRoute("/api/x/550e8400-e29b-41d4-a716-446655440000/y")).toBe("/api/x/[param]/y");
     expect(toLogRoute("/api/calendar/subscriptions/frmcal_whatever")).toBe(
-      "/api/calendar/subscriptions/[param]"
+      "/api/calendar/subscriptions/[param]",
     );
     expect(toLogRoute(`/api/x/${"a".repeat(40)}`)).toBe("/api/x/[param]");
   });
 
   it("redacts catch-all segments and strips any query string", () => {
     expect(toLogRoute("/api/files/a/b/c", { path: ["a", "b", "c"] })).toBe(
-      "/api/files/[param]/[param]/[param]"
+      "/api/files/[param]/[param]/[param]",
     );
     expect(toLogRoute("/api/offers/search?q=secret&token=abc")).toBe("/api/offers/search");
   });
@@ -112,13 +117,16 @@ describe("structured logging", () => {
   }
 
   it("logServerEvent emits ipHash and a redacted route, never the raw IP", async () => {
-    const request = new NextRequest("https://app.example.test/api/x/550e8400-e29b-41d4-a716-446655440000", {
-      headers: {
-        "x-request-id": "req-log-1",
-        "x-forwarded-for": "203.0.113.7, 10.0.0.1",
-        "user-agent": "vitest",
+    const request = new NextRequest(
+      "https://app.example.test/api/x/550e8400-e29b-41d4-a716-446655440000",
+      {
+        headers: {
+          "x-request-id": "req-log-1",
+          "x-forwarded-for": "203.0.113.7, 10.0.0.1",
+          "user-agent": "vitest",
+        },
       },
-    });
+    );
 
     await withRequestContext(request, async () => {
       logServerEvent({ category: "test", action: "probe", level: "error" });

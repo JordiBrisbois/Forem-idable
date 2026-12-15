@@ -18,5 +18,5 @@ export const PATCH = withSessionHandler(
 
     await setBeneficiaryStage(userId, body.stage, body.reason, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

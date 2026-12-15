@@ -8,10 +8,7 @@ import {
   getLatestSharedCoachNoteAt,
   isApplicationFollowUpDue,
 } from "@/features/applications/utils";
-import {
-  markCoachNoteView,
-  useCoachNoteViews,
-} from "@/features/applications/coachNoteViews";
+import { markCoachNoteView, useCoachNoteViews } from "@/features/applications/coachNoteViews";
 import { JobApplication } from "@/types/application";
 
 interface UseApplicationsInsightsOptions {
@@ -19,10 +16,7 @@ interface UseApplicationsInsightsOptions {
   userId?: number;
 }
 
-export function useApplicationsInsights({
-  applications,
-  userId,
-}: UseApplicationsInsightsOptions) {
+export function useApplicationsInsights({ applications, userId }: UseApplicationsInsightsOptions) {
   const coachNoteViews = useCoachNoteViews(userId);
   const now = useMemo(() => new Date(), []);
 
@@ -34,26 +28,26 @@ export function useApplicationsInsights({
       if (!seenAt) return true;
       return new Date(latestSharedNoteAt).getTime() > new Date(seenAt).getTime();
     },
-    [coachNoteViews]
+    [coachNoteViews],
   );
 
   const dueCount = useMemo(
     () => applications.filter((entry) => isApplicationFollowUpDue(entry)).length,
-    [applications]
+    [applications],
   );
   const dueSummary = useMemo(() => getApplicationsDueSummary(applications), [applications]);
   const upcomingInterviewCount = useMemo(
     () => countUpcomingInterviews(applications, now),
-    [applications, now]
+    [applications, now],
   );
   const closedCount = useMemo(() => countClosedApplications(applications), [applications]);
   const unreadCoachUpdateCount = useMemo(
     () => applications.filter((entry) => hasUnreadCoachUpdate(entry)).length,
-    [applications, hasUnreadCoachUpdate]
+    [applications, hasUnreadCoachUpdate],
   );
   const hasCoachContext = useMemo(
     () => applications.some((entry) => (entry.sharedCoachNotes?.length ?? 0) > 0),
-    [applications]
+    [applications],
   );
 
   const markCoachUpdateSeen = useCallback(
@@ -61,7 +55,7 @@ export function useApplicationsInsights({
       if (!application) return;
       markCoachNoteView(userId, application.job.id, getLatestSharedCoachNoteAt(application));
     },
-    [userId]
+    [userId],
   );
 
   return {

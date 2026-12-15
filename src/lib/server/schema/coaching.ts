@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  bigserial,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { BeneficiaryStage } from "@/types/beneficiaryStage";
 import { users } from "./identity";
 
@@ -9,8 +20,12 @@ export const instanceSettings = pgTable("instance_settings", {
   name: text("name").notNull().default("Forem-idable"),
   locale: text("locale").notNull().default("fr-BE"),
   timezone: text("timezone").notNull().default("Europe/Brussels"),
-  vocabulary: jsonb("vocabulary").notNull().default(sql`'{}'::jsonb`),
-  modules: jsonb("modules").notNull().default(sql`'{}'::jsonb`),
+  vocabulary: jsonb("vocabulary")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  modules: jsonb("modules")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -30,7 +45,7 @@ export const programs = pgTable(
   },
   (table) => ({
     statusIdx: index("programs_status_idx").on(table.status),
-  })
+  }),
 );
 /** Editable labels/order for the fixed lifecycle stages. */
 export const journeyStages = pgTable("journey_stages", {
@@ -49,9 +64,12 @@ export const coachGroups = pgTable(
     createdBy: bigint("created_by", { mode: "number" })
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    managerCoachUserId: bigint("manager_coach_user_id", { mode: "number" }).references(() => users.id, {
-      onDelete: "set null",
-    }),
+    managerCoachUserId: bigint("manager_coach_user_id", { mode: "number" }).references(
+      () => users.id,
+      {
+        onDelete: "set null",
+      },
+    ),
     programId: bigint("program_id", { mode: "number" }).references(() => programs.id, {
       onDelete: "set null",
     }),
@@ -65,9 +83,11 @@ export const coachGroups = pgTable(
   },
   (table) => ({
     createdByIdx: index("coach_groups_created_by_idx").on(table.createdBy),
-    managerCoachUserIdIdx: index("coach_groups_manager_coach_user_id_idx").on(table.managerCoachUserId),
+    managerCoachUserIdIdx: index("coach_groups_manager_coach_user_id_idx").on(
+      table.managerCoachUserId,
+    ),
     archivedAtIdx: index("coach_groups_archived_at_idx").on(table.archivedAt),
-  })
+  }),
 );
 
 /** Many-to-many link between coach groups and their beneficiary members. */
@@ -85,7 +105,7 @@ export const coachGroupMembers = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.groupId, table.userId] }),
     userIdIdx: index("coach_group_members_user_id_idx").on(table.userId),
-  })
+  }),
 );
 
 /** Many-to-many link between coach groups and assigned coaches. */
@@ -103,7 +123,7 @@ export const coachGroupCoaches = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.groupId, table.userId] }),
     userIdIdx: index("coach_group_coaches_user_id_idx").on(table.userId),
-  })
+  }),
 );
 
 /** Historical parcours stage transitions for a beneficiary. */
@@ -123,7 +143,7 @@ export const userStageHistory = pgTable(
   },
   (table) => ({
     userIdIdx: index("user_stage_history_user_id_idx").on(table.userId, table.createdAt),
-  })
+  }),
 );
 
 /** Messaging conversations (group-chat via coachGroupId or 1:1 via direct). */

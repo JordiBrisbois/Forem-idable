@@ -1,10 +1,6 @@
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ContractTypeSelect } from "@/components/jobs/ContractTypeSelect";
 import { getJobExternalUrl } from "@/features/jobs/utils/jobLinks";
@@ -44,9 +40,7 @@ export function OfferDetailsSection({
   onSave,
 }: OfferDetailsSectionProps) {
   const jobUrl =
-    application.job.url && application.job.url !== "#"
-      ? getJobExternalUrl(application.job)
-      : null;
+    application.job.url && application.job.url !== "#" ? getJobExternalUrl(application.job) : null;
 
   if (isManual && isEditingManualDetails) {
     return (

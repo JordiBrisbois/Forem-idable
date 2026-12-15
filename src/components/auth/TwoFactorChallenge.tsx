@@ -78,7 +78,7 @@ export function TwoFactorChallenge({
         toast.error(
           method === "backup"
             ? "Code de secours invalide ou déjà utilisé."
-            : "Code invalide ou expiré."
+            : "Code invalide ou expiré.",
         );
         return;
       }
@@ -133,7 +133,10 @@ export function TwoFactorChallenge({
           checked={trustDevice}
           onCheckedChange={(value) => setTrustDevice(value === true)}
         />
-        <Label htmlFor="trust-device" className="text-xs font-normal leading-5 text-muted-foreground">
+        <Label
+          htmlFor="trust-device"
+          className="text-xs font-normal leading-5 text-muted-foreground"
+        >
           Se souvenir de cet appareil pendant 14 jours. À éviter sur un ordinateur partagé.
         </Label>
       </div>

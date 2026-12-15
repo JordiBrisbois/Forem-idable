@@ -57,7 +57,7 @@ export async function updateInstanceSettings(input: {
        timezone = EXCLUDED.timezone,
        vocabulary = EXCLUDED.vocabulary,
        updated_at = NOW()`,
-    [input.name, input.locale, input.timezone, JSON.stringify(input.vocabulary)]
+    [input.name, input.locale, input.timezone, JSON.stringify(input.vocabulary)],
   );
   void notifyCoachingSettingsChanged();
 
@@ -98,7 +98,7 @@ export async function createProgram(input: {
     `INSERT INTO programs (name, description, status, created_by)
      VALUES ($1, $2, 'active', $3)
      RETURNING id, name, description, status, created_at`,
-    [input.name, input.description, input.actorId]
+    [input.name, input.description, input.actorId],
   );
   const row = result.rows[0];
 
@@ -134,7 +134,7 @@ export async function updateProgram(input: {
        updated_at = NOW()
      WHERE id = $1
      RETURNING id, name, description, status, created_at`,
-    [input.id, input.name ?? null, input.description ?? null, input.status ?? null]
+    [input.id, input.name ?? null, input.description ?? null, input.status ?? null],
   );
   const row = result.rows[0];
   if (!row) throw new NotFoundError("Programme introuvable.");
@@ -176,7 +176,7 @@ export async function listJourneyStages(): Promise<JourneyStageRecord[]> {
 }
 
 export async function updateJourneyStages(
-  stages: Array<{ key: string; label: string; position: number; category: string }>
+  stages: Array<{ key: string; label: string; position: number; category: string }>,
 ): Promise<JourneyStageRecord[]> {
   await ensureDatabase();
   for (const stage of stages) {
@@ -184,7 +184,7 @@ export async function updateJourneyStages(
       `UPDATE journey_stages
        SET label = $2, position = $3, category = $4, updated_at = NOW()
        WHERE key = $1`,
-      [stage.key, stage.label, stage.position, stage.category]
+      [stage.key, stage.label, stage.position, stage.category],
     );
   }
 

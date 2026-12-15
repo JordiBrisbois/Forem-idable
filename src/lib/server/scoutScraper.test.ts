@@ -20,19 +20,22 @@ describe("scrapeEmails SSRF protection", () => {
   it("extracts an email from a public page", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response('<a href="mailto:contact@entreprise.be">Contact</a>', {
-          status: 200,
-          headers: { "content-type": "text/html" },
-        })
-      )
+      vi.fn(
+        async () =>
+          new Response('<a href="mailto:contact@entreprise.be">Contact</a>', {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          }),
+      ),
     );
 
     await expect(scrapeEmails(`https://${PUBLIC_IP}/`)).resolves.toContain("contact@entreprise.be");
   });
 
   it("does not follow redirects", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 301, headers: { location: "http://127.0.0.1/" } }));
+    const fetchMock = vi.fn(
+      async () => new Response(null, { status: 301, headers: { location: "http://127.0.0.1/" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(scrapeEmails(`https://${PUBLIC_IP}/`)).resolves.toEqual([]);

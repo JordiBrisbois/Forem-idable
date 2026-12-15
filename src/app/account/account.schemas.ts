@@ -51,13 +51,12 @@ export type AccountDeletionRequestSummary = {
   reviewNote: string | null;
 };
 
-export const API_KEY_EXPIRY_OPTIONS: Array<{ value: ApiKeyFormValues["expiry"]; label: string }> =
-  [
-    { value: "none", label: "Sans expiration" },
-    { value: "30", label: "Expire dans 30 jours" },
-    { value: "90", label: "Expire dans 90 jours" },
-    { value: "365", label: "Expire dans 365 jours" },
-  ];
+export const API_KEY_EXPIRY_OPTIONS: Array<{ value: ApiKeyFormValues["expiry"]; label: string }> = [
+  { value: "none", label: "Sans expiration" },
+  { value: "30", label: "Expire dans 30 jours" },
+  { value: "90", label: "Expire dans 90 jours" },
+  { value: "365", label: "Expire dans 365 jours" },
+];
 
 export const API_KEY_ENDPOINTS = [
   "/api/external/me",

@@ -23,9 +23,7 @@ export function StatsKpiGrid({ items }: { items: StatKpi[] }) {
               <p className="text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">
                 {formatStatNumber(item.value)}
               </p>
-              {item.hint ? (
-                <p className="text-xs text-muted-foreground">{item.hint}</p>
-              ) : null}
+              {item.hint ? <p className="text-xs text-muted-foreground">{item.hint}</p> : null}
             </div>
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
               <item.icon className="size-4" aria-hidden />

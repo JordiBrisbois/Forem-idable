@@ -18,7 +18,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function extractStoredApplicationLogMetadata(value: unknown, context: string) {
   const jobId =
-    isRecord(value) && isRecord(value.job) && typeof value.job.id === "string" ? value.job.id : null;
+    isRecord(value) && isRecord(value.job) && typeof value.job.id === "string"
+      ? value.job.id
+      : null;
 
   const userIdMatch = context.match(/(?:^|:)user:(\d+)(?::|$)/);
   const coachDashboardMatch = context.match(/^coach-dashboard:(\d+)$/);

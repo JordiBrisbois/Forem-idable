@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { relatedConceptsForKeywords } from "@/lib/server/offers/taxonomy";
+import { withRequestContext } from "@/lib/server/observability";
 
 const bodySchema = z.object({
   keywords: z.array(z.string().min(1).max(80)).max(10).optional(),
@@ -9,6 +10,10 @@ const bodySchema = z.object({
 
 /** Related search suggestions for the current keywords (no database call). */
 export async function POST(request: Request) {
+  return withRequestContext(request, () => handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const limited = await checkRateLimit({
     scope: "offers-related",
     limit: 120,

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { post } from "@/lib/api/client";
 
 /** Recomputes today's snapshot, then refreshes the server-rendered admin page. */
 export function StatsRefreshButton() {
@@ -14,11 +15,7 @@ export function StatsRefreshButton() {
   const refresh = async () => {
     setIsRefreshing(true);
     try {
-      const response = await fetch("/api/admin/stats/refresh", { method: "POST" });
-      if (!response.ok) {
-        toast.error("Le recalcul a échoué.");
-        return;
-      }
+      await post("/api/admin/stats/refresh");
       toast.success("Statistiques recalculées.");
       router.refresh();
     } catch {

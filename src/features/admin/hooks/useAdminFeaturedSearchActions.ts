@@ -31,10 +31,12 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         }
 
         featuredSearchesState.setItems((current) =>
-          [...current, data.featuredSearch!].sort((left, right) => left.sortOrder - right.sortOrder)
+          [...current, data.featuredSearch!].sort(
+            (left, right) => left.sortOrder - right.sortOrder,
+          ),
         );
         featuredSearchesState.setFeedback(
-          `Recherche mise en avant créée: ${data.featuredSearch!.title}.`
+          `Recherche mise en avant créée: ${data.featuredSearch!.title}.`,
         );
         return true;
       } catch {
@@ -45,7 +47,7 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         setSavingFeaturedSearchId(null);
       }
     },
-    [featuredSearchesState]
+    [featuredSearchesState],
   );
 
   const updateFeaturedSearch = useCallback(
@@ -64,10 +66,10 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         featuredSearchesState.setItems((current) =>
           current
             .map((entry) => (entry.id === id ? data.featuredSearch! : entry))
-            .sort((left, right) => left.sortOrder - right.sortOrder)
+            .sort((left, right) => left.sortOrder - right.sortOrder),
         );
         featuredSearchesState.setFeedback(
-          `Recherche mise en avant mise à jour: ${data.featuredSearch!.title}.`
+          `Recherche mise en avant mise à jour: ${data.featuredSearch!.title}.`,
         );
         return true;
       } catch {
@@ -78,7 +80,7 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         setSavingFeaturedSearchId(null);
       }
     },
-    [featuredSearchesState]
+    [featuredSearchesState],
   );
 
   const deleteFeaturedSearch = useCallback(
@@ -98,7 +100,7 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         featuredSearchesState.setFeedback(
           target
             ? `Recherche mise en avant supprimée: ${target.title}.`
-            : "Recherche mise en avant supprimée."
+            : "Recherche mise en avant supprimée.",
         );
         return true;
       } catch {
@@ -108,7 +110,7 @@ export function useAdminFeaturedSearchActions(featuredSearchesState: FeaturedSea
         setIsDeletingFeaturedSearch(false);
       }
     },
-    [featuredSearchesState]
+    [featuredSearchesState],
   );
 
   return {

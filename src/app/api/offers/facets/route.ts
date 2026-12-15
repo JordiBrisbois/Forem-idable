@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { getOfferFacets } from "@/lib/server/offers/repository";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,11 @@ export const dynamic = "force-dynamic";
  * languages. Computed from the local table, so a filter never offers a value
  * that returns nothing and no upstream call is involved.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  return withRequestContext(request, () => handleGet());
+}
+
+async function handleGet() {
   const rateLimit = await checkRateLimit({
     scope: "offers-facets",
     limit: 60,
@@ -42,6 +46,6 @@ export async function GET() {
       action: "facets_failed",
       route: "/api/offers/facets",
     });
-    return NextResponse.json({ regimes: [], sectors: [], languages: [] });
+    return NextResponse.json({ error: "Filtres indisponibles." }, { status: 503 });
   }
 }

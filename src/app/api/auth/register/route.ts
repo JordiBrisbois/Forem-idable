@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       if (!runtimeConfig.features.publicRegistration) {
         return NextResponse.json(
           { error: "Les inscriptions sont fermées. Contactez un administrateur." },
-          { status: 403 }
+          { status: 403 },
         );
       }
 
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json(
           { error: "Trop de tentatives. Réessayez dans quelques minutes." },
-          { status: 429 }
+          { status: 429 },
         );
       }
 
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
             ? "Un compte existe déjà avec cette adresse email."
             : "Inscription impossible. Veuillez réessayer.",
         },
-        { status: isDuplicate ? 409 : 500 }
+        { status: isDuplicate ? 409 : 500 },
       );
     }
   });

@@ -33,7 +33,7 @@ describe("buildOfferFilters", () => {
 
   it("ignores empty keyword and contract selections", () => {
     expect(
-      buildOfferFilters({ ...emptyCriteria, keywords: ["", "   "], contractTypes: [] })
+      buildOfferFilters({ ...emptyCriteria, keywords: ["", "   "], contractTypes: [] }),
     ).toBeUndefined();
   });
 
@@ -64,7 +64,7 @@ describe("buildOfferFilters", () => {
       buildOfferFilters({
         ...emptyCriteria,
         locations: [{ name: "Belgique", type: "Pays" }],
-      })
+      }),
     ).toBeUndefined();
   });
 });
@@ -114,7 +114,7 @@ describe("compiled SQL", () => {
   it("uses learned neighbours for a trade outside the curated lexicon", () => {
     const query = buildOfferFilters(
       { ...emptyCriteria, keywords: ["btp"] },
-      { btp: ["macon", "maconnerie"] }
+      { btp: ["macon", "maconnerie"] },
     );
     const compiled = query ? new PgDialect().sqlToQuery(query) : null;
 
@@ -170,15 +170,11 @@ describe("compiled SQL", () => {
     expect(query?.sql).toContain("&&");
     expect(query?.sql).toContain("::text[]");
     // One text parameter per array literal: `($1)::text[]`, never `($1,$2)::text[]`.
-    expect(query?.params).toEqual(
-      expect.arrayContaining(['{"5000"}', '{"namur"}'])
-    );
+    expect(query?.params).toEqual(expect.arrayContaining(['{"5000"}', '{"namur"}']));
   });
 
   it("escapes quotes in locality names inside the array literal", () => {
-    expect(toPostgresArrayLiteral(['l"ille', "back\\slash"])).toBe(
-      '{"l\\"ille","back\\\\slash"}'
-    );
+    expect(toPostgresArrayLiteral(['l"ille', "back\\slash"])).toBe('{"l\\"ille","back\\\\slash"}');
   });
 
   it("never interpolates a keyword into the SQL text", () => {
@@ -227,7 +223,7 @@ describe("new filter criteria", () => {
 
   it("ignores empty filter arrays", () => {
     expect(
-      buildOfferFilters({ ...emptyCriteria, regimes: [], sectors: [], languages: [] })
+      buildOfferFilters({ ...emptyCriteria, regimes: [], sectors: [], languages: [] }),
     ).toBeUndefined();
   });
 });

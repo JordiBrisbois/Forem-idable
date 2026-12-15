@@ -1,6 +1,21 @@
 import { sql } from "drizzle-orm";
 import { customType } from "drizzle-orm/pg-core";
-import { boolean, bigint, bigserial, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  bigint,
+  bigserial,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { users } from "./identity";
 
 export const userSearchHistory = pgTable(
@@ -16,8 +31,11 @@ export const userSearchHistory = pgTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.userId, table.entryId] }),
-    userPositionIdx: index("user_search_history_user_position_idx").on(table.userId, table.position),
-  })
+    userPositionIdx: index("user_search_history_user_position_idx").on(
+      table.userId,
+      table.position,
+    ),
+  }),
 );
 
 /** Admin-curated featured searches displayed on the homepage. */
@@ -76,14 +94,14 @@ export const foremOffers = pgTable(
     searchText: text("search_text").notNull().default(""),
     /** Generated French full-text vector used by keyword search (GIN-indexed). */
     searchVector: tsvector("search_vector").generatedAlwaysAs(
-      sql`to_tsvector('french', "search_text")`
+      sql`to_tsvector('french', "search_text")`,
     ),
     /**
      * Title + metier only. Family/role expansion matches here, so an employer
      * name or a locality cannot pull an unrelated trade into "informatique".
      */
     roleVector: tsvector("role_vector").generatedAlwaysAs(
-      sql`to_tsvector('french', immutable_unaccent(coalesce("title", '') || ' ' || coalesce("metier", '')))`
+      sql`to_tsvector('french', immutable_unaccent(coalesce("title", '') || ' ' || coalesce("metier", '')))`,
     ),
     /**
      * Agency duplicates share title, place, metier and contract. Short generic
@@ -109,7 +127,9 @@ export const foremOffers = pgTable(
       END
     `),
     /** Full upstream record, so offer details and new fields need no refetch. */
-    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    payload: jsonb("payload")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     /**
      * Set once, on first insert: lets the UI show "new since your last visit"
      * without a second table, and survives re-syncs (upserts keep it).
@@ -129,7 +149,7 @@ export const foremOffers = pgTable(
     searchVectorIdx: index("forem_offers_search_vector_idx").using("gin", table.searchVector),
     roleVectorIdx: index("forem_offers_role_vector_idx").using("gin", table.roleVector),
     duplicateKeyIdx: index("forem_offers_duplicate_key_idx").on(table.duplicateKey),
-  })
+  }),
 );
 
 /** Single-row bookkeeping for the offers mirror, so a failed sync is visible. */
@@ -155,7 +175,9 @@ export const scoutJobs = pgTable(
     lat: text("lat").notNull(),
     lon: text("lon").notNull(),
     radius: integer("radius").notNull(),
-    categories: jsonb("categories").notNull().default(sql`'[]'::jsonb`),
+    categories: jsonb("categories")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     scrapeEmails: boolean("scrape_emails").notNull().default(false),
     totalSteps: integer("total_steps").notNull().default(0),
     completedSteps: integer("completed_steps").notNull().default(0),
@@ -167,7 +189,7 @@ export const scoutJobs = pgTable(
   (table) => ({
     userStatusIdx: index("scout_jobs_user_status_idx").on(table.userId, table.status),
     createdAtIdx: index("scout_jobs_created_at_idx").on(table.createdAt),
-  })
+  }),
 );
 
 /** Scout result rows (discovered companies/emails) linked to a scout job. */
@@ -188,13 +210,14 @@ export const scoutResults = pgTable(
     lon: text("lon"),
     town: text("town"),
     emailSource: text("email_source").notNull().default(""),
-    allEmails: jsonb("all_emails").notNull().default(sql`'[]'::jsonb`),
+    allEmails: jsonb("all_emails")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     osmId: bigint("osm_id", { mode: "number" }),
     /** Global company this result points to; null for legacy rows. */
-    companyId: bigint("company_id", { mode: "number" }).references(
-      () => scoutCompanies.id,
-      { onDelete: "set null" }
-    ),
+    companyId: bigint("company_id", { mode: "number" }).references(() => scoutCompanies.id, {
+      onDelete: "set null",
+    }),
     /** True when a contact from a previous exploration was reused. */
     shared: boolean("shared").notNull().default(false),
   },
@@ -203,7 +226,7 @@ export const scoutResults = pgTable(
     emailIdx: index("scout_results_email_idx").on(table.email),
     osmIdIdx: index("scout_results_osm_id_idx").on(table.osmId),
     companyIdx: index("scout_results_company_idx").on(table.companyId),
-  })
+  }),
 );
 
 /** Cached company contact data from email scraping (deduped by OSM ID). */
@@ -221,7 +244,9 @@ export const companyCache = pgTable(
     lon: text("lon"),
     town: text("town"),
     emailSource: text("email_source").notNull().default(""),
-    allEmails: jsonb("all_emails").notNull().default(sql`'[]'::jsonb`),
+    allEmails: jsonb("all_emails")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     scrapedAt: timestamp("scraped_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -229,7 +254,7 @@ export const companyCache = pgTable(
   (table) => ({
     websiteIdx: index("company_cache_website_idx").on(table.website),
     scrapedAtIdx: index("company_cache_scraped_at_idx").on(table.scrapedAt),
-  })
+  }),
 );
 
 /**
@@ -251,7 +276,9 @@ export const jobAlerts = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    locations: jsonb("locations").notNull().default(sql`'[]'::jsonb`),
+    locations: jsonb("locations")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     booleanMode: text("boolean_mode").notNull().default("OR"),
     goal: text("goal").notNull().default("job"),
     contractTypes: text("contract_types")
@@ -281,7 +308,7 @@ export const jobAlerts = pgTable(
   (table) => ({
     userIdx: index("job_alerts_user_idx").on(table.userId),
     activeIdx: index("job_alerts_active_idx").on(table.isActive, table.frequency),
-  })
+  }),
 );
 
 /**
@@ -314,15 +341,33 @@ export const foremOfferStatsDaily = pgTable("forem_offer_stats_daily", {
   newOffers: integer("new_offers").notNull().default(0),
   publishedOffers: integer("published_offers").notNull().default(0),
   expiringSoon: integer("expiring_soon").notNull().default(0),
-  byContract: jsonb("by_contract").notNull().default(sql`'{}'::jsonb`),
-  byRegime: jsonb("by_regime").notNull().default(sql`'{}'::jsonb`),
-  byRegion: jsonb("by_region").notNull().default(sql`'{}'::jsonb`),
-  bySector: jsonb("by_sector").notNull().default(sql`'{}'::jsonb`),
-  byJobFamily: jsonb("by_job_family").notNull().default(sql`'{}'::jsonb`),
-  byLanguage: jsonb("by_language").notNull().default(sql`'{}'::jsonb`),
-  byCommune: jsonb("by_commune").notNull().default(sql`'{}'::jsonb`),
-  topEmployers: jsonb("top_employers").notNull().default(sql`'[]'::jsonb`),
-  languagesByRegion: jsonb("languages_by_region").notNull().default(sql`'[]'::jsonb`),
+  byContract: jsonb("by_contract")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  byRegime: jsonb("by_regime")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  byRegion: jsonb("by_region")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  bySector: jsonb("by_sector")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  byJobFamily: jsonb("by_job_family")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  byLanguage: jsonb("by_language")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  byCommune: jsonb("by_commune")
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  topEmployers: jsonb("top_employers")
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  languagesByRegion: jsonb("languages_by_region")
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   detailsCached: integer("details_cached").notNull().default(0),
   /** Aggregate-definition version; older snapshots are ignored and recomputed. */
   version: integer("version").notNull().default(1),
@@ -351,7 +396,7 @@ export const offerSearchNeighbors = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.term, table.neighbor] }),
     termIdx: index("offer_search_neighbors_term_idx").on(table.term),
-  })
+  }),
 );
 /** Global, user-independent company discovered through Scout. */
 export const scoutCompanies = pgTable(
@@ -375,7 +420,7 @@ export const scoutCompanies = pgTable(
   (table) => ({
     domainIdx: index("scout_companies_domain_idx").on(table.domain),
     townIdx: index("scout_companies_town_idx").on(table.town),
-  })
+  }),
 );
 
 /** Emails known for a global company, deduplicated per address. */
@@ -394,10 +439,10 @@ export const scoutCompanyContacts = pgTable(
   (table) => ({
     companyEmailIdx: uniqueIndex("scout_company_contacts_company_email_idx").on(
       table.companyId,
-      table.email
+      table.email,
     ),
     emailIdx: index("scout_company_contacts_email_idx").on(table.email),
-  })
+  }),
 );
 
 /** Companies attached to a mission, so a mission can list its results. */
@@ -415,7 +460,7 @@ export const scoutMissionCompanies = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.jobId, table.companyId] }),
     companyIdx: index("scout_mission_companies_company_idx").on(table.companyId),
-  })
+  }),
 );
 /** A completed zone whose results can be reused for a nearby mission. */
 export const scoutZones = pgTable(
@@ -425,7 +470,9 @@ export const scoutZones = pgTable(
     lat: text("lat").notNull(),
     lon: text("lon").notNull(),
     radius: integer("radius").notNull(),
-    categories: jsonb("categories").notNull().default(sql`'[]'::jsonb`),
+    categories: jsonb("categories")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     scrapeEmails: boolean("scrape_emails").notNull().default(false),
     jobId: bigint("job_id", { mode: "number" }).references(() => scoutJobs.id, {
       onDelete: "cascade",
@@ -435,7 +482,7 @@ export const scoutZones = pgTable(
   (table) => ({
     areaIdx: index("scout_zones_area_idx").on(table.lat, table.lon),
     coveredIdx: index("scout_zones_covered_idx").on(table.coveredAt),
-  })
+  }),
 );
 /** Successful geocoding results, cached to respect Nominatim/Photon quotas. */
 export const scoutGeocodeCache = pgTable(
@@ -450,5 +497,5 @@ export const scoutGeocodeCache = pgTable(
   },
   (table) => ({
     fetchedIdx: index("scout_geocode_cache_fetched_idx").on(table.fetchedAt),
-  })
+  }),
 );

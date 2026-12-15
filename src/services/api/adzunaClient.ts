@@ -9,7 +9,7 @@ interface AdzunaSearchResponse {
 }
 
 export async function fetchAdzunaJobs(
-  params: JobSearchParams
+  params: JobSearchParams,
 ): Promise<{ jobs: Job[]; total: number }> {
   try {
     const { data } = await post<AdzunaSearchResponse>("/api/providers/adzuna/search", params);

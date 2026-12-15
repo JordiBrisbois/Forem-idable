@@ -1,7 +1,4 @@
-import {
-  CoachNoteAuthor,
-  JobApplication,
-} from "@/types/application";
+import { CoachNoteAuthor, JobApplication } from "@/types/application";
 import { inferApplicationSourceType } from "@/lib/applications/sourceType";
 
 export function toCoachNoteAuthor(input: {
@@ -30,14 +27,13 @@ function dedupeContributors(contributors: CoachNoteAuthor[]) {
 }
 
 export function normalizeApplicationCoachNotes(application: JobApplication): JobApplication {
-  const privateCoachNote =
-    application.privateCoachNote?.content.trim()
-      ? {
-          ...application.privateCoachNote,
-          content: application.privateCoachNote.content.trim(),
-          contributors: dedupeContributors(application.privateCoachNote.contributors ?? []),
-        }
-      : undefined;
+  const privateCoachNote = application.privateCoachNote?.content.trim()
+    ? {
+        ...application.privateCoachNote,
+        content: application.privateCoachNote.content.trim(),
+        contributors: dedupeContributors(application.privateCoachNote.contributors ?? []),
+      }
+    : undefined;
 
   return {
     ...application,
@@ -61,7 +57,10 @@ export function sanitizeApplicationForBeneficiary(application: JobApplication): 
   };
 }
 
-export function preserveApplicationCoachFields(existing: JobApplication | null, next: JobApplication) {
+export function preserveApplicationCoachFields(
+  existing: JobApplication | null,
+  next: JobApplication,
+) {
   const normalizedNext = normalizeApplicationCoachNotes(next);
   if (!existing) {
     return normalizedNext;

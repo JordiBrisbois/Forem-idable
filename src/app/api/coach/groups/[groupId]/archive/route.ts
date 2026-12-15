@@ -14,5 +14,5 @@ export const PATCH = withSessionHandler(
 
     await archiveCoachGroup(groupId, body.archived, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

@@ -15,7 +15,7 @@ export class OffersSourceError extends Error {
     message: string,
     readonly kind: SourceFailure,
     /** Upstream counter reset instant when `kind` is "rate-limited". */
-    readonly retryAt?: Date
+    readonly retryAt?: Date,
   ) {
     super(message);
     this.name = "OffersSourceError";

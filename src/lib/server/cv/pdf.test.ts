@@ -4,9 +4,9 @@ import { CvValidationError, extractCvFromPdf } from "./pdf";
 
 describe("CV PDF validation", () => {
   it("rejects a non-PDF file before parsing", async () => {
-    await expect(
-      extractCvFromPdf(new TextEncoder().encode("not a pdf"))
-    ).rejects.toMatchObject({ code: "invalid_type" });
+    await expect(extractCvFromPdf(new TextEncoder().encode("not a pdf"))).rejects.toMatchObject({
+      code: "invalid_type",
+    });
   });
 
   it("rejects an oversized file", async () => {

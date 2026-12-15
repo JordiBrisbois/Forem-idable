@@ -98,9 +98,7 @@ function province(region: string | null): string | null {
 
 function postalPrefixes(codes: string[]): Set<string> {
   return new Set(
-    codes
-      .map((code) => code.trim().slice(0, 2))
-      .filter((prefix) => prefix.length === 2)
+    codes.map((code) => code.trim().slice(0, 2)).filter((prefix) => prefix.length === 2),
   );
 }
 
@@ -121,7 +119,7 @@ const MIN_RELEVANCE = 0.3;
  */
 export function similarityScore(
   target: SimilarityOffer,
-  candidate: SimilarityOffer
+  candidate: SimilarityOffer,
 ): number | null {
   const targetTitle = titleTokens(target.title);
   const candidateTitle = titleTokens(candidate.title);
@@ -133,18 +131,17 @@ export function similarityScore(
   const exactMetier = Boolean(target.metier && target.metier === candidate.metier);
 
   const sectorOverlap = target.sectors.filter((sector) =>
-    candidate.sectors.includes(sector)
+    candidate.sectors.includes(sector),
   ).length;
 
   const sameProvince = Boolean(province(target.region) === province(candidate.region));
   const sameContract = target.contractType === candidate.contractType;
   const samePostal = [...postalPrefixes(target.postalCodes)].some((prefix) =>
-    postalPrefixes(candidate.postalCodes).has(prefix)
+    postalPrefixes(candidate.postalCodes).has(prefix),
   );
 
-  const sharedTitleTokens = new Set(
-    targetTitle.filter((token) => candidateTitle.includes(token))
-  ).size;
+  const sharedTitleTokens = new Set(targetTitle.filter((token) => candidateTitle.includes(token)))
+    .size;
 
   // A one-word title carries little context ("Cuisinier"): require the métier or
   // a second signal, otherwise "Monteur de cuisines" looks like a cook.
@@ -157,7 +154,7 @@ export function similarityScore(
     titleSim,
     metierSim,
     exactMetier ? 1 : 0,
-    sectorOverlap >= 2 ? 0.4 : 0
+    sectorOverlap >= 2 ? 0.4 : 0,
   );
   if (relevance < MIN_RELEVANCE) return null;
 

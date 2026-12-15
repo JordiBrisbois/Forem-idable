@@ -24,7 +24,7 @@ if (process.env.ALLOW_DATABASE_RESET !== "1" || process.env.NODE_ENV === "produc
       : "ALLOW_DATABASE_RESET is not set to 1";
   console.error(`[reset] Refusing to reset the database (${reason}).`);
   console.error(
-    "[reset] This drops the public and drizzle schemas. Re-run with ALLOW_DATABASE_RESET=1 against a disposable database."
+    "[reset] This drops the public and drizzle schemas. Re-run with ALLOW_DATABASE_RESET=1 against a disposable database.",
   );
   process.exit(1);
 }

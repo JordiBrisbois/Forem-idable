@@ -45,7 +45,7 @@ describe("OfferPanel", () => {
         isAuthenticated={false}
         isApplicationsLoaded
         onTrackApplication={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Développeur web")).toBeInTheDocument();

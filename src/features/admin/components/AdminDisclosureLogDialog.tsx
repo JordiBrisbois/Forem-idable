@@ -98,7 +98,8 @@ export function AdminDisclosureLogDialog({
         <DialogHeader>
           <DialogTitle>Journaliser une divulgation</DialogTitle>
           <DialogDescription>
-            Conserve la trace minimale d&apos;une extraction transmise à une autorité ou dans un litige.
+            Conserve la trace minimale d&apos;une extraction transmise à une autorité ou dans un
+            litige.
           </DialogDescription>
         </DialogHeader>
         <form className="flex flex-col gap-5" onSubmit={onSubmit}>
@@ -109,7 +110,10 @@ export function AdminDisclosureLogDialog({
                 <Select
                   value={requestType}
                   onValueChange={(value) =>
-                    form.setValue("requestType", value as AdminDisclosureLogFormValues["requestType"])
+                    form.setValue(
+                      "requestType",
+                      value as AdminDisclosureLogFormValues["requestType"],
+                    )
                   }
                 >
                   <SelectTrigger id="disclosure-request-type">

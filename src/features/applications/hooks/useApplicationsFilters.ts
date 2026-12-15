@@ -26,12 +26,12 @@ export function useApplicationsFilters({
         modeFilter,
         hasUnreadCoachUpdate,
       }),
-    [applications, hasUnreadCoachUpdate, modeFilter, search]
+    [applications, hasUnreadCoachUpdate, modeFilter, search],
   );
 
   const applicationsPageCount = Math.max(
     1,
-    Math.ceil(filteredApplications.length / APPLICATIONS_PAGE_SIZE)
+    Math.ceil(filteredApplications.length / APPLICATIONS_PAGE_SIZE),
   );
   const effectiveApplicationsPage = Math.min(currentPage, applicationsPageCount);
   const paginatedApplications = useMemo(() => {

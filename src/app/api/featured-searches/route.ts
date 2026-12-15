@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { listActiveFeaturedSearches } from "@/lib/server/featuredSearches";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
-export async function GET() {
+export async function GET(request: Request) {
+  return withRequestContext(request, () => handleGet());
+}
+
+async function handleGet() {
   try {
     const rateLimit = await checkRateLimit({
       scope: "featured-searches",
@@ -14,7 +18,7 @@ export async function GET() {
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Trop de requêtes. Réessayez dans quelques instants." },
-        { status: 429 }
+        { status: 429 },
       );
     }
     const featuredSearches = await listActiveFeaturedSearches();
@@ -33,7 +37,7 @@ export async function GET() {
     });
     return NextResponse.json(
       { error: "Chargement des recherches mises en avant impossible." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

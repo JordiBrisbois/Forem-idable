@@ -6,4 +6,3 @@ export const adzunaProvider: JobProvider = {
   id: "adzuna",
   search: async (params: JobSearchParams) => fetchAdzunaJobs(params),
 };
-

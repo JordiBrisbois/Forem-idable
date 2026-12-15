@@ -88,7 +88,7 @@ export function JobTablePagination({
                     {item}
                   </PaginationLink>
                 </PaginationItem>
-              )
+              ),
             )}
             <PaginationItem>
               <PaginationNext onClick={onNextPage} disabled={!canNextPage} />

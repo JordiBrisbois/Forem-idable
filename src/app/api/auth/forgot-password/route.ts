@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json(
           { error: "Trop de tentatives. Réessayez dans quelques minutes." },
-          { status: 429 }
+          { status: 429 },
         );
       }
 

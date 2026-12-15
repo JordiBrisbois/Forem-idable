@@ -8,7 +8,7 @@ import { trackedApplicationCreateRequestSchema } from "@/lib/server/requestSchem
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Impossible de charger les candidatures." },
-  async ({ user }) => NextResponse.json({ applications: await listApplicationsForUser(user.id) })
+  async ({ user }) => NextResponse.json({ applications: await listApplicationsForUser(user.id) }),
 );
 
 export const POST = withSessionHandler(
@@ -30,5 +30,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ application });
-  }
+  },
 );

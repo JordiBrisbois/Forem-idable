@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { isFollowUpEnabled, shouldShowFollowUpDetails } from "@/features/applications/utils";
 import { ApplicationStatus, JobApplication } from "@/types/application";
 
-const formatApplicationsCount = (count: number) =>
-  `${count} candidature${count > 1 ? "s" : ""}`;
+const formatApplicationsCount = (count: number) => `${count} candidature${count > 1 ? "s" : ""}`;
 
 export interface BulkMutationDeps {
   applications: JobApplication[];
@@ -18,11 +17,11 @@ export interface BulkMutationDeps {
   removeApplication: (jobId: string) => Promise<boolean>;
   updateFollowUpSettings: (
     jobId: string,
-    input: { enabled: boolean; dueAt: string; status: ApplicationStatus }
+    input: { enabled: boolean; dueAt: string; status: ApplicationStatus },
   ) => Promise<boolean>;
   patchApplication: (
     jobId: string,
-    patch: { status: ApplicationStatus; interviewAt: null; interviewDetails: null }
+    patch: { status: ApplicationStatus; interviewAt: null; interviewDetails: null },
   ) => Promise<boolean>;
   detailsJobId: string | null;
   setDetailsJobId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -68,7 +67,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
         [...selectedJobIds].map(async (jobId) => ({
           jobId,
           ok: await removeApplication(jobId),
-        }))
+        })),
       );
       const failedIds = results.filter((entry) => !entry.ok).map((entry) => entry.jobId);
       const successIds = results.filter((entry) => entry.ok).map((entry) => entry.jobId);
@@ -81,7 +80,9 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
       setBulkDialogAction(null);
 
       if (successIds.length === results.length) {
-        toast.success(`${formatApplicationsCount(successIds.length)} supprimée${successIds.length > 1 ? "s" : ""}.`);
+        toast.success(
+          `${formatApplicationsCount(successIds.length)} supprimée${successIds.length > 1 ? "s" : ""}.`,
+        );
         return;
       }
 
@@ -96,7 +97,15 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
     } finally {
       setIsBulkMutating(false);
     }
-  }, [detailsJobId, isBulkMutating, notifyActionError, removeApplication, selectedJobIds, setDetailsJobId, setSelectedJobIds]);
+  }, [
+    detailsJobId,
+    isBulkMutating,
+    notifyActionError,
+    removeApplication,
+    selectedJobIds,
+    setDetailsJobId,
+    setSelectedJobIds,
+  ]);
 
   const openDisableFollowUpDialog = useCallback(() => {
     if (selectedFollowUpCount === 0 || isBulkMutating) return;
@@ -108,11 +117,14 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
     setBulkDialogAction("enable-followup-selected");
   }, [isBulkMutating, selectedFollowUpDisabledCount]);
 
-  const openChangeStatusDialog = useCallback((status: ApplicationStatus) => {
-    if (selectedJobIds.size === 0 || isBulkMutating) return;
-    setBulkTargetStatus(status);
-    setBulkDialogAction("change-status-selected");
-  }, [isBulkMutating, selectedJobIds]);
+  const openChangeStatusDialog = useCallback(
+    (status: ApplicationStatus) => {
+      if (selectedJobIds.size === 0 || isBulkMutating) return;
+      setBulkTargetStatus(status);
+      setBulkDialogAction("change-status-selected");
+    },
+    [isBulkMutating, selectedJobIds],
+  );
 
   const disableFollowUpForSelected = useCallback(async () => {
     if (isBulkMutating) return;
@@ -121,7 +133,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
       (app) =>
         selectedJobIds.has(app.job.id) &&
         isFollowUpEnabled(app) &&
-        shouldShowFollowUpDetails(app.status)
+        shouldShowFollowUpDetails(app.status),
     );
 
     if (applicationsToDisable.length === 0) {
@@ -140,7 +152,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
             dueAt: app.followUpDueAt,
             status: app.status,
           }),
-        }))
+        })),
       );
       const failedIds = results.filter((entry) => !entry.ok).map((entry) => entry.jobId);
       const successCount = results.length - failedIds.length;
@@ -164,7 +176,14 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
     } finally {
       setIsBulkMutating(false);
     }
-  }, [applications, isBulkMutating, notifyActionError, selectedJobIds, setSelectedJobIds, updateFollowUpSettings]);
+  }, [
+    applications,
+    isBulkMutating,
+    notifyActionError,
+    selectedJobIds,
+    setSelectedJobIds,
+    updateFollowUpSettings,
+  ]);
 
   const enableFollowUpForSelected = useCallback(async () => {
     if (isBulkMutating) return;
@@ -173,7 +192,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
       (app) =>
         selectedJobIds.has(app.job.id) &&
         !isFollowUpEnabled(app) &&
-        shouldShowFollowUpDetails(app.status)
+        shouldShowFollowUpDetails(app.status),
     );
 
     if (applicationsToEnable.length === 0) {
@@ -192,7 +211,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
             dueAt: app.followUpDueAt,
             status: app.status,
           }),
-        }))
+        })),
       );
       const failedIds = results.filter((entry) => !entry.ok).map((entry) => entry.jobId);
       const successCount = results.length - failedIds.length;
@@ -216,7 +235,14 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
     } finally {
       setIsBulkMutating(false);
     }
-  }, [applications, isBulkMutating, notifyActionError, selectedJobIds, setSelectedJobIds, updateFollowUpSettings]);
+  }, [
+    applications,
+    isBulkMutating,
+    notifyActionError,
+    selectedJobIds,
+    setSelectedJobIds,
+    updateFollowUpSettings,
+  ]);
 
   const confirmBulkChangeStatus = useCallback(async () => {
     if (isBulkMutating) return;
@@ -239,7 +265,7 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
             interviewAt: null,
             interviewDetails: null,
           }),
-        }))
+        })),
       );
       const failedIds = results.filter((entry) => !entry.ok).map((entry) => entry.jobId);
       const successCount = results.length - failedIds.length;
@@ -264,7 +290,14 @@ export function useBulkApplicationMutations(deps: BulkMutationDeps) {
     } finally {
       setIsBulkMutating(false);
     }
-  }, [bulkTargetStatus, isBulkMutating, notifyActionError, patchApplication, selectedJobIds, setSelectedJobIds]);
+  }, [
+    bulkTargetStatus,
+    isBulkMutating,
+    notifyActionError,
+    patchApplication,
+    selectedJobIds,
+    setSelectedJobIds,
+  ]);
 
   return {
     bulkDialogAction,

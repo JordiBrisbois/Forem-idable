@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { post } from "@/lib/api/client";
 
 interface RelatedConcept {
   id: string;
@@ -26,37 +27,34 @@ export function RelatedSearches({ keywords, disabled, onAdd }: RelatedSearchesPr
   const key = keywords.join("|");
 
   useEffect(() => {
-    if (keywords.length === 0) return;
+    if (!key) return;
 
     let active = true;
     const controller = new AbortController();
+    const keywordList = key.split("|");
 
-    void fetch("/api/offers/related", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ keywords }),
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { related?: RelatedConcept[] } | null) => {
-        if (active) setRelated(Array.isArray(payload?.related) ? payload.related : []);
+    void post<{ related?: RelatedConcept[] }>(
+      "/api/offers/related",
+      { keywords: keywordList },
+      { signal: controller.signal },
+    )
+      .then(({ data }) => {
+        if (active) setRelated(Array.isArray(data.related) ? data.related : []);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setRelated([]);
+      });
 
     return () => {
       active = false;
       controller.abort();
     };
-    // `key` is the stable representation of the keyword array.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   if (keywords.length === 0) return null;
 
   const existing = new Set(keywords.map((keyword) => keyword.toLowerCase()));
-  const suggestions = related.filter(
-    (concept) => !existing.has(concept.trigger.toLowerCase())
-  );
+  const suggestions = related.filter((concept) => !existing.has(concept.trigger.toLowerCase()));
 
   if (suggestions.length === 0) return null;
 

@@ -55,9 +55,9 @@ export function PasskeysSection() {
   }, []);
 
   useEffect(() => {
-    // State is written after the awaited fetch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    queueMicrotask(() => {
+      void load();
+    });
   }, [load]);
 
   const addPasskey = async () => {
@@ -76,7 +76,7 @@ export function PasskeysSection() {
         toast.error(
           error.message?.includes("cancel")
             ? "Création annulée."
-            : "Impossible d'ajouter cette clé d'accès."
+            : "Impossible d'ajouter cette clé d'accès.",
         );
         return;
       }
@@ -122,9 +122,9 @@ export function PasskeysSection() {
               Clés d&apos;accès
             </CardTitle>
             <CardDescription>
-              Connectez-vous sans mot de passe avec Touch ID, Windows Hello ou une clé de
-              sécurité. Une clé d&apos;accès vérifiée satisfait aussi la double authentification
-              obligatoire des rôles coach et admin ; la 2FA reste la méthode de secours.
+              Connectez-vous sans mot de passe avec Touch ID, Windows Hello ou une clé de sécurité.
+              Une clé d&apos;accès vérifiée satisfait aussi la double authentification obligatoire
+              des rôles coach et admin ; la 2FA reste la méthode de secours.
             </CardDescription>
           </div>
           <Badge variant="outline">{passkeys.length}</Badge>
@@ -135,9 +135,7 @@ export function PasskeysSection() {
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Chargement…</p>
         ) : passkeys.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Aucune clé d&apos;accès pour le moment.
-          </p>
+          <p className="text-sm text-muted-foreground">Aucune clé d&apos;accès pour le moment.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-border/60">
             {passkeys.map((passkey) => (

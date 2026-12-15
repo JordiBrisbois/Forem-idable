@@ -62,7 +62,7 @@ describe("cachedResource", () => {
       () =>
         new Promise<{ ok: true; value: string }>((resolve) => {
           resolveLoader = resolve;
-        })
+        }),
     );
 
     const first = cachedResource(store, "k4", options, loader);

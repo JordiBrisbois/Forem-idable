@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from "async_hooks";
 import { createHmac } from "crypto";
-import { NextRequest } from "next/server";
 import { REQUEST_ID_HEADER, resolveRequestId } from "@/lib/observability/requestId";
 
 type ObservabilityLevel = "info" | "warn" | "error";
@@ -65,8 +64,7 @@ function isAccessLogEnabled() {
 
 const SECRET_SEGMENT_PREFIXES = ["frmcal_", "frm_live_", "eyJ"];
 const LONG_OPAQUE_SEGMENT = /^[A-Za-z0-9_-]{32,}$/;
-const UUID_SEGMENT =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Builds a log-safe route template from a concrete pathname. Any segment equal
@@ -76,7 +74,7 @@ const UUID_SEGMENT =
  */
 export function toLogRoute(
   pathname: string,
-  params?: Record<string, string | string[] | undefined>
+  params?: Record<string, string | string[] | undefined>,
 ): string {
   const paramValues = new Set<string>();
   for (const value of Object.values(params ?? {})) {
@@ -127,9 +125,9 @@ function shouldEmitEvent(level: ObservabilityLevel) {
 
 const SENSITIVE_VALUE_PATTERNS = [
   /^eyJ[A-Za-z0-9_-]{10,}/, // JWT-like tokens
-  /^frm_live_/,               // API key prefixes
-  /^frmcal_/,                 // calendar subscription tokens
-  /^Bearer /i,               // Auth headers
+  /^frm_live_/, // API key prefixes
+  /^frmcal_/, // calendar subscription tokens
+  /^Bearer /i, // Auth headers
 ];
 
 function redactValue(value: unknown): unknown {
@@ -205,11 +203,13 @@ function sanitizeMeta(meta: Record<string, unknown> | undefined) {
   return Object.fromEntries(entries);
 }
 
-export function createRequestContext(request: NextRequest, userId?: number): RequestLogContext {
+export function createRequestContext(request: Request, userId?: number): RequestLogContext {
+  const nextUrl = (request as { nextUrl?: URL }).nextUrl;
+  const pathname = nextUrl?.pathname ?? new URL(request.url).pathname;
   return {
     requestId: resolveRequestId(request.headers.get(REQUEST_ID_HEADER)),
     method: request.method,
-    path: request.nextUrl.pathname,
+    path: pathname,
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
     userId,
   };
@@ -232,14 +232,29 @@ export function getCurrentRequestContext() {
 }
 
 export async function withRequestContext<T>(
-  request: NextRequest,
+  request: Request,
   userIdOrRun: number | undefined | ((context: RequestLogContext) => Promise<T>),
-  maybeRun?: (context: RequestLogContext) => Promise<T>
+  maybeRun?: (context: RequestLogContext) => Promise<T>,
 ) {
   const userId = typeof userIdOrRun === "number" ? userIdOrRun : undefined;
   const run = typeof userIdOrRun === "function" ? userIdOrRun : maybeRun!;
   const context = createRequestContext(request, userId);
   return requestContextStore.run(context, () => run(context));
+}
+
+/**
+ * Manual public route helper: opens the request context and pins the log route
+ * to its literal template (so ids/tokens in dynamic segments never reach logs).
+ */
+export async function withRouteContext<T>(
+  request: Request,
+  route: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  return withRequestContext(request, async () => {
+    setCurrentRequestRoute(route);
+    return run();
+  });
 }
 
 export function logServerEvent(input: {

@@ -17,7 +17,7 @@ function toIdList(rows: Array<{ user_id: number | string | null }>): number[] {
 export async function resolveAdminIds(): Promise<number[]> {
   await ensureDatabase();
   const result = await db.query<{ user_id: number | string | null }>(
-    `SELECT id AS user_id FROM users WHERE role = 'admin'`
+    `SELECT id AS user_id FROM users WHERE role = 'admin'`,
   );
   return toIdList(result.rows);
 }
@@ -25,7 +25,7 @@ export async function resolveAdminIds(): Promise<number[]> {
 export async function resolveStaffIds(): Promise<number[]> {
   await ensureDatabase();
   const result = await db.query<{ user_id: number | string | null }>(
-    `SELECT id AS user_id FROM users WHERE role IN ('coach', 'admin')`
+    `SELECT id AS user_id FROM users WHERE role IN ('coach', 'admin')`,
   );
   return toIdList(result.rows);
 }
@@ -33,7 +33,7 @@ export async function resolveStaffIds(): Promise<number[]> {
 export async function resolveAllUserIds(): Promise<number[]> {
   await ensureDatabase();
   const result = await db.query<{ user_id: number | string | null }>(
-    `SELECT id AS user_id FROM users`
+    `SELECT id AS user_id FROM users`,
   );
   return toIdList(result.rows);
 }
@@ -61,7 +61,7 @@ export async function resolveGroupStaffIds(groupId: number): Promise<number[]> {
        FROM users
        WHERE users.role = 'admin'
      ) AS staff(user_id)`,
-    [groupId]
+    [groupId],
   );
   return toIdList(result.rows);
 }
@@ -93,7 +93,7 @@ export async function resolveBeneficiaryStaffIds(userId: number): Promise<number
        FROM users
        WHERE users.role = 'admin'
      ) AS staff(user_id)`,
-    [userId]
+    [userId],
   );
   return toIdList(result.rows);
 }
@@ -117,7 +117,7 @@ export async function resolveGroupParticipantIds(groupId: number): Promise<numbe
        WHERE coach_groups.id = $1
          AND coach_groups.manager_coach_user_id IS NOT NULL
      ) AS participants(user_id)`,
-    [groupId]
+    [groupId],
   );
   return toIdList(result.rows);
 }

@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       if (!rateLimit.allowed) {
         return NextResponse.json(
           { error: "Trop de tentatives. Réessayez plus tard." },
-          { status: 429 }
+          { status: 429 },
         );
       }
 
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
       if (isEmailUniqueViolation(error)) {
         return NextResponse.json(
           { error: "Un compte existe déjà avec cette adresse email." },
-          { status: 409 }
+          { status: 409 },
         );
       }
 

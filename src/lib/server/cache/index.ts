@@ -29,12 +29,12 @@ export function getOffersCacheOptions(): OffersCacheOptions {
   const pageTtlMs = positiveIntFromEnv("OFFERS_CACHE_TTL_SECONDS", 1800) * 1000;
   const pageStaleTtlMs = Math.max(
     positiveIntFromEnv("OFFERS_CACHE_STALE_SECONDS", 86400) * 1000,
-    pageTtlMs
+    pageTtlMs,
   );
   const facetsTtlMs = positiveIntFromEnv("OFFERS_FACETS_TTL_SECONDS", 12 * 3600) * 1000;
   const facetsStaleTtlMs = Math.max(
     positiveIntFromEnv("OFFERS_FACETS_STALE_SECONDS", 48 * 3600) * 1000,
-    facetsTtlMs
+    facetsTtlMs,
   );
 
   return {

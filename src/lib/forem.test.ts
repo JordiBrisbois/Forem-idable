@@ -6,18 +6,16 @@ describe("appendForemTrackingParam", () => {
     expect(
       appendForemTrackingParam(
         "https://www.leforem.be/recherche-offres/offre-detail/1836265",
-        "https://app.example.test"
-      )
+        "https://app.example.test",
+      ),
     ).toBe(
-      "https://www.leforem.be/recherche-offres/offre-detail/1836265?utm_source=https%3A%2F%2Fapp.example.test"
+      "https://www.leforem.be/recherche-offres/offre-detail/1836265?utm_source=https%3A%2F%2Fapp.example.test",
     );
   });
 
   it("leaves non-Forem URLs unchanged", () => {
     expect(
-      appendForemTrackingParam("https://example.test/jobs/1", "https://app.example.test")
-    ).toBe(
-      "https://example.test/jobs/1"
-    );
+      appendForemTrackingParam("https://example.test/jobs/1", "https://app.example.test"),
+    ).toBe("https://example.test/jobs/1");
   });
 });

@@ -13,7 +13,7 @@ async function upsertApplicationShell(
     position: number;
     application: JobApplication;
     sourceType: ApplicationSourceType;
-  }
+  },
 ) {
   const result = await queryable.query<{ id: number }>(
     `INSERT INTO applications (
@@ -63,17 +63,13 @@ async function upsertApplicationShell(
       input.application.proofs?.trim() || null,
       input.sourceType,
       toIsoOrNow(input.application.updatedAt),
-    ]
+    ],
   );
 
   return result.rows[0].id;
 }
 
-async function upsertApplicationJob(
-  queryable: Queryable,
-  applicationId: number,
-  job: Job
-) {
+async function upsertApplicationJob(queryable: Queryable, applicationId: number, job: Job) {
   await queryable.query(
     `INSERT INTO application_jobs (
        application_id,
@@ -116,27 +112,29 @@ async function upsertApplicationJob(
       job.pdfUrl ?? null,
       job.description?.trim() || null,
       JSON.stringify(job),
-    ]
+    ],
   );
 }
 
 async function replacePrivateNote(
   queryable: Queryable,
   applicationId: number,
-  privateNote: CoachPrivateNote | undefined
+  privateNote: CoachPrivateNote | undefined,
 ) {
   const existingResult = await queryable.query<{ id: number }>(
     `SELECT id
      FROM application_private_notes
      WHERE application_id = $1
      LIMIT 1`,
-    [applicationId]
+    [applicationId],
   );
   const existingNoteId = existingResult.rows[0]?.id ?? null;
 
   if (!privateNote || !privateNote.content.trim()) {
     if (existingNoteId) {
-      await queryable.query(`DELETE FROM application_private_notes WHERE id = $1`, [existingNoteId]);
+      await queryable.query(`DELETE FROM application_private_notes WHERE id = $1`, [
+        existingNoteId,
+      ]);
     }
     return;
   }
@@ -176,14 +174,14 @@ async function replacePrivateNote(
       creator.role,
       toIsoOrNow(privateNote.createdAt),
       toIsoOrNow(privateNote.updatedAt),
-    ]
+    ],
   );
 
   const noteId = noteResult.rows[0].id;
   await queryable.query(
     `DELETE FROM application_private_note_contributors
      WHERE private_note_id = $1`,
-    [noteId]
+    [noteId],
   );
 
   for (const contributor of privateNote.contributors) {
@@ -207,7 +205,7 @@ async function replacePrivateNote(
         snapshot.displayName,
         snapshot.email || null,
         snapshot.role,
-      ]
+      ],
     );
   }
 }
@@ -215,9 +213,11 @@ async function replacePrivateNote(
 async function replaceSharedNotes(
   queryable: Queryable,
   applicationId: number,
-  sharedNotes: CoachSharedNote[] | undefined
+  sharedNotes: CoachSharedNote[] | undefined,
 ) {
-  await queryable.query(`DELETE FROM application_shared_notes WHERE application_id = $1`, [applicationId]);
+  await queryable.query(`DELETE FROM application_shared_notes WHERE application_id = $1`, [
+    applicationId,
+  ]);
 
   for (const note of sharedNotes ?? []) {
     if (!note.content.trim()) {
@@ -251,7 +251,7 @@ async function replaceSharedNotes(
         creator.role,
         toIsoOrNow(note.createdAt),
         toIsoOrNow(note.updatedAt),
-      ]
+      ],
     );
 
     for (const contributor of note.contributors) {
@@ -275,7 +275,7 @@ async function replaceSharedNotes(
           snapshot.displayName,
           snapshot.email || null,
           snapshot.role,
-        ]
+        ],
       );
     }
   }
@@ -288,7 +288,7 @@ export async function saveApplicationToRelationalStore(
     position: number;
     application: JobApplication;
     sourceType?: ApplicationSourceType;
-  }
+  },
 ) {
   const applicationId = await upsertApplicationShell(queryable, {
     userId: input.userId,
@@ -305,7 +305,7 @@ export async function saveApplicationToRelationalStore(
 export async function replaceApplicationsInRelationalStore(
   queryable: Queryable,
   userId: number,
-  applications: JobApplication[]
+  applications: JobApplication[],
 ) {
   await queryable.query(`DELETE FROM applications WHERE user_id = $1`, [userId]);
 
@@ -322,11 +322,11 @@ export async function replaceApplicationsInRelationalStore(
 export async function deleteApplicationFromRelationalStore(
   queryable: Queryable,
   userId: number,
-  jobId: string
+  jobId: string,
 ) {
   await queryable.query(
     `DELETE FROM applications
      WHERE user_id = $1 AND job_id = $2`,
-    [userId, jobId]
+    [userId, jobId],
   );
 }

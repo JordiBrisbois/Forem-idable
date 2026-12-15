@@ -7,12 +7,7 @@ import { ChevronsUpDown, LogIn, LogOut, UserPlus, UserRound } from "lucide-react
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +26,7 @@ import { toast } from "sonner";
 // The sign-in form pulls in the Better Auth client and the passkey plugin.
 // Load it when the dialog opens instead of on every page of the shell.
 const AuthFlow = dynamic(() =>
-  import("@/components/auth/AuthFlow").then((module) => module.AuthFlow)
+  import("@/components/auth/AuthFlow").then((module) => module.AuthFlow),
 );
 
 type AuthMode = "signin" | "signup";
@@ -219,15 +214,10 @@ export function AuthSidebarPanel() {
             <DialogDescription className="sr-only">
               Connectez-vous par clé d&apos;accès ou mot de passe, ou créez un compte.
             </DialogDescription>
-            <AuthFlow
-              initialMode={mode}
-              onModeChange={setMode}
-              onDone={() => setIsOpen(false)}
-            />
+            <AuthFlow initialMode={mode} onModeChange={setMode} onDone={() => setIsOpen(false)} />
           </DialogContent>
         </Dialog>
       ) : null}
     </>
   );
 }
-

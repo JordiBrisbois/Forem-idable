@@ -19,7 +19,12 @@ export const adminDisclosureLogFormSchema = z.object({
   targetType: z.enum(["user", "conversation", "application", "export", "other"]),
   targetId: z.string().trim().optional(),
   scopeSummary: z.string().trim().min(1, "Périmètre requis.").max(4000, "Périmètre trop long."),
-  exportReference: z.string().trim().max(255, "Référence trop longue.").optional().or(z.literal("")),
+  exportReference: z
+    .string()
+    .trim()
+    .max(255, "Référence trop longue.")
+    .optional()
+    .or(z.literal("")),
 });
 
 export type AdminDisclosureLogFormValues = z.infer<typeof adminDisclosureLogFormSchema>;

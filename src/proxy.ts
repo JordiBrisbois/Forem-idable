@@ -40,9 +40,14 @@ const PUBLIC_PREFIXES = [
   "/_next",
 ];
 
+function matchesPrefix(pathname: string, prefix: string): boolean {
+  if (prefix.endsWith("/")) return pathname.startsWith(prefix);
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT.includes(pathname)) return true;
-  return PUBLIC_PREFIXES.some((path) => pathname.startsWith(path));
+  return PUBLIC_PREFIXES.some((path) => matchesPrefix(pathname, path));
 }
 
 const JOB_MODULE_PREFIXES = [
@@ -86,13 +91,13 @@ export function proxy(request: NextRequest) {
 
   if (
     !runtimeConfig.features.jobSearch &&
-    JOB_MODULE_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+    JOB_MODULE_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix))
   ) {
     return withCsp(
       NextResponse.json(
         { error: "Module de recherche d'offres désactivé.", requestId },
-        { status: 404 }
-      )
+        { status: 404 },
+      ),
     );
   }
 
@@ -114,9 +119,7 @@ export function proxy(request: NextRequest) {
   if (!sessionCookie?.value) {
     // For API routes, return 403
     if (pathname.startsWith("/api/")) {
-      return withCsp(
-        NextResponse.json({ error: "Forbidden", requestId }, { status: 403 })
-      );
+      return withCsp(NextResponse.json({ error: "Forbidden", requestId }, { status: 403 }));
     }
     // For pages, redirect to home
     return withCsp(NextResponse.redirect(new URL("/", request.url)));
@@ -126,7 +129,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

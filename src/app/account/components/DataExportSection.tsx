@@ -31,8 +31,8 @@ export function DataExportSection({
       <CardHeader className="pb-0">
         <CardTitle className="text-base">Mes données</CardTitle>
         <CardDescription>
-          Export JSON de vos données principales : profil, candidatures, notes visibles,
-          messages et historique.
+          Export JSON de vos données principales : profil, candidatures, notes visibles, messages et
+          historique.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 pt-4">
@@ -40,7 +40,12 @@ export function DataExportSection({
           <p className="text-sm text-muted-foreground">
             L&apos;export reste disponible pendant 7 jours puis est purgé automatiquement.
           </p>
-          <Button type="button" variant="outline" disabled={isExporting} onClick={() => void onCreate()}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isExporting}
+            onClick={() => void onCreate()}
+          >
             Générer un export
           </Button>
         </div>
@@ -88,7 +93,9 @@ export function DataExportSection({
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des exports…</p>
           ) : requests.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun export demandé pour l&apos;instant.</p>
+            <p className="text-sm text-muted-foreground">
+              Aucun export demandé pour l&apos;instant.
+            </p>
           ) : (
             requests.slice(0, 5).map((entry) => (
               <div
@@ -108,7 +115,12 @@ export function DataExportSection({
                   ) : null}
                 </div>
                 {entry.status === "completed" ? (
-                  <Button type="button" size="sm" variant="outline" onClick={() => onDownload(entry.id)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onDownload(entry.id)}
+                  >
                     <Download data-icon="inline-start" />
                     Télécharger
                   </Button>

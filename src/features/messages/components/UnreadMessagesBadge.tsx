@@ -18,7 +18,7 @@ export function UnreadMessagesBadge({ count, onClick }: UnreadMessagesBadgeProps
         size="sm"
         className={cn(
           "pointer-events-auto h-8 gap-1.5 rounded-full px-3 shadow-lg transition-all",
-          count > 0 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          count > 0 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         )}
         onClick={onClick}
       >

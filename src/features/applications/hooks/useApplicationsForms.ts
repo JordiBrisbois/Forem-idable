@@ -45,7 +45,7 @@ interface UseApplicationsFormsOptions {
   persistInterview: (
     jobId: string,
     interviewAt: string,
-    interviewDetails?: string
+    interviewDetails?: string,
   ) => Promise<boolean>;
   persistInterviewClear: (jobId: string) => Promise<boolean>;
   notifyActionError: (message: string) => void;
@@ -91,7 +91,7 @@ export function useApplicationsForms({
 
   const interviewApplication = useMemo(
     () => applications.find((entry) => entry.job.id === dialogs.interviewJobId) ?? null,
-    [applications, dialogs.interviewJobId]
+    [applications, dialogs.interviewJobId],
   );
 
   const resetManualForm = useCallback(() => {
@@ -138,7 +138,7 @@ export function useApplicationsForms({
         interviewDetails: application.interviewDetails ?? "",
       });
     },
-    [dialogs]
+    [dialogs],
   );
 
   const submitInterview = useCallback(async () => {
@@ -150,14 +150,20 @@ export function useApplicationsForms({
     const saved = await persistInterview(
       interviewApplication.job.id,
       interviewAt.toISOString(),
-      interviewForm.interviewDetails.trim()
+      interviewForm.interviewDetails.trim(),
     );
     if (saved) {
       resetInterviewDialog();
       return;
     }
     notifyActionError("Impossible d'enregistrer l'entretien.");
-  }, [interviewApplication, interviewForm, notifyActionError, persistInterview, resetInterviewDialog]);
+  }, [
+    interviewApplication,
+    interviewForm,
+    notifyActionError,
+    persistInterview,
+    resetInterviewDialog,
+  ]);
 
   const removeInterview = useCallback(async () => {
     if (!interviewApplication) return;

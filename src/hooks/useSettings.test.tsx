@@ -18,7 +18,7 @@ describe("useSettings", () => {
   it("reads stored preferences on the first render", () => {
     window.localStorage.setItem(
       STORAGE_KEYS.settings,
-      JSON.stringify({ theme: "dark", defaultSearchMode: "AND" })
+      JSON.stringify({ theme: "dark", defaultSearchMode: "AND" }),
     );
 
     const { result } = renderHook(() => useSettings());

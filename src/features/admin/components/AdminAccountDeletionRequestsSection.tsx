@@ -33,13 +33,7 @@ function getStatusVariant(status: AdminAccountDeletionRequest["status"]) {
 }
 
 type RequestFilter =
-  | "active"
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "completed"
-  | "cancelled"
-  | "all";
+  "active" | "pending" | "approved" | "rejected" | "completed" | "cancelled" | "all";
 
 function matchesFilter(filter: RequestFilter, status: AdminAccountDeletionRequest["status"]) {
   if (filter === "all") return true;
@@ -93,19 +87,22 @@ export function AdminAccountDeletionRequestsSection({
   const [page, setPage] = useState(1);
 
   const sortedRequests = useMemo(
-    () => [...requests].sort((left, right) => left.requestedAt.localeCompare(right.requestedAt)).reverse(),
-    [requests]
+    () =>
+      [...requests]
+        .sort((left, right) => left.requestedAt.localeCompare(right.requestedAt))
+        .reverse(),
+    [requests],
   );
   const filteredRequests = useMemo(
     () => sortedRequests.filter((request) => matchesFilter(filter, request.status)),
-    [filter, sortedRequests]
+    [filter, sortedRequests],
   );
   const pageSize = 6;
   const pageCount = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const visibleRequests = useMemo(
     () => filteredRequests.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filteredRequests, safePage]
+    [filteredRequests, safePage],
   );
   const filterCounts = useMemo(
     () => ({
@@ -117,7 +114,7 @@ export function AdminAccountDeletionRequestsSection({
       cancelled: sortedRequests.filter((request) => request.status === "cancelled").length,
       all: sortedRequests.length,
     }),
-    [sortedRequests]
+    [sortedRequests],
   );
 
   const getNote = (id: number) => noteById[id] ?? "";
@@ -154,7 +151,8 @@ export function AdminAccountDeletionRequestsSection({
             <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/10 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm text-muted-foreground">
-                  Filtre actif: <span className="font-medium text-foreground">{getFilterLabel(filter)}</span>
+                  Filtre actif:{" "}
+                  <span className="font-medium text-foreground">{getFilterLabel(filter)}</span>
                 </div>
                 <div className="text-sm text-muted-foreground">
                   {filteredRequests.length} demande{filteredRequests.length > 1 ? "s" : ""} affichée
@@ -183,7 +181,12 @@ export function AdminAccountDeletionRequestsSection({
                     "all",
                   ] as RequestFilter[]
                 ).map((option) => (
-                  <ToggleGroupItem key={option} value={option} size="sm" className="rounded-full px-3">
+                  <ToggleGroupItem
+                    key={option}
+                    value={option}
+                    size="sm"
+                    className="rounded-full px-3"
+                  >
                     {getFilterLabel(option)} ({filterCounts[option]})
                   </ToggleGroupItem>
                 ))}
@@ -223,9 +226,15 @@ export function AdminAccountDeletionRequestsSection({
                       <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                         <p>{request.user.email}</p>
                         <p>Demandée le {formatDateTime(request.requestedAt)}</p>
-                        {request.reviewedAt ? <p>Revue le {formatDateTime(request.reviewedAt)}</p> : null}
-                        {request.completedAt ? <p>Supprimée le {formatDateTime(request.completedAt)}</p> : null}
-                        {request.cancelledAt ? <p>Annulée le {formatDateTime(request.cancelledAt)}</p> : null}
+                        {request.reviewedAt ? (
+                          <p>Revue le {formatDateTime(request.reviewedAt)}</p>
+                        ) : null}
+                        {request.completedAt ? (
+                          <p>Supprimée le {formatDateTime(request.completedAt)}</p>
+                        ) : null}
+                        {request.cancelledAt ? (
+                          <p>Annulée le {formatDateTime(request.cancelledAt)}</p>
+                        ) : null}
                         {request.reason ? <p>Motif: {request.reason}</p> : null}
                         {request.reviewNote ? <p>Note revue: {request.reviewNote}</p> : null}
                       </div>
@@ -248,7 +257,9 @@ export function AdminAccountDeletionRequestsSection({
                             size="sm"
                             variant="outline"
                             disabled={isPending || Boolean(noteError)}
-                            onClick={() => void onReview({ id: request.id, action: "approve", reviewNote: note })}
+                            onClick={() =>
+                              void onReview({ id: request.id, action: "approve", reviewNote: note })
+                            }
                           >
                             Approuver
                           </Button>
@@ -257,7 +268,9 @@ export function AdminAccountDeletionRequestsSection({
                             size="sm"
                             variant="outline"
                             disabled={isPending || Boolean(noteError)}
-                            onClick={() => void onReview({ id: request.id, action: "reject", reviewNote: note })}
+                            onClick={() =>
+                              void onReview({ id: request.id, action: "reject", reviewNote: note })
+                            }
                           >
                             Refuser
                           </Button>
@@ -280,7 +293,9 @@ export function AdminAccountDeletionRequestsSection({
 
                   <FieldGroup className="gap-3">
                     <Field data-invalid={noteError ? "true" : undefined}>
-                      <FieldLabel htmlFor={`deletion-review-note-${request.id}`}>Note de revue</FieldLabel>
+                      <FieldLabel htmlFor={`deletion-review-note-${request.id}`}>
+                        Note de revue
+                      </FieldLabel>
                       <Textarea
                         id={`deletion-review-note-${request.id}`}
                         placeholder="Note interne facultative sur la décision."

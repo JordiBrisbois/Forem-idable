@@ -40,7 +40,7 @@ import {
 
 export async function getScopedApplicationRows(
   actor: ExternalApiActor,
-  filters: ExternalApiFilters = {}
+  filters: ExternalApiFilters = {},
 ) {
   const dashboard = await loadDashboard(actor, {
     userId: filters.userId,
@@ -52,7 +52,7 @@ export async function getScopedApplicationRows(
 
   try {
     const records = await listApplicationRecordsFromRelationalStoreByUsers(
-      dashboard.users.map((user) => user.id)
+      dashboard.users.map((user) => user.id),
     );
 
     rows = records
@@ -60,7 +60,9 @@ export async function getScopedApplicationRows(
         const user = usersById.get(record.userId);
         return user ? toApplicationRow(record, user) : null;
       })
-      .filter((row): row is import("@/types/externalApi").ExternalApiApplicationRow => Boolean(row));
+      .filter((row): row is import("@/types/externalApi").ExternalApiApplicationRow =>
+        Boolean(row),
+      );
   } catch {
     rows = dashboard.users.flatMap((user) =>
       user.applications.map((application, index) => ({
@@ -75,11 +77,11 @@ export async function getScopedApplicationRows(
         isFollowUpDue: isDue(
           application.status,
           application.followUpDueAt,
-          application.followUpEnabled
+          application.followUpEnabled,
         ),
         isInterviewScheduled: isInterviewScheduled(application.interviewAt),
         application,
-      }))
+      })),
     );
   }
 
@@ -104,7 +106,7 @@ export async function requireScopedUser(actor: ExternalApiActor, userId: number)
  */
 export async function loadScopedUserIdentity(
   actor: ExternalApiActor,
-  userId: number
+  userId: number,
 ): Promise<ScopedUserIdentity | null> {
   const userResult = await db.query<{
     id: number | string;
@@ -117,7 +119,7 @@ export async function loadScopedUserIdentity(
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [userId]
+    [userId],
   );
 
   const row = userResult.rows[0];
@@ -140,7 +142,7 @@ export async function loadScopedUserIdentity(
          )
        )
      ORDER BY coach_groups.name ASC`,
-    [userId, isAdmin(actor.role), actor.id]
+    [userId, isAdmin(actor.role), actor.id],
   );
 
   // A coach only sees users who share at least one of their groups; an admin
@@ -175,7 +177,11 @@ export function normalizeExternalJob(input: Partial<Job> & { id?: string; title?
   } satisfies Job;
 }
 
-export async function persistApplicationRecord(record: { userId: number; position: number }, application: JobApplication) {  const client = await db.connect();
+export async function persistApplicationRecord(
+  record: { userId: number; position: number },
+  application: JobApplication,
+) {
+  const client = await db.connect();
 
   try {
     await client.query("BEGIN");
@@ -196,7 +202,7 @@ export async function persistApplicationRecord(record: { userId: number; positio
 
 export async function getExternalApplications(
   actor: ExternalApiActor,
-  filters: ExternalApiFilters = {}
+  filters: ExternalApiFilters = {},
 ): Promise<ExternalApiApplicationsResponse> {
   const { dashboard, rows } = await getScopedApplicationRows(actor, filters);
   const offset = normalizeOffset(filters.offset);
@@ -213,7 +219,7 @@ export async function getExternalApplications(
 
 export async function getExternalApplicationDetail(
   actor: ExternalApiActor,
-  applicationId: number
+  applicationId: number,
 ): Promise<ExternalApiApplicationDetail | null> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) return null;
@@ -242,14 +248,14 @@ export async function upsertExternalApplication(
         | "appliedAt"
       >
     > & { job: Partial<Job> & { title: string } };
-  }
+  },
 ): Promise<ExternalApiMutationResponse> {
   const allowed = await requireScopedUser(actor, input.match.userId);
   if (!allowed) throw new ForbiddenError();
 
   const existing = await getRelationalApplicationRecordByUserAndJob(
     input.match.userId,
-    input.match.jobId
+    input.match.jobId,
   );
 
   if (!existing) {
@@ -286,7 +292,7 @@ export async function upsertExternalApplication(
     const detail = await getExternalApplicationDetail(
       actor,
       (await getRelationalApplicationRecordByUserAndJob(input.match.userId, input.match.jobId))
-        ?.applicationId ?? 0
+        ?.applicationId ?? 0,
     );
     if (!detail) {
       throw new NotFoundError("Candidature introuvable.");
@@ -338,7 +344,7 @@ export async function upsertExternalApplication(
 export async function patchExternalApplication(
   actor: ExternalApiActor,
   applicationId: number,
-  patch: ApplicationPatchInput
+  patch: ApplicationPatchInput,
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
@@ -358,10 +364,7 @@ export async function patchExternalApplication(
   return { actor, application: detail };
 }
 
-export async function deleteExternalApplication(
-  actor: ExternalApiActor,
-  applicationId: number
-) {
+export async function deleteExternalApplication(actor: ExternalApiActor, applicationId: number) {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
 

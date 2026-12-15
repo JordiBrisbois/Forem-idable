@@ -27,7 +27,7 @@ import { runtimeConfig } from "@/config/runtime";
 const HomeSearchResultsSection = dynamic(
   () =>
     import("@/features/jobs/components/HomeSearchResultsSection").then(
-      (module) => module.HomeSearchResultsSection
+      (module) => module.HomeSearchResultsSection,
     ),
   {
     loading: () => (
@@ -35,18 +35,16 @@ const HomeSearchResultsSection = dynamic(
         <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     ),
-  }
+  },
 );
 const ExportDialog = dynamic(() =>
-  import("@/features/jobs/components/ExportDialog").then((module) => module.ExportDialog)
+  import("@/features/jobs/components/ExportDialog").then((module) => module.ExportDialog),
 );
 const OfferPanel = dynamic(() =>
-  import("@/features/jobs/components/offer-panel/OfferPanel").then(
-    (module) => module.OfferPanel
-  )
+  import("@/features/jobs/components/offer-panel/OfferPanel").then((module) => module.OfferPanel),
 );
 const AuthRequiredDialog = dynamic(() =>
-  import("@/components/auth/AuthRequiredDialog").then((module) => module.AuthRequiredDialog)
+  import("@/components/auth/AuthRequiredDialog").then((module) => module.AuthRequiredDialog),
 );
 
 function DashboardPageSkeleton() {
@@ -119,7 +117,10 @@ function DashboardPageContent() {
 
   const featuredSearches = page.featuredSearches ?? [];
   const availableFeaturedSearches = !page.isFeaturedSearchesLoading ? featuredSearches : [];
-  const searchFormInitialState = page.urlQuery ?? { booleanMode: page.settings.defaultSearchMode, goal: runtimeConfig.defaults.searchGoal };
+  const searchFormInitialState = page.urlQuery ?? {
+    booleanMode: page.settings.defaultSearchMode,
+    goal: runtimeConfig.defaults.searchGoal,
+  };
   const searchFormKey = JSON.stringify(searchFormInitialState);
 
   const authPanel = !page.user ? (
@@ -162,7 +163,14 @@ function DashboardPageContent() {
               void page.runFeaturedSearch(item);
             }}
             hasSearched
-            queryLabel={page.lastSearchQuery ? [...page.lastSearchQuery.keywords, ...page.lastSearchQuery.locations.map((location) => location.name)].join(" · ") : ""}
+            queryLabel={
+              page.lastSearchQuery
+                ? [
+                    ...page.lastSearchQuery.keywords,
+                    ...page.lastSearchQuery.locations.map((location) => location.name),
+                  ].join(" · ")
+                : ""
+            }
             resultCount={page.total}
           />
 

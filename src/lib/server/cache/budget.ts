@@ -63,10 +63,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   ]);
 }
 
-async function incrementWindow(
-  key: string,
-  windowMs: number
-): Promise<number | null> {
+async function incrementWindow(key: string, windowMs: number): Promise<number | null> {
   const client = await withTimeout(getRedisClient(), REDIS_TIMEOUT_MS);
   if (!client) return null;
 

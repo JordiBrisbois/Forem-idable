@@ -49,8 +49,8 @@ export function CoachUserSheetDialogs({
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer la candidature</AlertDialogTitle>
             <AlertDialogDescription>
-              La candidature <strong>{deleteApplicationTarget?.title}</strong> sera retirée du suivi de{" "}
-              {getCoachUserDisplayName(user)}.
+              La candidature <strong>{deleteApplicationTarget?.title}</strong> sera retirée du suivi
+              de {getCoachUserDisplayName(user)}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -99,18 +99,18 @@ export function CoachUserSheetDialogs({
                 const deleted = await onDeleteSharedCoachNote(
                   user.id,
                   deleteSharedTarget.jobId,
-                  deleteSharedTarget.noteId
+                  deleteSharedTarget.noteId,
                 );
                 if (deleted) {
                   onDeleteSharedTargetChange(null);
                 }
               }}
               disabled={
-                !deleteSharedTarget ||
-                savingCoachNoteKey === `delete:${deleteSharedTarget.noteId}`
+                !deleteSharedTarget || savingCoachNoteKey === `delete:${deleteSharedTarget.noteId}`
               }
             >
-              {deleteSharedTarget && savingCoachNoteKey === `delete:${deleteSharedTarget.noteId}` ? (
+              {deleteSharedTarget &&
+              savingCoachNoteKey === `delete:${deleteSharedTarget.noteId}` ? (
                 <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Trash2 className="mr-2 h-4 w-4" />

@@ -18,7 +18,7 @@ export const POST = withSessionHandler(
 
     await addCoachToGroup(groupId, body.userId, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -32,5 +32,5 @@ export const DELETE = withSessionHandler(
 
     await removeCoachFromGroup(groupId, userId, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

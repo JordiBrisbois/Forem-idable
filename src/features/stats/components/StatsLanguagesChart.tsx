@@ -23,14 +23,13 @@ import type { RegionalLanguages } from "@/lib/stats/types";
 export function StatsLanguagesChart({ regions }: { regions: RegionalLanguages[] }) {
   const relevant = regions.filter((region) => region.region !== "Non précisé").slice(0, 4);
   const languages = Array.from(
-    new Set(relevant.flatMap((region) => region.languages.map((entry) => entry.key)))
+    new Set(relevant.flatMap((region) => region.languages.map((entry) => entry.key))),
   ).slice(0, 4);
 
   const data = relevant.map((region) => {
     const row: Record<string, string | number> = { region: region.region };
     for (const language of languages) {
-      row[language] =
-        region.languages.find((entry) => entry.key === language)?.count ?? 0;
+      row[language] = region.languages.find((entry) => entry.key === language)?.count ?? 0;
     }
     return row;
   });
@@ -39,15 +38,14 @@ export function StatsLanguagesChart({ regions }: { regions: RegionalLanguages[] 
     languages.map((language, index) => [
       language,
       { label: formatLanguageLabel(language), color: chartColor(index + 1) },
-    ])
+    ]),
   );
 
   if (data.length === 0 || languages.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">Aucune donnée.</p>;
   }
 
-  const shortRegion = (region: string) =>
-    region === "Bruxelles-Capitale" ? "Bruxelles" : region;
+  const shortRegion = (region: string) => (region === "Bruxelles-Capitale" ? "Bruxelles" : region);
 
   return (
     <>
@@ -69,7 +67,9 @@ export function StatsLanguagesChart({ regions }: { regions: RegionalLanguages[] 
               axisLine={false}
               width={44}
               allowDecimals={false}
-              tickFormatter={(value) => Number(value).toLocaleString("fr-BE", { notation: "compact" })}
+              tickFormatter={(value) =>
+                Number(value).toLocaleString("fr-BE", { notation: "compact" })
+              }
             />
             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />

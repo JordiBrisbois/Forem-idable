@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getOfferStatsCached } from "@/lib/server/stats/repository";
 import { JOB_FAMILY_LABEL_BY_ID } from "@/lib/server/offers/taxonomy";
 import { formatStatPercent } from "@/lib/stats/format";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,11 @@ function escapeCsv(value: string | number): string {
  * CSV export of the current snapshot, for the meetings where someone asks for
  * the numbers in a spreadsheet. Aggregated data only, no personal information.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  return withRequestContext(request, () => handleGet());
+}
+
+async function handleGet() {
   const { snapshot } = await getOfferStatsCached().catch((error: unknown) => {
     logServerEvent({
       category: "stats",
@@ -51,16 +55,20 @@ export async function GET() {
   push(
     "famille",
     Object.fromEntries(
-      Object.entries(snapshot.byJobFamily ?? {}).map(([id, count]) => [
-        JOB_FAMILY_LABEL_BY_ID.get(id) ?? id,
-        count,
-      ] as [string, number])
-    )
+      Object.entries(snapshot.byJobFamily ?? {}).map(
+        ([id, count]) => [JOB_FAMILY_LABEL_BY_ID.get(id) ?? id, count] as [string, number],
+      ),
+    ),
   );
   push("langue", snapshot.byLanguage);
   push("commune", snapshot.byCommune);
   for (const employer of snapshot.topEmployers) {
-    rows.push(["employeur", employer.name, employer.count, formatStatPercent(employer.count, snapshot.totalOffers ?? 0)]);
+    rows.push([
+      "employeur",
+      employer.name,
+      employer.count,
+      formatStatPercent(employer.count, snapshot.totalOffers ?? 0),
+    ]);
   }
 
   const csv = [

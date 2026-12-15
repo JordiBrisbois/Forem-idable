@@ -1,8 +1,5 @@
 import "server-only";
-import {
-  loadScopedUserSummaries,
-  loadVisibleGroup,
-} from "@/lib/server/coach";
+import { loadScopedUserSummaries, loadVisibleGroup } from "@/lib/server/coach";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { NotFoundError } from "@/lib/server/errors";
 import type { CoachCapableUser } from "@/lib/server/coachGroups";
@@ -65,7 +62,7 @@ function rowsForUsers(users: CoachUserSummary[]): ExportRow[] {
           followUp: application.followUpDueAt,
           interview: application.interviewAt ?? "",
           applications: user.applicationCount,
-        }))
+        })),
   );
 }
 
@@ -88,9 +85,7 @@ export async function buildCoachExport(options: ExportOptions): Promise<{
       throw new NotFoundError("Cohorte introuvable.");
     }
     cohortName = cohort.name;
-    users = (
-      await loadScopedUserSummaries(options.actor, { groupId: options.cohortId })
-    ).users;
+    users = (await loadScopedUserSummaries(options.actor, { groupId: options.cohortId })).users;
   } else {
     users = (await loadScopedUserSummaries(options.actor)).users;
   }
@@ -210,7 +205,7 @@ export async function buildCoachExport(options: ExportOptions): Promise<{
     ].map((sheet) => ({
       ...sheet,
       data: sheet.data.map((row) => row.map((cell) => safeCell(cell))),
-    }))
+    })),
   ).toBuffer();
 
   return {

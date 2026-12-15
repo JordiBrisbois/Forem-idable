@@ -2,16 +2,17 @@ import { NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
 import { getSimilarOffers } from "@/lib/server/offers/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRouteContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
 
 /** Similar offers for the panel and the public page, read from the mirror. */
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  return withRouteContext(request, "/api/offers/[id]/similar", () => handleGet(context));
+}
+
+async function handleGet(context: { params: Promise<{ id: string }> }) {
   const rateLimit = await checkRateLimit({
     scope: "offer-similar",
     limit: 60,
@@ -41,6 +42,6 @@ export async function GET(
       action: "similar_failed",
       route: "/api/offers/[id]/similar",
     });
-    return NextResponse.json({ jobs: [] }, { status: 503 });
+    return NextResponse.json({ error: "Offres similaires indisponibles." }, { status: 503 });
   }
 }

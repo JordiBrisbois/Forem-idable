@@ -56,7 +56,7 @@ export function useProfileForm() {
         setIsSaving(false);
       }
     },
-    [form, refresh, setUser]
+    [form, refresh, setUser],
   );
 
   return {

@@ -19,7 +19,7 @@ export const POST = withSessionHandler(
 
     const { user: created, temporaryPassword } = await createCoachAccount(user, body);
     return NextResponse.json({ ok: true, user: created, temporaryPassword });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -36,5 +36,5 @@ export const DELETE = withSessionHandler(
 
     await setUserRole(userId, "user", user.id);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

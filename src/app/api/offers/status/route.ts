@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { countOffersFirstSeenSince, getMirrorStatus } from "@/lib/server/offers/repository";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,10 @@ const STALE_AFTER_MS = 36 * 60 * 60 * 1000;
  * is what turns "is this list up to date?" into a fact.
  */
 export async function GET(request: Request) {
+  return withRequestContext(request, () => handleGet(request));
+}
+
+async function handleGet(request: Request) {
   const rateLimit = await checkRateLimit({
     scope: "offers-status",
     limit: 120,
@@ -31,13 +35,11 @@ export async function GET(request: Request) {
   try {
     const status = await getMirrorStatus(STALE_AFTER_MS);
     const newOffers =
-      since && Number.isFinite(since.getTime())
-        ? await countOffersFirstSeenSince(since)
-        : null;
+      since && Number.isFinite(since.getTime()) ? await countOffersFirstSeenSince(since) : null;
 
     return NextResponse.json(
       { ...status, newOffers },
-      { headers: { "cache-control": "no-store" } }
+      { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {
     logServerEvent({
@@ -52,8 +54,15 @@ export async function GET(request: Request) {
       route: "/api/offers/status",
     });
     return NextResponse.json(
-      { offers: 0, lastSyncAt: null, lastSyncStatus: null, ageMinutes: null, stale: true, newOffers: null },
-      { status: 503 }
+      {
+        offers: 0,
+        lastSyncAt: null,
+        lastSyncStatus: null,
+        ageMinutes: null,
+        stale: true,
+        newOffers: null,
+      },
+      { status: 503 },
     );
   }
 }

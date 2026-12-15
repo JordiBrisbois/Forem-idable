@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
 import { buildCalendarSubscriptionIcs } from "@/lib/server/calendarSubscriptions";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRouteContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
-export async function GET(
-  _request: NextRequest,
-  context: { params: Promise<{ token: string }> }
-) {
+export async function GET(request: NextRequest, context: { params: Promise<{ token: string }> }) {
+  return withRouteContext(request, "/api/calendar/subscriptions/[token]", () => handleGet(context));
+}
+
+async function handleGet(context: { params: Promise<{ token: string }> }) {
   try {
     const rateLimit = await checkRateLimit({
       scope: "calendar-subscriptions",

@@ -118,9 +118,7 @@ export function CoachUserSharedNotesSection({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Aucune note partagée pour l&apos;instant.
-        </p>
+        <p className="text-sm text-muted-foreground">Aucune note partagée pour l&apos;instant.</p>
       )}
 
       {hasNewDraft ? (

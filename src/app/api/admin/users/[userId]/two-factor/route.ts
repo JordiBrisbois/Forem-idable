@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
+import { resetUserTwoFactor } from "@/lib/server/adminUsers";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
-import { ensureDatabase, orm } from "@/lib/server/db";
-import { authSessions, authTwoFactor, authVerifications, users } from "@/lib/server/schema";
 
 /**
  * Break-glass recovery: an administrator clears a staff member's second factor
@@ -17,23 +15,12 @@ export const POST = withSessionHandler(
     fallbackMessage: "Réinitialisation de la 2FA impossible.",
   },
   async ({ user, params, request }) => {
-    await ensureDatabase();
-    if (!orm) throw new Error("Database unavailable");
-
     const targetId = Number(params.userId);
     if (!Number.isInteger(targetId) || targetId <= 0) {
       return NextResponse.json({ error: "Utilisateur invalide." }, { status: 400 });
     }
 
-    await orm.transaction(async (tx) => {
-      await tx.delete(authTwoFactor).where(eq(authTwoFactor.userId, targetId));
-      await tx
-        .update(users)
-        .set({ twoFactorEnabled: false, updatedAt: new Date() })
-        .where(eq(users.id, targetId));
-      await tx.delete(authSessions).where(eq(authSessions.userId, targetId));
-      await tx.delete(authVerifications).where(eq(authVerifications.value, String(targetId)));
-    });
+    await resetUserTwoFactor(targetId);
 
     await recordAuthEvent({
       action: "auth_two_factor_disabled",
@@ -44,5 +31,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

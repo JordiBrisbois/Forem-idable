@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
-import { isAdmin } from "@/lib/authz";
+import { isAdmin, isBeneficiary } from "@/lib/authz";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { deleteUserAccount, setUserPassword, updateUserProfile } from "@/lib/server/auth";
 import { recordAuditEvent } from "@/lib/server/auditLog";
+import { getAdminUserTarget } from "@/lib/server/adminUsers";
 import { assertCanAccessCoachUser, markCoachAction } from "@/lib/server/coach";
 import { assertNoActiveUserLegalHold } from "@/lib/server/compliance";
-import { db, ensureDatabase } from "@/lib/server/db";
 import { logServerEvent } from "@/lib/server/observability";
 import { managedUserUpdateSchema } from "@/lib/server/requestSchemas";
 import { parseRouteId } from "@/lib/server/routeParams";
-import { UserRole } from "@/types/auth";
 
 export const PATCH = withSessionHandler(
   {
@@ -24,21 +23,16 @@ export const PATCH = withSessionHandler(
       return NextResponse.json({ error: "Utilisateur invalide." }, { status: 400 });
     }
 
-    await ensureDatabase();
-    const targetResult = await db.query<{ role: UserRole; email: string }>(
-      `SELECT role, email FROM users WHERE id = $1 LIMIT 1`,
-      [userId]
-    );
-    const target = targetResult.rows[0];
+    const target = await getAdminUserTarget(userId);
     if (!target) {
       return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     }
 
     if (!isAdmin(actor.role)) {
-      if (target.role !== "user") {
+      if (!isBeneficiary(target.role)) {
         return NextResponse.json(
           { error: "Modification interdite pour ce rôle." },
-          { status: 403 }
+          { status: 403 },
         );
       }
       await assertCanAccessCoachUser(actor, userId);
@@ -69,7 +63,7 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -83,16 +77,11 @@ export const DELETE = withSessionHandler(
     if (userId === admin.id) {
       return NextResponse.json(
         { error: "Suppression de votre propre compte admin impossible." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    await ensureDatabase();
-    const targetResult = await db.query<{ role: UserRole; email: string }>(
-      `SELECT role, email FROM users WHERE id = $1 LIMIT 1`,
-      [userId]
-    );
-    const target = targetResult.rows[0];
+    const target = await getAdminUserTarget(userId);
     if (!target) {
       return NextResponse.json({ error: "Utilisateur introuvable." }, { status: 404 });
     }
@@ -121,5 +110,5 @@ export const DELETE = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

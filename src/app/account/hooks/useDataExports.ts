@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import {
-  fetchDataExportRequests,
-  generateDataExport,
-} from "@/lib/api/account";
+import { fetchDataExportRequests, generateDataExport } from "@/lib/api/account";
 import { DataExportRequestSummary, FeedbackState } from "@/app/account/account.schemas";
 
 export function useDataExports() {
@@ -50,7 +47,10 @@ export function useDataExports() {
         return;
       }
       await load();
-      setFeedback({ type: "success", message: "Export généré. Vous pouvez maintenant le télécharger." });
+      setFeedback({
+        type: "success",
+        message: "Export généré. Vous pouvez maintenant le télécharger.",
+      });
     } catch {
       setFeedback({ type: "error", message: "Export impossible." });
     } finally {

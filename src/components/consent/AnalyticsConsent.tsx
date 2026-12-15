@@ -28,7 +28,11 @@ export function AnalyticsConsent({
   analyticsProviderName,
 }: AnalyticsConsentProps) {
   const effectiveChoice = useAnalyticsConsentChoice();
-  const isHydrated = useSyncExternalStore(subscribeHydration, () => true, () => false);
+  const isHydrated = useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false,
+  );
 
   const shouldShowBanner = isHydrated && analyticsEnabled && effectiveChoice === null;
   const shouldLoadAnalytics =

@@ -42,10 +42,7 @@ function buildManualJob(input: {
 export function useApplications() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const queryClient = useQueryClient();
-  const applicationsQueryKey = useMemo(
-    () => queryKeys.applications(user?.id ?? 0),
-    [user?.id]
-  );
+  const applicationsQueryKey = useMemo(() => queryKeys.applications(user?.id ?? 0), [user?.id]);
 
   const applicationsQuery = useQuery({
     queryKey: applicationsQueryKey,
@@ -56,10 +53,7 @@ export function useApplications() {
     enabled: !isAuthLoading && Boolean(user),
   });
 
-  const applications = useMemo(
-    () => applicationsQuery.data ?? [],
-    [applicationsQuery.data]
-  );
+  const applications = useMemo(() => applicationsQuery.data ?? [], [applicationsQuery.data]);
   const isLoaded = !isAuthLoading && (!user || !applicationsQuery.isPending);
 
   const refresh = useCallback(async () => {
@@ -77,15 +71,13 @@ export function useApplications() {
         const entries = current ?? [];
         const exists = entries.some((entry) => entry.job.id === application.job.id);
         const next = exists
-          ? entries.map((entry) =>
-              entry.job.id === application.job.id ? application : entry
-            )
+          ? entries.map((entry) => (entry.job.id === application.job.id ? application : entry))
           : [...entries, application];
 
         return sortApplicationsByMostRecent(next);
       });
     },
-    [applicationsQueryKey, queryClient]
+    [applicationsQueryKey, queryClient],
   );
 
   const createApplication = useCallback(
@@ -106,7 +98,7 @@ export function useApplications() {
       }
       return true;
     },
-    [upsertApplication, user]
+    [upsertApplication, user],
   );
 
   const patchApplication = useCallback(
@@ -119,7 +111,7 @@ export function useApplications() {
       }
       return true;
     },
-    [upsertApplication, user]
+    [upsertApplication, user],
   );
 
   const addApplication = async (job: Job) => createApplication({ job });
@@ -149,11 +141,11 @@ export function useApplications() {
 
       await apiDeleteApplication(jobId);
       queryClient.setQueryData<JobApplication[]>(applicationsQueryKey, (current) =>
-        (current ?? []).filter((entry) => entry.job.id !== jobId)
+        (current ?? []).filter((entry) => entry.job.id !== jobId),
       );
       return true;
     },
-    [applicationsQueryKey, queryClient, user]
+    [applicationsQueryKey, queryClient, user],
   );
 
   const markAsRejected = (jobId: string) =>
@@ -212,7 +204,7 @@ export function useApplications() {
       contractType: string;
       location: string;
       url: string;
-    }
+    },
   ) =>
     patchApplication(jobId, {
       job: {
@@ -245,7 +237,7 @@ export function useApplications() {
       enabled: boolean;
       dueAt: string;
       status: ApplicationStatus;
-    }
+    },
   ) =>
     patchApplication(jobId, {
       followUpEnabled: input.enabled,
@@ -259,7 +251,7 @@ export function useApplications() {
 
   const isApplied = useCallback(
     (jobId: string) => applications.some((entry) => entry.job.id === jobId),
-    [applications]
+    [applications],
   );
 
   return {

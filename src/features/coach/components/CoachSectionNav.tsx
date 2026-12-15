@@ -10,12 +10,7 @@ import {
 } from "lucide-react";
 
 export type CoachSectionId =
-  | "overview"
-  | "participants"
-  | "cohorts"
-  | "messages"
-  | "calendar"
-  | "exports";
+  "overview" | "participants" | "cohorts" | "messages" | "calendar" | "exports";
 
 export const COACH_SECTIONS: Array<{
   id: CoachSectionId;

@@ -103,9 +103,7 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     const outsider = await createUser({ role: "coach" });
     const candidate = await createUser();
 
-    await expect(addUserToCoachGroup(groupId, candidate.id, outsider)).rejects.toThrow(
-      "Forbidden"
-    );
+    await expect(addUserToCoachGroup(groupId, candidate.id, outsider)).rejects.toThrow("Forbidden");
     await expect(addCoachToGroup(groupId, outsider.id, outsider)).rejects.toThrow("Forbidden");
     await expect(archiveCoachGroup(groupId, true, outsider)).rejects.toThrow("Forbidden");
   });
@@ -125,7 +123,7 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     await updateCoachGroup(groupId, { name: "Promo renommée" }, coach);
     let row = await db.query<{ name: string; program_id: string | null }>(
       "SELECT name, program_id FROM coach_groups WHERE id = $1",
-      [groupId]
+      [groupId],
     );
     expect(row.rows[0]?.name).toBe("Promo renommée");
     expect(row.rows[0]?.program_id).toBeNull();
@@ -134,13 +132,13 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     await updateCoachGroup(groupId, { programId: null }, coach);
     row = await db.query<{ name: string; program_id: string | null }>(
       "SELECT name, program_id FROM coach_groups WHERE id = $1",
-      [groupId]
+      [groupId],
     );
     expect(row.rows[0]?.name).toBe("Promo renommée");
 
     const event = await db.query<{ action: string }>(
       "SELECT action FROM audit_logs WHERE group_id = $1 AND action = 'group_updated' ORDER BY id DESC LIMIT 1",
-      [groupId]
+      [groupId],
     );
     expect(event.rows[0]?.action).toBe("group_updated");
   });
@@ -150,7 +148,7 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     const outsider = await createUser({ role: "coach" });
 
     await expect(updateCoachGroup(groupId, { name: "Nope" }, outsider)).rejects.toThrow(
-      "Forbidden"
+      "Forbidden",
     );
   });
 
@@ -169,9 +167,7 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     await expect(setCoachGroupManager(groupId, manager.id, assignedCoach)).resolves.toBeUndefined();
 
     const outsider = await createUser({ role: "coach" });
-    await expect(setCoachGroupManager(groupId, outsider.id, outsider)).rejects.toThrow(
-      "Forbidden"
-    );
+    await expect(setCoachGroupManager(groupId, outsider.id, outsider)).rejects.toThrow("Forbidden");
   });
 
   it("refuses a manager who is not already assigned to the group", async () => {
@@ -179,7 +175,7 @@ describeWithDatabase("coachGroups permissions (integration)", () => {
     const stranger = await createUser({ role: "coach" });
 
     await expect(setCoachGroupManager(groupId, stranger.id, coach)).rejects.toThrow(
-      "déjà attribué"
+      "déjà attribué",
     );
   });
 });

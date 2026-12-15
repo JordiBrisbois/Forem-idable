@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { get } from "@/lib/api/client";
 import { queryKeys } from "@/lib/queryKeys";
 
 export interface CoachingProgramOption {
@@ -12,12 +13,15 @@ export function useCoachingPrograms(enabled = true) {
   const query = useQuery({
     queryKey: queryKeys.coachingPrograms,
     queryFn: async (): Promise<CoachingProgramOption[]> => {
-      const response = await fetch("/api/coaching/programs", { cache: "no-store" });
-      if (!response.ok) {
+      try {
+        const { data } = await get<{ programs?: CoachingProgramOption[] }>(
+          "/api/coaching/programs",
+          { cache: "no-store" },
+        );
+        return data.programs ?? [];
+      } catch {
         return [];
       }
-      const data = (await response.json()) as { programs?: CoachingProgramOption[] };
-      return data.programs ?? [];
     },
     enabled,
   });

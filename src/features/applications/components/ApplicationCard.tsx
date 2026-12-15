@@ -14,10 +14,7 @@ import {
   isManualApplication,
   shouldShowFollowUpDetails,
 } from "@/features/applications/utils";
-import {
-  getApplicationStatusBadgeVariant,
-  getStatusCardClasses,
-} from "@/lib/cardColors";
+import { getApplicationStatusBadgeVariant, getStatusCardClasses } from "@/lib/cardColors";
 import { cn } from "@/lib/utils";
 import { ApplicationStatus, JobApplication } from "@/types/application";
 
@@ -44,13 +41,8 @@ export function ApplicationCard({
   onMarkFollowUpDone,
   onOpenInterview,
 }: ApplicationCardProps) {
-  const {
-    hasInterview,
-    followUpEnabled,
-    isDue,
-    isSoon,
-    displayStatus,
-  } = useApplicationDerivedState(application, now);
+  const { hasInterview, followUpEnabled, isDue, isSoon, displayStatus } =
+    useApplicationDerivedState(application, now);
 
   return (
     <Card
@@ -59,7 +51,7 @@ export function ApplicationCard({
       aria-label={`Ouvrir les détails de ${application.job.title} chez ${application.job.company || "Entreprise non précisée"}`}
       className={cn(
         "cursor-pointer rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/30 hover:bg-muted/20",
-        getStatusCardClasses(application.status, isDue, hasInterview, hasUnreadCoachUpdate)
+        getStatusCardClasses(application.status, isDue, hasInterview, hasUnreadCoachUpdate),
       )}
       onClick={() => onOpenDetails(application.job.id)}
       onKeyDown={(event) => {

@@ -84,10 +84,10 @@ describe("app shell config", () => {
 
   it("highlights the admin subnav item matching the current section query", () => {
     expect(isSidebarSubItemActive("/admin", "", "/admin?section=audit", "section=audit")).toBe(
-      true
+      true,
     );
     expect(
-      isSidebarSubItemActive("/admin", "", "/admin?section=audit", "section=utilisateurs")
+      isSidebarSubItemActive("/admin", "", "/admin?section=audit", "section=utilisateurs"),
     ).toBe(false);
     expect(isSidebarSubItemActive("/admin", "", "/admin", "")).toBe(true);
   });
@@ -96,14 +96,14 @@ describe("app shell config", () => {
     expect(isSidebarSubItemActive("/coach", "", "/coach", "")).toBe(true);
     expect(isSidebarSubItemActive("/coach", "", "/coach", "section=cohorts")).toBe(false);
     expect(isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "section=cohorts")).toBe(
-      true
+      true,
     );
     expect(
-      isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "section=participants")
+      isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "section=participants"),
     ).toBe(false);
     expect(isSidebarSubItemActive("/coach", "", "/coach?section=cohorts", "")).toBe(false);
     expect(isSidebarSubItemActive("/admin", "", "/coach?section=cohorts", "section=cohorts")).toBe(
-      false
+      false,
     );
   });
 

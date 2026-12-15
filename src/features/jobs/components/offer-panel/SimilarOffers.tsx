@@ -12,13 +12,7 @@ import type { Job } from "@/types/job";
  * In the panel they reopen the panel with the selected offer (the URL follows);
  * on the public page they are plain links to the dedicated pages.
  */
-export function SimilarOffers({
-  jobs,
-  onSelect,
-}: {
-  jobs: Job[];
-  onSelect?: (job: Job) => void;
-}) {
+export function SimilarOffers({ jobs, onSelect }: { jobs: Job[]; onSelect?: (job: Job) => void }) {
   if (jobs.length === 0) return null;
 
   return (

@@ -4,13 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -34,9 +28,7 @@ export default function SetupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [searchGoal, setSearchGoal] = useState<SearchGoal>(
-    runtimeConfig.defaults.searchGoal
-  );
+  const [searchGoal, setSearchGoal] = useState<SearchGoal>(runtimeConfig.defaults.searchGoal);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,8 +93,8 @@ export default function SetupPage() {
           Configurer {runtimeConfig.app.name}
         </CardTitle>
         <CardDescription>
-          Créez le compte administrateur de cette instance. Vous pourrez ensuite créer des
-          coachs, des cohortes et y ajouter des personnes.
+          Créez le compte administrateur de cette instance. Vous pourrez ensuite créer des coachs,
+          des cohortes et y ajouter des personnes.
         </CardDescription>
       </CardHeader>
       <CardContent className="px-6 pb-6">

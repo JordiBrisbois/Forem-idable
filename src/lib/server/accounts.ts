@@ -27,7 +27,7 @@ export interface CreateAccountInput {
 
 async function createAccount(
   role: AuthUser["role"],
-  input: CreateAccountInput
+  input: CreateAccountInput,
 ): Promise<CreatedAccount> {
   const providedPassword = input.password?.trim();
   const temporaryPassword = providedPassword || generateTemporaryPassword();
@@ -55,7 +55,7 @@ async function createAccount(
 
 export async function createCoachAccount(
   actor: AuthUser & { role: "admin" },
-  input: CreateAccountInput
+  input: CreateAccountInput,
 ): Promise<CreatedAccount> {
   const result = await createAccount("coach", input);
   await recordAuditEvent({
@@ -69,7 +69,7 @@ export async function createCoachAccount(
 
 export async function createUserAccount(
   actor: AuthUser & { role: "admin" },
-  input: CreateAccountInput
+  input: CreateAccountInput,
 ): Promise<CreatedAccount> {
   const result = await createAccount("user", input);
   await recordAuditEvent({

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { canCoach, isAdmin } from "@/lib/authz";
+import { canCoach, isAdmin, isBeneficiary } from "@/lib/authz";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,7 +60,7 @@ export default function CoachParticipantPage() {
           <CoachUserSheetBody
             currentUserId={page.user.id}
             isAdmin={isAdmin(page.user.role)}
-            canEditUser={isAdmin(page.user.role) || user.role === "user"}
+            canEditUser={isAdmin(page.user.role) || isBeneficiary(user.role)}
             canManageApiKeys={isAdmin(page.user.role) && canCoach(user.role)}
             user={user}
             initialJobId={page.activityTargetJobId}
@@ -87,9 +87,7 @@ export default function CoachParticipantPage() {
             onUpdateApplication={(userId, jobId, patch) =>
               page.updateManagedApplication(userId, jobId, patch)
             }
-            onDeleteApplication={(userId, jobId) =>
-              page.deleteManagedApplication(userId, jobId)
-            }
+            onDeleteApplication={(userId, jobId) => page.deleteManagedApplication(userId, jobId)}
           />
         </Card>
       ) : (

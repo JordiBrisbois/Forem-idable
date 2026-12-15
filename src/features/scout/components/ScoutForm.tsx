@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin, Search, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { get } from "@/lib/api/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,15 +56,13 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
 
   useEffect(() => {
     if (!query || query.length < 3) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCitySuggestions([]);
-      setShowSuggestions(false);
       return;
     }
     const timer = setTimeout(() => {
-      fetch(`/api/scout/autocomplete?q=${encodeURIComponent(query)}`)
-        .then((r) => r.json())
-        .then((data: { suggestions?: CitySuggestion[] }) => {
+      get<{ suggestions?: CitySuggestion[] }>(
+        `/api/scout/autocomplete?q=${encodeURIComponent(query)}`,
+      )
+        .then(({ data }) => {
           const list = data.suggestions ?? [];
           setCitySuggestions(list);
           setShowSuggestions(list.length > 0);
@@ -98,7 +97,7 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
       categories: effectiveCategories,
       radiusMeters: radius[0],
       scrapeEmails,
-    })
+    }),
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -123,7 +122,9 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* City Input with Autocomplete */}
           <div className="flex flex-col gap-2 relative" ref={suggestionsRef}>
-            <Label htmlFor="scout-query" className="text-sm">Ville</Label>
+            <Label htmlFor="scout-query" className="text-sm">
+              Ville
+            </Label>
             <div className="relative">
               <Input
                 id="scout-query"
@@ -142,7 +143,7 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
               />
               <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
-            {showSuggestions && citySuggestions.length > 0 && (
+            {showSuggestions && query.length >= 3 && citySuggestions.length > 0 && (
               <div className="absolute z-50 top-full mt-1 w-full rounded-md border bg-popover shadow-lg">
                 <ul className="max-h-56 overflow-auto py-1">
                   {citySuggestions.map((s) => (
@@ -198,7 +199,8 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
             <div className="flex flex-col gap-0.5 leading-snug">
               <span className="text-sm font-medium">Scraper les emails</span>
               <span className="text-xs text-muted-foreground">
-                Visite chaque site web pour trouver des emails (plus lent, respecte le rate limiting).
+                Visite chaque site web pour trouver des emails (plus lent, respecte le rate
+                limiting).
               </span>
             </div>
           </label>
@@ -230,7 +232,9 @@ export function ScoutForm({ onSubmit, isLoading }: ScoutFormProps) {
                     onClick={() => setCategoriesExpanded(!categoriesExpanded)}
                     className="flex w-full items-center justify-between rounded-lg border p-3 text-sm text-muted-foreground hover:bg-muted/50"
                   >
-                    <span>Sélectionner des catégories ({selectedCategories.size} sélectionnées)</span>
+                    <span>
+                      Sélectionner des catégories ({selectedCategories.size} sélectionnées)
+                    </span>
                     {categoriesExpanded ? (
                       <ChevronUp className="h-4 w-4" />
                     ) : (

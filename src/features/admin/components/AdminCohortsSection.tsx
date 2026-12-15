@@ -23,7 +23,11 @@ export function AdminCohortsSection({ groups }: AdminCohortsSectionProps) {
 
     return groups.filter((group) => {
       const manager = group.coaches.find((coach) => coach.id === group.managerCoachId);
-      return [group.name, group.programName ?? "", manager ? `${manager.firstName} ${manager.lastName}` : ""]
+      return [
+        group.name,
+        group.programName ?? "",
+        manager ? `${manager.firstName} ${manager.lastName}` : "",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query);
@@ -72,7 +76,10 @@ export function AdminCohortsSection({ groups }: AdminCohortsSectionProps) {
         ) : null}
       </CardContent>
 
-      <AdminCohortSheet group={detailGroup} onOpenChange={(open) => !open && setDetailGroup(null)} />
+      <AdminCohortSheet
+        group={detailGroup}
+        onOpenChange={(open) => !open && setDetailGroup(null)}
+      />
     </Card>
   );
 }

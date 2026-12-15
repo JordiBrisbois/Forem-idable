@@ -55,7 +55,11 @@ function formatDate(value: string) {
   });
 }
 
-export function CvProfilesSection({ profiles, maxProfiles = 5, ...actions }: CvProfilesSectionProps) {
+export function CvProfilesSection({
+  profiles,
+  maxProfiles = 5,
+  ...actions
+}: CvProfilesSectionProps) {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<CvProfileMeta | null>(null);
   const [renameValue, setRenameValue] = useState("");

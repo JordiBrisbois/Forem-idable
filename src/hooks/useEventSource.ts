@@ -83,10 +83,7 @@ export function useEventSource<T>({
           source = null;
         }
 
-        const delay = Math.min(
-          MAX_DELAY_MS,
-          BASE_DELAY_MS * 2 ** attempt
-        );
+        const delay = Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt);
         attempt += 1;
         const jitter = Math.floor(Math.random() * 500);
 

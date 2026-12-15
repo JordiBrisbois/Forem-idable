@@ -16,7 +16,8 @@ test("runs a featured search from the homepage", async ({ page }) => {
           {
             id: 1,
             title: "Salon de l'emploi à SPA",
-            message: "Le salon aura lieu le 1er avril. Consultez les offres publiées pour l'événement.",
+            message:
+              "Le salon aura lieu le 1er avril. Consultez les offres publiées pour l'événement.",
             ctaLabel: "Consulter les offres",
             query: {
               keywords: ["SALONSPA"],

@@ -45,15 +45,13 @@ describe("observability runtime config", () => {
     });
 
     expect(runtime.observability.enabled).toBe(false);
-    expect(runtime.observability.sentryDsn).toBe(
-      "https://public@glitch.example.test/1"
-    );
+    expect(runtime.observability.sentryDsn).toBe("https://public@glitch.example.test/1");
   });
 
   it("rejects an invalid DSN and an insecure DSN in production", () => {
     expect(config({ SENTRY_DSN: "not-a-url" }).observability.enabled).toBe(false);
     expect(
-      config({ SENTRY_DSN: "http://public@glitch.example.test/1" }).observability.enabled
+      config({ SENTRY_DSN: "http://public@glitch.example.test/1" }).observability.enabled,
     ).toBe(false);
   });
 
@@ -69,7 +67,7 @@ describe("observability runtime config", () => {
     expect(development.observability.tracesSampleRate).toBe(0.25);
     expect(
       config({ SENTRY_DSN: "https://x@glitch.example.test/1", SENTRY_TRACES_SAMPLE_RATE: "2" })
-        .observability.tracesSampleRate
+        .observability.tracesSampleRate,
     ).toBe(1);
   });
 

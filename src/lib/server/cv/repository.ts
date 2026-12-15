@@ -92,19 +92,19 @@ export async function listCvProfiles(userId: number): Promise<CvProfileRecord[]>
     `SELECT ${PROFILE_COLUMNS} FROM cv_profiles
      WHERE user_id = $1
      ORDER BY is_default DESC, updated_at DESC`,
-    [userId]
+    [userId],
   );
   return result.rows.map(toProfile);
 }
 
 export async function getCvProfileById(
   userId: number,
-  profileId: number
+  profileId: number,
 ): Promise<CvProfileRecord | null> {
   await ensureDatabase();
   const result = await db.query<Record<string, unknown>>(
     `SELECT ${PROFILE_COLUMNS} FROM cv_profiles WHERE user_id = $1 AND id = $2`,
-    [userId, profileId]
+    [userId, profileId],
   );
   return result.rows[0] ? toProfile(result.rows[0]) : null;
 }
@@ -116,7 +116,7 @@ export async function getDefaultCvProfile(userId: number): Promise<CvProfileReco
      WHERE user_id = $1
      ORDER BY is_default DESC, updated_at DESC
      LIMIT 1`,
-    [userId]
+    [userId],
   );
   return result.rows[0] ? toProfile(result.rows[0]) : null;
 }
@@ -145,7 +145,7 @@ export async function createCvProfile(input: {
 
     const countResult = await client.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM cv_profiles WHERE user_id = $1`,
-      [input.userId]
+      [input.userId],
     );
     const count = Number(countResult.rows[0].count);
     if (count >= MAX_CV_PROFILES) throw new CvProfileLimitError();
@@ -164,7 +164,7 @@ export async function createCvProfile(input: {
         input.cvText,
         input.pages,
         count === 0,
-      ]
+      ],
     );
 
     if (inserted.rows[0]) {
@@ -174,7 +174,7 @@ export async function createCvProfile(input: {
 
     const existing = await client.query<Record<string, unknown>>(
       `SELECT ${PROFILE_COLUMNS} FROM cv_profiles WHERE user_id = $1 AND content_hash = $2`,
-      [input.userId, contentHash]
+      [input.userId, contentHash],
     );
     await client.query("COMMIT");
     if (!existing.rows[0]) throw new CvProfileNotFoundError();
@@ -190,37 +190,34 @@ export async function createCvProfile(input: {
 export async function renameCvProfile(
   userId: number,
   profileId: number,
-  label: string
+  label: string,
 ): Promise<CvProfileRecord> {
   await ensureDatabase();
   const result = await db.query<Record<string, unknown>>(
     `UPDATE cv_profiles SET label = $3, updated_at = NOW()
      WHERE user_id = $1 AND id = $2
      RETURNING ${PROFILE_COLUMNS}`,
-    [userId, profileId, label.slice(0, 60)]
+    [userId, profileId, label.slice(0, 60)],
   );
   if (!result.rows[0]) throw new CvProfileNotFoundError();
   return toProfile(result.rows[0]);
 }
 
-export async function setDefaultCvProfile(
-  userId: number,
-  profileId: number
-): Promise<void> {
+export async function setDefaultCvProfile(userId: number, profileId: number): Promise<void> {
   await ensureDatabase();
   const client = await db.connect();
   try {
     await client.query("BEGIN");
     const exists = await client.query(
       `SELECT id FROM cv_profiles WHERE user_id = $1 AND id = $2 FOR UPDATE`,
-      [userId, profileId]
+      [userId, profileId],
     );
     if (!exists.rows[0]) throw new CvProfileNotFoundError();
     await client.query(`UPDATE cv_profiles SET is_default = false WHERE user_id = $1`, [userId]);
     await client.query(
       `UPDATE cv_profiles SET is_default = true, updated_at = NOW()
        WHERE user_id = $1 AND id = $2`,
-      [userId, profileId]
+      [userId, profileId],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -239,7 +236,7 @@ export async function deleteCvProfile(userId: number, profileId: number): Promis
     const profile = await client.query<{ content_hash: string; is_default: boolean }>(
       `SELECT content_hash, is_default FROM cv_profiles
        WHERE user_id = $1 AND id = $2 FOR UPDATE`,
-      [userId, profileId]
+      [userId, profileId],
     );
     if (!profile.rows[0]) throw new CvProfileNotFoundError();
 
@@ -251,7 +248,7 @@ export async function deleteCvProfile(userId: number, profileId: number): Promis
       `DELETE FROM cv_advices
        WHERE user_id = $1
          AND (profile_id = $2 OR (profile_id IS NULL AND split_part(profile_hash, ':', 1) = $3))`,
-      [userId, profileId, profile.rows[0].content_hash]
+      [userId, profileId, profile.rows[0].content_hash],
     );
 
     if (profile.rows[0].is_default) {
@@ -261,7 +258,7 @@ export async function deleteCvProfile(userId: number, profileId: number): Promis
            SELECT id FROM cv_profiles WHERE user_id = $1
            ORDER BY updated_at DESC LIMIT 1
          )`,
-        [userId]
+        [userId],
       );
     }
     await client.query("COMMIT");
@@ -291,7 +288,7 @@ export async function getCachedCvAdvice(input: {
     `SELECT result FROM cv_advices
      WHERE user_id = $1 AND offer_id = $2 AND profile_hash = $3 AND include_letter = $4
      ORDER BY created_at DESC LIMIT 1`,
-    [input.userId, input.offerId, input.profileHash, input.includeLetter]
+    [input.userId, input.offerId, input.profileHash, input.includeLetter],
   );
   return result.rows[0]?.result ?? null;
 }
@@ -322,7 +319,7 @@ export async function saveCvAdvice(input: {
       JSON.stringify(input.result),
       cvAiConfig.model,
       input.includeLetter,
-    ]
+    ],
   );
 }
 
@@ -333,7 +330,7 @@ export async function getCvQuota(userId: number): Promise<CvQuota> {
 export async function recordCvUsage(
   userId: number,
   offerId: string,
-  usage: { model: string; inputTokens: number; outputTokens: number }
+  usage: { model: string; inputTokens: number; outputTokens: number },
 ): Promise<void> {
   await ensureDatabase();
   const cost =
@@ -343,7 +340,7 @@ export async function recordCvUsage(
     `INSERT INTO cv_usage
        (user_id, offer_id, model, input_tokens, output_tokens, cost_usd)
      VALUES ($1, $2, $3, $4, $5, $6)`,
-    [userId, offerId, usage.model, usage.inputTokens, usage.outputTokens, cost]
+    [userId, offerId, usage.model, usage.inputTokens, usage.outputTokens, cost],
   );
 }
 

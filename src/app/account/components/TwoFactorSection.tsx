@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { canCoach, isBeneficiary } from "@/lib/authz";
 import { toast } from "sonner";
 import type { UserRole } from "@/types/auth";
 
@@ -41,7 +42,7 @@ export function TwoFactorSection() {
 
   if (!user) return null;
 
-  const isStaff = user.role === "admin" || user.role === "coach";
+  const isStaff = canCoach(user.role);
   const enabled = Boolean(user.twoFactorEnabled);
   const hasPasskey = Boolean(user.hasPasskey);
 
@@ -188,8 +189,8 @@ export function TwoFactorSection() {
             {isStaff ? (
               <p className="flex items-start gap-2 text-xs text-muted-foreground">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                La désactivation est refusée aux rôles coach et administrateur. Un
-                administrateur peut réinitialiser votre 2FA en cas de perte de l&apos;appareil.
+                La désactivation est refusée aux rôles coach et administrateur. Un administrateur
+                peut réinitialiser votre 2FA en cas de perte de l&apos;appareil.
               </p>
             ) : showDisable ? (
               <div className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
@@ -216,7 +217,12 @@ export function TwoFactorSection() {
                 </div>
               </div>
             ) : (
-              <Button type="button" variant="outline" className="w-fit" onClick={() => setShowDisable(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-fit"
+                onClick={() => setShowDisable(true)}
+              >
                 Désactiver la double authentification
               </Button>
             )}
@@ -248,7 +254,11 @@ export function TwoFactorSection() {
                     placeholder="123456"
                     className="w-32"
                   />
-                  <Button type="button" onClick={() => void confirmEnrollment()} disabled={isBusy || code.trim().length < 6}>
+                  <Button
+                    type="button"
+                    onClick={() => void confirmEnrollment()}
+                    disabled={isBusy || code.trim().length < 6}
+                  >
                     Activer
                   </Button>
                   <Button type="button" variant="ghost" onClick={() => setEnrollment(null)}>
@@ -289,8 +299,8 @@ export function TwoFactorSection() {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">
-              Activez la double authentification avec une application d&apos;authentification.
-              Des codes de secours vous seront fournis.
+              Activez la double authentification avec une application d&apos;authentification. Des
+              codes de secours vous seront fournis.
             </p>
             <div className="flex flex-col gap-2 sm:max-w-sm">
               <Label htmlFor="two-factor-enable-password">Mot de passe du compte</Label>
@@ -315,17 +325,16 @@ export function TwoFactorSection() {
 
         {isStaff && hasPasskey && !enabled ? (
           <p className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground">
-            Votre passkey satisfait la double authentification. Activez aussi la 2FA si
-            vous voulez une méthode de secours sans appareil.
+            Votre passkey satisfait la double authentification. Activez aussi la 2FA si vous voulez
+            une méthode de secours sans appareil.
           </p>
         ) : null}
 
         {isStaff && !enabled && !hasPasskey ? (
           <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-300">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Ajoutez une passkey (section Clés d&apos;accès) ou activez la 2FA ci-dessus.
-            Sans l&apos;un des deux, les pages et API coach/administration refusent
-            l&apos;accès.
+            Ajoutez une passkey (section Clés d&apos;accès) ou activez la 2FA ci-dessus. Sans
+            l&apos;un des deux, les pages et API coach/administration refusent l&apos;accès.
           </p>
         ) : null}
       </CardContent>
@@ -335,5 +344,5 @@ export function TwoFactorSection() {
 
 /** Kept for callers that need the role label; the section itself handles the rest. */
 export function twoFactorLabel(role: UserRole): string {
-  return role === "user" ? "Facultative" : "Obligatoire";
+  return isBeneficiary(role) ? "Facultative" : "Obligatoire";
 }

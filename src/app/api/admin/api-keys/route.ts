@@ -4,5 +4,5 @@ import { listApiKeysForAdmin } from "@/lib/server/apiKeys";
 
 export const GET = withSessionHandler(
   { access: "admin", fallbackMessage: "Chargement des clés API impossible." },
-  async () => NextResponse.json({ apiKeys: await listApiKeysForAdmin() })
+  async () => NextResponse.json({ apiKeys: await listApiKeysForAdmin() }),
 );

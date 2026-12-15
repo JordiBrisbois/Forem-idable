@@ -27,7 +27,7 @@ function useIsHydrated(): boolean {
   return useSyncExternalStore(
     subscribeToNothing,
     () => true,
-    () => false
+    () => false,
   );
 }
 

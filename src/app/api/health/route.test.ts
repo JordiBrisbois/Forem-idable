@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 
-vi.mock("@/lib/server/db", () => ({ db: { query } }));
+vi.mock("@/lib/server/db", () => ({
+  db: { query },
+  pingDatabase: async () => {
+    await query("SELECT 1");
+  },
+}));
 
 import { GET } from "./route";
 

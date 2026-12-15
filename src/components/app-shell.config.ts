@@ -87,20 +87,21 @@ export function getPublicNavItems(): AppSidebarNavItem[] {
   ];
 }
 
-export function getSidebarNavItems(role?: UserRole, isAuthenticated?: boolean): AppSidebarNavItem[] {
+export function getSidebarNavItems(
+  role?: UserRole,
+  isAuthenticated?: boolean,
+): AppSidebarNavItem[] {
   let items = [...BASE_NAV_ITEMS];
 
   if (!runtimeConfig.features.jobSearch) {
     items = items.filter(
-      (item) => item.url !== "/" && item.url !== "/scout" && item.url !== "/stats"
+      (item) => item.url !== "/" && item.url !== "/scout" && item.url !== "/stats",
     );
   }
 
   if (!isAuthenticated) {
     // A visitor has no applications, no scout and no account workspace yet.
-    items = items.filter(
-      (item) => item.url !== "/scout" && item.url !== "/applications"
-    );
+    items = items.filter((item) => item.url !== "/scout" && item.url !== "/applications");
   }
 
   if (isAdmin(role)) {
@@ -133,7 +134,7 @@ export function isSidebarSubItemActive(
   pathname: string,
   hash: string,
   itemUrl: string,
-  search = ""
+  search = "",
 ) {
   const item = parseNavUrl(itemUrl);
 

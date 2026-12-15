@@ -46,8 +46,8 @@ export function AuthSettingsPanel() {
             <span className="font-semibold text-foreground">
               {`${user.firstName} ${user.lastName}`.trim()}
             </span>{" "}
-            <span className="text-xs">({user.email})</span>.
-            Vos candidatures et votre historique de recherche sont liés à votre compte.
+            <span className="text-xs">({user.email})</span>. Vos candidatures et votre historique de
+            recherche sont liés à votre compte.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="w-fit capitalize">

@@ -5,12 +5,7 @@ import { History, RotateCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
@@ -123,7 +118,10 @@ function AuditLogMobileCard({ entry }: { entry: AdminAuditLog }) {
               <p className="font-medium capitalize">{formatAuditAction(entry.action)}</p>
               <Badge variant="outline">#{entry.id}</Badge>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground" title={formatCoachDate(entry.createdAt, true)}>
+            <p
+              className="mt-1 text-xs text-muted-foreground"
+              title={formatCoachDate(entry.createdAt, true)}
+            >
               {formatAuditDateTime(entry.createdAt)}
             </p>
           </div>
@@ -182,9 +180,9 @@ export function AdminAuditLogsSection({
   const actionOptions = useMemo(
     () =>
       Array.from(new Set(auditLogs.map((entry) => entry.action))).sort((left, right) =>
-        left.localeCompare(right)
+        left.localeCompare(right),
       ),
-    [auditLogs]
+    [auditLogs],
   );
 
   const filteredLogs = useMemo(() => {
@@ -222,7 +220,7 @@ export function AdminAuditLogsSection({
   const safePage = Math.min(page, pageCount);
   const visibleLogs = useMemo(
     () => filteredLogs.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filteredLogs, safePage]
+    [filteredLogs, safePage],
   );
   const isInitialLoading = isLoading && auditLogs.length === 0;
   const hasLogs = filteredLogs.length > 0;
@@ -242,10 +240,7 @@ export function AdminAuditLogsSection({
             </CardDescription>
           </div>
           <Button type="button" variant="outline" onClick={onRefresh} disabled={isLoading}>
-            <RotateCw
-              data-icon="inline-start"
-              className={isLoading ? "animate-spin" : undefined}
-            />
+            <RotateCw data-icon="inline-start" className={isLoading ? "animate-spin" : undefined} />
             {isLoading ? "Actualisation..." : "Rafraîchir"}
           </Button>
         </div>
@@ -309,7 +304,7 @@ export function AdminAuditLogsSection({
             aria-busy={isLoading}
             className={cn(
               "min-w-0 rounded-xl border border-border/60 bg-background/80 transition-opacity",
-              isLoading ? "opacity-80" : "opacity-100"
+              isLoading ? "opacity-80" : "opacity-100",
             )}
           >
             <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">
@@ -370,7 +365,9 @@ export function AdminAuditLogsSection({
                           <span className="font-medium">{getAuditUserLabel(entry.actor)}</span>
                           {entry.actor ? (
                             <>
-                              <span className="text-xs text-muted-foreground">{entry.actor.email}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {entry.actor.email}
+                              </span>
                               <Badge variant="secondary" className="w-fit capitalize">
                                 {entry.actor.role}
                               </Badge>

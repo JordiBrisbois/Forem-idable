@@ -50,7 +50,7 @@ export function JobMobileCard({
       className={cn(
         "rounded-2xl border border-border/70 bg-background p-3.5 transition-colors",
         openDetails ? "cursor-pointer hover:bg-muted/20 focus-visible:outline-2" : undefined,
-        isSeen && "opacity-70"
+        isSeen && "opacity-70",
       )}
       onClick={openDetails}
       onKeyDown={

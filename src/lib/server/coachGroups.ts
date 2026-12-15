@@ -4,7 +4,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/err
 import { logServerEvent } from "@/lib/server/observability";
 import { toNumericId } from "@/lib/server/common";
 import { AuthUser, UserRole } from "@/types/auth";
-import { canCoach, isAdmin, isCoach } from "@/lib/authz";
+import { canCoach, isAdmin, isBeneficiary, isCoach } from "@/lib/authz";
 import { SearchGoal } from "@/types/preferences";
 import { BeneficiaryStage, stageToSearchGoal } from "@/types/beneficiaryStage";
 import {
@@ -23,7 +23,7 @@ export async function getManagedGroupIdsForCoach(userId: number) {
     `SELECT group_id
      FROM coach_group_coaches
      WHERE user_id = $1`,
-    [userId]
+    [userId],
   );
 
   return result.rows
@@ -44,7 +44,7 @@ export async function canManageCoachGroup(actor: CoachCapableUser, groupId: numb
        WHERE group_id = $1
          AND user_id = $2
      ) AS exists`,
-    [groupId, actor.id]
+    [groupId, actor.id],
   );
 
   return Boolean(result.rows[0]?.exists);
@@ -62,10 +62,7 @@ export async function canManageCoachAssignments(actor: CoachCapableUser, groupId
   return canManageCoachGroup(actor, groupId);
 }
 
-export async function canRemoveCoachAssignmentFromGroup(
-  actor: CoachCapableUser,
-  groupId: number
-) {
+export async function canRemoveCoachAssignmentFromGroup(actor: CoachCapableUser, groupId: number) {
   return canManageCoachAssignments(actor, groupId);
 }
 
@@ -91,7 +88,7 @@ export async function canAccessCoachUser(actor: CoachCapableUser, userId: number
        WHERE coach_group_members.user_id = $1
          AND coach_group_coaches.user_id = $2
      ) AS exists`,
-    [userId, actor.id]
+    [userId, actor.id],
   );
 
   return Boolean(result.rows[0]?.exists);
@@ -111,14 +108,14 @@ export async function markCoachAction(userId: number) {
      SET last_coach_action_at = NOW()
      WHERE id = $1
        AND role IN ('coach', 'admin')`,
-    [userId]
+    [userId],
   );
 }
 
 export async function createCoachGroup(
   name: string,
   actor: CoachCapableUser,
-  programId?: number | null
+  programId?: number | null,
 ) {
   await ensureDatabase();
   const trimmed = name.trim();
@@ -130,7 +127,7 @@ export async function createCoachGroup(
     `INSERT INTO coach_groups (name, created_by, manager_coach_user_id, program_id)
      VALUES ($1, $2, $3, $4)
      RETURNING id`,
-    [trimmed, actor.id, canCoach(actor.role) ? actor.id : null, programId ?? null]
+    [trimmed, actor.id, canCoach(actor.role) ? actor.id : null, programId ?? null],
   );
 
   if (canCoach(actor.role)) {
@@ -138,7 +135,7 @@ export async function createCoachGroup(
       `INSERT INTO coach_group_coaches (group_id, user_id)
        VALUES ($1, $2)
        ON CONFLICT (group_id, user_id) DO NOTHING`,
-      [result.rows[0].id, actor.id]
+      [result.rows[0].id, actor.id],
     );
   }
 
@@ -164,7 +161,7 @@ export async function createCoachGroup(
 export async function updateCoachGroup(
   groupId: number,
   patch: { name?: string; programId?: number | null },
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ) {
   await ensureDatabase();
   await assertCanManageCoachGroup(actor, groupId);
@@ -177,7 +174,7 @@ export async function updateCoachGroup(
      FROM coach_groups
      WHERE id = $1
      LIMIT 1`,
-    [groupId]
+    [groupId],
   );
   const previous = current.rows[0];
   if (!previous) {
@@ -195,7 +192,7 @@ export async function updateCoachGroup(
   if (nextProgramId !== null && patch.programId !== undefined) {
     const program = await db.query<{ id: number }>(
       `SELECT id FROM programs WHERE id = $1 LIMIT 1`,
-      [nextProgramId]
+      [nextProgramId],
     );
     if (program.rows.length === 0) {
       throw new ValidationError("Programme introuvable.");
@@ -207,7 +204,7 @@ export async function updateCoachGroup(
      SET name = $2,
          program_id = $3
      WHERE id = $1`,
-    [groupId, nextName, nextProgramId]
+    [groupId, nextName, nextProgramId],
   );
 
   await markCoachAction(actor.id);
@@ -241,7 +238,7 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
   await db.query(
     `DELETE FROM coach_groups
      WHERE id = $1`,
-    [groupId]
+    [groupId],
   );
 
   await markCoachAction(actor.id);
@@ -264,7 +261,7 @@ export async function deleteCoachGroup(groupId: number, actor: CoachCapableUser)
 export async function addUserToCoachGroup(
   groupId: number,
   userId: number,
-  actor?: CoachCapableUser
+  actor?: CoachCapableUser,
 ) {
   await ensureDatabase();
   if (actor) {
@@ -273,9 +270,9 @@ export async function addUserToCoachGroup(
 
   const target = await db.query<{ role: UserRole }>(
     `SELECT role FROM users WHERE id = $1 LIMIT 1`,
-    [userId]
+    [userId],
   );
-  if (target.rows[0]?.role !== "user") {
+  if (!target.rows[0] || !isBeneficiary(target.rows[0].role)) {
     throw new ValidationError("Seuls les bénéficiaires peuvent être ajoutés à une cohorte.");
   }
 
@@ -283,7 +280,7 @@ export async function addUserToCoachGroup(
     `INSERT INTO coach_group_members (group_id, user_id)
      VALUES ($1, $2)
      ON CONFLICT (group_id, user_id) DO NOTHING`,
-    [groupId, userId]
+    [groupId, userId],
   );
 
   if (actor) {
@@ -304,7 +301,7 @@ export async function addUserToCoachGroup(
 export async function removeUserFromCoachGroup(
   groupId: number,
   userId: number,
-  actor?: CoachCapableUser
+  actor?: CoachCapableUser,
 ) {
   await ensureDatabase();
   if (actor) {
@@ -314,7 +311,7 @@ export async function removeUserFromCoachGroup(
   await db.query(
     `DELETE FROM coach_group_members
      WHERE group_id = $1 AND user_id = $2`,
-    [groupId, userId]
+    [groupId, userId],
   );
 
   if (actor) {
@@ -335,7 +332,7 @@ export async function removeUserFromCoachGroup(
 export async function addCoachToGroup(
   groupId: number,
   coachUserId: number,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ) {
   await ensureDatabase();
   const allowed = await canManageCoachAssignments(actor, groupId);
@@ -348,7 +345,7 @@ export async function addCoachToGroup(
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [coachUserId]
+    [coachUserId],
   );
 
   const role = userResult.rows[0]?.role;
@@ -360,7 +357,7 @@ export async function addCoachToGroup(
     `INSERT INTO coach_group_coaches (group_id, user_id)
      VALUES ($1, $2)
      ON CONFLICT (group_id, user_id) DO NOTHING`,
-    [groupId, coachUserId]
+    [groupId, coachUserId],
   );
 
   await markCoachAction(actor.id);
@@ -379,7 +376,7 @@ export async function addCoachToGroup(
 export async function removeCoachFromGroup(
   groupId: number,
   coachUserId: number,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ) {
   await ensureDatabase();
   if (isCoach(actor.role) && actor.id === coachUserId) {
@@ -390,15 +387,13 @@ export async function removeCoachFromGroup(
     throw new ForbiddenError();
   }
 
-  const staffIdsBeforeRemoval = await resolveGroupStaffIds(groupId).catch(
-    () => [] as number[]
-  );
+  const staffIdsBeforeRemoval = await resolveGroupStaffIds(groupId).catch(() => [] as number[]);
 
   await db.query(
     `DELETE FROM coach_group_coaches
      WHERE group_id = $1
        AND user_id = $2`,
-    [groupId, coachUserId]
+    [groupId, coachUserId],
   );
 
   await db.query(
@@ -406,7 +401,7 @@ export async function removeCoachFromGroup(
      SET manager_coach_user_id = NULL
      WHERE id = $1
        AND manager_coach_user_id = $2`,
-    [groupId, coachUserId]
+    [groupId, coachUserId],
   );
 
   await markCoachAction(actor.id);
@@ -425,7 +420,7 @@ export async function removeCoachFromGroup(
 export async function setCoachGroupManager(
   groupId: number,
   coachUserId: number,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ) {
   await ensureDatabase();
   await assertCanManageCoachGroup(actor, groupId);
@@ -439,7 +434,7 @@ export async function setCoachGroupManager(
          AND coach_group_coaches.user_id = $2
          AND users.role IN ('coach', 'admin')
      ) AS exists`,
-    [groupId, coachUserId]
+    [groupId, coachUserId],
   );
 
   if (!membershipResult.rows[0]?.exists) {
@@ -450,7 +445,7 @@ export async function setCoachGroupManager(
     `UPDATE coach_groups
      SET manager_coach_user_id = $2
      WHERE id = $1`,
-    [groupId, coachUserId]
+    [groupId, coachUserId],
   );
 
   await markCoachAction(actor.id);
@@ -468,7 +463,7 @@ export async function setCoachGroupManager(
 export async function archiveCoachGroup(
   groupId: number,
   archived: boolean,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ) {
   await ensureDatabase();
   const allowed = await canManageCoachAssignments(actor, groupId);
@@ -478,7 +473,7 @@ export async function archiveCoachGroup(
 
   await db.query(
     `UPDATE coach_groups SET archived_at = CASE WHEN $2 THEN NOW() ELSE NULL END WHERE id = $1`,
-    [groupId, archived]
+    [groupId, archived],
   );
 
   await markCoachAction(actor.id);
@@ -500,13 +495,13 @@ async function assertCanEditBeneficiary(actor: CoachCapableUser, userId: number)
     `SELECT coach_group_coaches.group_id
      FROM coach_group_coaches
      WHERE coach_group_coaches.user_id = $1`,
-    [actor.id]
+    [actor.id],
   );
   const managedGroupIds = new Set(managedResult.rows.map((r) => r.group_id));
 
   const membershipResult = await db.query<{ group_id: number }>(
     `SELECT group_id FROM coach_group_members WHERE user_id = $1`,
-    [userId]
+    [userId],
   );
   const hasSharedGroup = membershipResult.rows.some((r) => managedGroupIds.has(r.group_id));
   if (!hasSharedGroup) {
@@ -518,7 +513,7 @@ export async function setUserSearchGoal(
   userId: number,
   goal: SearchGoal,
   reason: string | undefined,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ): Promise<void> {
   await ensureDatabase();
   await assertCanEditBeneficiary(actor, userId);
@@ -544,21 +539,22 @@ export async function setBeneficiaryStage(
   userId: number,
   stage: BeneficiaryStage,
   reason: string | undefined,
-  actor: CoachCapableUser
+  actor: CoachCapableUser,
 ): Promise<void> {
   await ensureDatabase();
   await assertCanEditBeneficiary(actor, userId);
 
   const goal = stageToSearchGoal(stage);
 
-  await db.query(
-    `UPDATE users SET beneficiary_stage = $1, search_goal = $2 WHERE id = $3`,
-    [stage, goal, userId]
-  );
+  await db.query(`UPDATE users SET beneficiary_stage = $1, search_goal = $2 WHERE id = $3`, [
+    stage,
+    goal,
+    userId,
+  ]);
   await db.query(
     `INSERT INTO user_stage_history (user_id, stage, reason, created_by_user_id)
      VALUES ($1, $2, $3, $4)`,
-    [userId, stage, reason ?? null, actor.id]
+    [userId, stage, reason ?? null, actor.id],
   );
 
   await markCoachAction(actor.id);

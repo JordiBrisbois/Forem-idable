@@ -11,6 +11,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
 import { TwoFactorChallenge } from "@/components/auth/TwoFactorChallenge";
 import { authClient } from "@/lib/auth-client";
+import { canCoach } from "@/lib/authz";
 import { runtimeConfig } from "@/config/runtime";
 import { toast } from "sonner";
 
@@ -38,7 +39,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
   const registrationEnabled = runtimeConfig.features.publicRegistration;
 
   const [mode, setMode] = useState<AuthMode>(
-    initialMode === "signup" && !registrationEnabled ? "signin" : initialMode
+    initialMode === "signup" && !registrationEnabled ? "signin" : initialMode,
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,7 +60,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
     // state write inside the effect.
     const frame = requestAnimationFrame(() => {
       setPasskeySupported(
-        typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined"
+        typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined",
       );
     });
     return () => cancelAnimationFrame(frame);
@@ -84,7 +85,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
     await refresh();
     onDone?.();
 
-    const isStaff = Boolean(me?.user?.role && me.user.role !== "user");
+    const isStaff = canCoach(me?.user?.role as Parameters<typeof canCoach>[0]);
     const method = me?.user?.mfaMethod;
     if (isStaff && (!method || method === "password")) {
       toast.warning("Ajoutez une passkey ou activez la double authentification.");
@@ -107,9 +108,7 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
     setIsSubmitting(true);
     try {
       const payload =
-        mode === "signin"
-          ? { email, password }
-          : { email, password, firstName, lastName };
+        mode === "signin" ? { email, password } : { email, password, firstName, lastName };
 
       const response = await fetch(`/api/auth/${mode === "signin" ? "login" : "register"}`, {
         method: "POST",
@@ -218,8 +217,8 @@ export function AuthFlow({ initialMode = "signin", onModeChange, onDone, compact
             Se connecter avec une clé d&apos;accès
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Touch ID, Windows Hello ou clé de sécurité. Sans clé enregistrée, utilisez votre
-            mot de passe ci-dessous.
+            Touch ID, Windows Hello ou clé de sécurité. Sans clé enregistrée, utilisez votre mot de
+            passe ci-dessous.
           </p>
           <div className="flex items-center gap-3">
             <Separator className="flex-1" />

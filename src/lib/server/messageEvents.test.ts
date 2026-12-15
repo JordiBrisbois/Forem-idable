@@ -16,7 +16,7 @@ vi.mock("redis", () => ({
       subscribe: redisSubscribeMock.mockImplementation(
         async (channel: string, listener: (payload: string) => void) => {
           redisSubscriberCallbacks.set(channel, listener);
-        }
+        },
       ),
       unsubscribe: redisUnsubscribeMock.mockImplementation(async (channel: string) => {
         redisSubscriberCallbacks.delete(channel);
@@ -79,9 +79,8 @@ describe("messageEvents", () => {
 
   it("publishes locally when Redis is not configured", async () => {
     vi.stubEnv("REDIS_URL", "");
-    const { publishMessageEvent, subscribeMessageEvents } = await import(
-      "@/lib/server/messageEvents"
-    );
+    const { publishMessageEvent, subscribeMessageEvents } =
+      await import("@/lib/server/messageEvents");
     const listener = vi.fn();
     const event = {
       type: "conversation.created" as const,
@@ -100,9 +99,8 @@ describe("messageEvents", () => {
 
   it("uses Redis pub/sub when REDIS_URL is configured", async () => {
     vi.stubEnv("REDIS_URL", "redis://example:6379");
-    const { publishMessageEvent, subscribeMessageEvents } = await import(
-      "@/lib/server/messageEvents"
-    );
+    const { publishMessageEvent, subscribeMessageEvents } =
+      await import("@/lib/server/messageEvents");
     const listener = vi.fn();
     const event = {
       type: "conversation.message_created" as const,
@@ -128,14 +126,8 @@ describe("messageEvents", () => {
 
     expect(redisConnectMock).toHaveBeenCalledTimes(2);
     expect(redisSubscribeMock).toHaveBeenCalledTimes(1);
-    expect(redisSubscribeMock).toHaveBeenCalledWith(
-      "messages:user:11",
-      expect.any(Function)
-    );
-    expect(redisPublishMock).toHaveBeenCalledWith(
-      "messages:user:11",
-      JSON.stringify(event)
-    );
+    expect(redisSubscribeMock).toHaveBeenCalledWith("messages:user:11", expect.any(Function));
+    expect(redisPublishMock).toHaveBeenCalledWith("messages:user:11", JSON.stringify(event));
     expect(listener).toHaveBeenCalledWith(event);
   });
 
@@ -144,9 +136,8 @@ describe("messageEvents", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     redisPublishMock.mockRejectedValueOnce(new Error("redis down"));
 
-    const { publishMessageEvent, subscribeMessageEvents } = await import(
-      "@/lib/server/messageEvents"
-    );
+    const { publishMessageEvent, subscribeMessageEvents } =
+      await import("@/lib/server/messageEvents");
     const listener = vi.fn();
     const event = {
       type: "conversation.read_updated" as const,

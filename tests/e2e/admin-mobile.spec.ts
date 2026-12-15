@@ -171,8 +171,8 @@ test("renders the admin page without horizontal overflow on mobile", async ({ pa
   await expect
     .poll(async () =>
       page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      )
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
     )
     .toBeLessThan(2);
 

@@ -30,7 +30,7 @@ export async function findReusableZone(zone: ZoneLookup): Promise<number | null>
        AND categories @> $4::jsonb
      ORDER BY radius ASC, covered_at DESC
      LIMIT 1`,
-    [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails]
+    [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails],
   );
 
   if (result.rows[0]) return Number(result.rows[0].job_id);
@@ -49,15 +49,13 @@ export async function findReusableZone(zone: ZoneLookup): Promise<number | null>
        AND categories @> $4::jsonb
      ORDER BY radius ASC, COALESCE(completed_at, created_at) DESC
      LIMIT 1`,
-    [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails]
+    [zone.radius, zone.lat, zone.lon, JSON.stringify(zone.categories), zone.scrapeEmails],
   );
 
   return legacy.rows[0] ? Number(legacy.rows[0].id) : null;
 }
 
-export async function recordCoveredZone(
-  zone: ZoneLookup & { jobId: number }
-): Promise<void> {
+export async function recordCoveredZone(zone: ZoneLookup & { jobId: number }): Promise<void> {
   await ensureDatabase();
 
   await db.query(
@@ -70,7 +68,7 @@ export async function recordCoveredZone(
       JSON.stringify(zone.categories),
       zone.scrapeEmails,
       zone.jobId,
-    ]
+    ],
   );
 }
 
@@ -92,14 +90,14 @@ export async function cloneZoneResults(sourceJobId: number, targetJobId: number)
        RETURNING 1
      )
      SELECT COUNT(*)::text AS count FROM inserted`,
-    [sourceJobId, targetJobId]
+    [sourceJobId, targetJobId],
   );
 
   await db.query(
     `INSERT INTO scout_mission_companies (job_id, company_id)
      SELECT $2, company_id FROM scout_mission_companies WHERE job_id = $1
      ON CONFLICT DO NOTHING`,
-    [sourceJobId, targetJobId]
+    [sourceJobId, targetJobId],
   );
 
   return Number(copied.rows[0]?.count ?? 0);

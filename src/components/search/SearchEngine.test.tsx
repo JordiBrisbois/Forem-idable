@@ -41,7 +41,7 @@ describe("SearchEngine", () => {
         keywords: ["developpeur", "namur"],
         contractTypes: ["CDI"],
         locations: [],
-      })
+      }),
     );
   });
 
@@ -87,7 +87,7 @@ describe("SearchEngine", () => {
           locations: [{ id: "loc1", name: "4000 Liege", type: "Localités" }],
           booleanMode: "OR",
         }}
-      />
+      />,
     );
 
     expect(screen.getByText("dev")).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("SearchEngine", () => {
           locations: [{ id: "loc2", name: "Bruxelles", type: "Localités" }],
           booleanMode: "AND",
         }}
-      />
+      />,
     );
 
     expect(screen.queryByText("dev")).not.toBeInTheDocument();

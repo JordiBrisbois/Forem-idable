@@ -52,7 +52,7 @@ async function readMigrationFiles(): Promise<MigrationFile[]> {
           .map((statement) => statement.trim())
           .filter(Boolean),
       } satisfies MigrationFile;
-    })
+    }),
   );
 
   return files.sort((left, right) => left.folderMillis - right.folderMillis);
@@ -87,7 +87,7 @@ async function getLatestAppliedMigration(pool: Pool) {
     `SELECT created_at
      FROM "${MIGRATIONS_SCHEMA}"."${MIGRATIONS_TABLE}"
      ORDER BY created_at DESC
-     LIMIT 1`
+     LIMIT 1`,
   );
 
   const createdAt = result.rows[0]?.created_at;
@@ -102,7 +102,7 @@ async function markMigrationAsApplied(pool: Pool, migration: MigrationFile) {
   await pool.query(
     `INSERT INTO "${MIGRATIONS_SCHEMA}"."${MIGRATIONS_TABLE}" ("hash", "created_at")
      VALUES ($1, $2)`,
-    [migration.hash, migration.folderMillis]
+    [migration.hash, migration.folderMillis],
   );
 }
 
@@ -116,7 +116,7 @@ async function applyMigration(pool: Pool, migration: MigrationFile) {
     await client.query(
       `INSERT INTO "${MIGRATIONS_SCHEMA}"."${MIGRATIONS_TABLE}" ("hash", "created_at")
        VALUES ($1, $2)`,
-      [migration.hash, migration.folderMillis]
+      [migration.hash, migration.folderMillis],
     );
     await client.query("COMMIT");
   } catch (error) {
@@ -170,7 +170,7 @@ async function applyMigrations(pool: Pool) {
       throw new Error(
         "Legacy schema detected (public.users exists) without migration history. " +
           "Run the migrations against a clean database, or set " +
-          "ALLOW_LEGACY_SCHEMA_BASELINE=true once to baseline an existing deployment."
+          "ALLOW_LEGACY_SCHEMA_BASELINE=true once to baseline an existing deployment.",
       );
     }
 
@@ -226,7 +226,7 @@ export async function runDatabaseMigrations(pool: Pool, options: MigrationOption
     } else {
       const result = await lockClient.query<{ locked: boolean }>(
         "SELECT pg_try_advisory_lock($1) AS locked",
-        [MIGRATION_LOCK_KEY]
+        [MIGRATION_LOCK_KEY],
       );
       locked = Boolean(result.rows[0]?.locked);
       if (!locked) {

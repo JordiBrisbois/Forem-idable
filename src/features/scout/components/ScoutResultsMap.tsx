@@ -22,12 +22,7 @@ export default function ScoutResultsMap({ results, center, radiusMeters }: Scout
 
   return (
     <div className="relative isolate z-0 overflow-hidden rounded-2xl border border-border/60">
-      <MapContainer
-        center={center}
-        zoom={12}
-        scrollWheelZoom={false}
-        className="h-[480px] w-full"
-      >
+      <MapContainer center={center} zoom={12} scrollWheelZoom={false} className="h-[480px] w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

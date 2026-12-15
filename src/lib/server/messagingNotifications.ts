@@ -15,7 +15,7 @@ import { resolveGroupParticipantIds } from "@/lib/server/realtimeRecipients";
  */
 export async function notifyGroupConversationChanged(
   groupId: number,
-  extraUserIds: number[] = []
+  extraUserIds: number[] = [],
 ): Promise<void> {
   try {
     await ensureDatabase();
@@ -24,7 +24,7 @@ export async function notifyGroupConversationChanged(
       resolveGroupParticipantIds(groupId),
       db.query<{ id: number | string | null }>(
         `SELECT id FROM conversations WHERE group_id = $1 LIMIT 1`,
-        [groupId]
+        [groupId],
       ),
     ]);
 

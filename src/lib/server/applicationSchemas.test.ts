@@ -31,7 +31,7 @@ describe("applicationSchemas", () => {
         status: "in_progress",
         updatedAt: "2026-03-18T10:00:00.000Z",
       },
-      "test"
+      "test",
     );
 
     expect(application.job.title).toBe("Dev React");
@@ -57,7 +57,7 @@ describe("applicationSchemas", () => {
             }),
           ]),
         }),
-      })
+      }),
     );
   });
 
@@ -71,8 +71,8 @@ describe("applicationSchemas", () => {
             id: "manual-42",
           },
         },
-        "user:1:position:0"
-      )
+        "user:1:position:0",
+      ),
     ).toBeNull();
 
     expect(logServerEventMock).toHaveBeenCalledWith(
@@ -85,7 +85,7 @@ describe("applicationSchemas", () => {
           userId: "1",
           jobId: "manual-42",
         }),
-      })
+      }),
     );
   });
 });

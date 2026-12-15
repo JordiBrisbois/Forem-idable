@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { patch } from "@/lib/api/client";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { canCoach } from "@/lib/authz";
@@ -59,10 +60,10 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
   const setDashboard = useCallback<React.Dispatch<React.SetStateAction<CoachDashboardData | null>>>(
     (updater) => {
       queryClient.setQueryData<CoachDashboardData | null>(queryKeys.dashboard, (current) =>
-        typeof updater === "function" ? updater(current ?? null) : updater
+        typeof updater === "function" ? updater(current ?? null) : updater,
       );
     },
-    [queryClient]
+    [queryClient],
   );
 
   const applyApplicationUpdate = useCallback(
@@ -72,7 +73,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return applyApplicationUpdateToDashboard(current, userId, application);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const removeApplicationLocally = useCallback(
@@ -82,7 +83,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return removeApplicationFromDashboard(current, userId, jobId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const removeMembershipLocally = useCallback(
@@ -92,7 +93,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return removeMembershipFromDashboard(current, groupId, userId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const addMembershipLocally = useCallback(
@@ -102,7 +103,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return addMembershipToDashboard(current, groupId, userId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const addCoachLocally = useCallback(
@@ -112,7 +113,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return addCoachAssignmentToDashboard(current, groupId, coachId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const removeCoachLocally = useCallback(
@@ -122,7 +123,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return removeCoachAssignmentFromDashboard(current, groupId, coachId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const setGroupManagerLocally = useCallback(
@@ -132,20 +133,20 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return setGroupManagerInDashboard(current, groupId, coachId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const updateGroupLocally = useCallback(
     (
       groupId: number,
-      patch: { name?: string; programId?: number | null; programName?: string | null }
+      patch: { name?: string; programId?: number | null; programName?: string | null },
     ) => {
       setDashboard((current) => {
         if (!current) return current;
         return updateGroupInDashboard(current, groupId, patch);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const updateManagedUserLocally = useCallback(
@@ -155,7 +156,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return updateManagedUserInDashboard(current, userId, patch);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const addGroupLocally = useCallback(
@@ -180,7 +181,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return insertGroupIntoDashboard(current, input);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const replaceGroupIdLocally = useCallback(
@@ -190,7 +191,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return replaceGroupIdInDashboard(current, currentGroupId, nextGroupId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const removeGroupLocally = useCallback(
@@ -200,7 +201,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return removeGroupFromDashboard(current, groupId);
       });
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const updateBeneficiaryStage = useCallback(
@@ -212,17 +213,13 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
         return updateUserStageInDashboard(
           current,
           userId,
-          stage as CoachUserSummary["beneficiaryStage"]
+          stage as CoachUserSummary["beneficiaryStage"],
         );
       });
 
-      const response = await fetch(`/api/coach/users/${userId}/stage`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stage, reason }),
-      });
-
-      if (!response.ok) {
+      try {
+        await patch(`/api/coach/users/${userId}/stage`, { stage, reason });
+      } catch {
         setDashboard((current) => {
           if (!current || !previousStage) return current;
           return updateUserStageInDashboard(current, userId, previousStage);
@@ -233,7 +230,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
 
       toast.success("Étape mise à jour.");
     },
-    [dashboard, setDashboard]
+    [dashboard, setDashboard],
   );
 
   const loadDashboard = useCallback(
@@ -244,7 +241,7 @@ export function useCoachDashboardData({ user, isAuthLoading }: UseCoachDashboard
 
       await queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
     },
-    [queryClient]
+    [queryClient],
   );
 
   return {

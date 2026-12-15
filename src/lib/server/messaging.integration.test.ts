@@ -57,9 +57,7 @@ describeWithDatabase("messaging (integration)", () => {
     const coach = await createUser({ role: "coach" });
     const stranger = await createUser();
 
-    await expect(findOrCreateDirectConversationId(coach, stranger.id)).rejects.toThrow(
-      "Forbidden"
-    );
+    await expect(findOrCreateDirectConversationId(coach, stranger.id)).rejects.toThrow("Forbidden");
   });
 
   it("escapes HTML in stored messages", async () => {
@@ -68,9 +66,7 @@ describeWithDatabase("messaging (integration)", () => {
 
     const message = await sendTextMessage(coach, conversationId, '<b>"Bonjour"</b>');
 
-    expect("content" in message && message.content).toBe(
-      "&lt;b&gt;&quot;Bonjour&quot;&lt;/b&gt;"
-    );
+    expect("content" in message && message.content).toBe("&lt;b&gt;&quot;Bonjour&quot;&lt;/b&gt;");
 
     const detail = await getConversationDetail(member, conversationId);
     expect(detail.messages).toHaveLength(1);

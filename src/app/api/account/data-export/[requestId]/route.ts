@@ -38,5 +38,5 @@ export const GET = withSessionHandler(
         "x-content-type-options": "nosniff",
       },
     });
-  }
+  },
 );

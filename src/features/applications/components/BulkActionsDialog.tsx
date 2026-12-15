@@ -49,7 +49,7 @@ export function BulkActionsDialog({
               void onConfirm();
             }}
           >
-            {isPending ? pendingLabel ?? confirmLabel : confirmLabel}
+            {isPending ? (pendingLabel ?? confirmLabel) : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

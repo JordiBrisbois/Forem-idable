@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidForemOfferId } from "@/lib/forem";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRouteContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 import { getOfferDetail } from "@/lib/server/offers/detailService";
 import { getOfferJob } from "@/lib/server/offers/repository";
@@ -9,10 +9,11 @@ import type { OfferDetails } from "@/types/offerDetails";
 
 const EMPTY: OfferDetails = { source: "none", highlights: [], sections: [] };
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  return withRouteContext(request, "/api/offers/[id]", () => handleGet(context));
+}
+
+async function handleGet(context: { params: Promise<{ id: string }> }) {
   try {
     const rateLimit = await checkRateLimit({
       scope: "offer-detail",
@@ -22,7 +23,7 @@ export async function GET(
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Trop de requêtes. Réessayez dans quelques instants." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -39,7 +40,7 @@ export async function GET(
 
     return NextResponse.json(
       { ...detail, job },
-      { headers: { "cache-control": "public, max-age=300" } }
+      { headers: { "cache-control": "public, max-age=300" } },
     );
   } catch (error) {
     logServerEvent({
@@ -53,6 +54,9 @@ export async function GET(
       action: "detail_route_error",
       route: "/api/offers/[id]",
     });
-    return NextResponse.json(EMPTY);
+    return NextResponse.json(
+      { error: "Service d'offres indisponible.", reason: "unavailable" },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
 }

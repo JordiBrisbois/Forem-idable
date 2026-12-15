@@ -8,8 +8,8 @@ export default function OfferNotFound() {
       <SearchX className="size-10 text-muted-foreground" aria-hidden />
       <h1 className="text-2xl font-semibold">Cette offre n&apos;est plus disponible</h1>
       <p className="text-sm text-muted-foreground">
-        Elle a peut-être été pourvue ou retirée par l&apos;employeur. La recherche vous montrera
-        les offres encore ouvertes.
+        Elle a peut-être été pourvue ou retirée par l&apos;employeur. La recherche vous montrera les
+        offres encore ouvertes.
       </p>
       <Button asChild>
         <Link href="/">Revenir à la recherche</Link>

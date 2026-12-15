@@ -30,7 +30,7 @@ describe("CV AI analysis", () => {
         json: async () => ({
           choices: [{ message: { content: JSON.stringify(validResult) } }],
         }),
-      })
+      }),
     );
 
     const { analyzeCvForOffer } = await import("./ai");
@@ -59,7 +59,7 @@ describe("CV AI analysis", () => {
             },
           ],
         }),
-      })
+      }),
     );
 
     const { analyzeCvForOffer } = await import("./ai");
@@ -78,9 +78,9 @@ describe("CV AI analysis", () => {
       vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({
-          choices: [{ finish_reason: "length", message: { content: "{\"matchLevel\":\"str" } }],
+          choices: [{ finish_reason: "length", message: { content: '{"matchLevel":"str' } }],
         }),
-      })
+      }),
     );
 
     const { analyzeCvForOffer, CvAiError } = await import("./ai");
@@ -90,14 +90,14 @@ describe("CV AI analysis", () => {
         cvText: "Développeur Java",
         offerText: "Développeur Java backend",
         includeLetter: false,
-      })
+      }),
     ).rejects.toThrow(/tronquée/i);
     await expect(
       analyzeCvForOffer({
         cvText: "Développeur Java",
         offerText: "Développeur Java backend",
         includeLetter: false,
-      })
+      }),
     ).rejects.toBeInstanceOf(CvAiError);
   });
 
@@ -107,7 +107,7 @@ describe("CV AI analysis", () => {
       vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ choices: [{ message: { content: "pas du json" } }] }),
-      })
+      }),
     );
 
     const { analyzeCvForOffer, CvAiError } = await import("./ai");
@@ -117,7 +117,7 @@ describe("CV AI analysis", () => {
         cvText: "Développeur Java",
         offerText: "Développeur Java backend",
         includeLetter: false,
-      })
+      }),
     ).rejects.toBeInstanceOf(CvAiError);
   });
 });

@@ -4,5 +4,5 @@ import { listVisibleConversations } from "@/lib/server/messaging";
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Chargement des conversations impossible." },
-  async ({ user }) => NextResponse.json({ conversations: await listVisibleConversations(user) })
+  async ({ user }) => NextResponse.json({ conversations: await listVisibleConversations(user) }),
 );

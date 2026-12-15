@@ -18,7 +18,7 @@ describeWithDatabase("retention purge", () => {
       `INSERT INTO auth_sessions (id, token, user_id, expires_at)
        VALUES ($1, $2, $3, now() - interval '1 day'),
               ($4, $5, $3, now() + interval '1 day')`,
-      ["expired-session", "expired-token", user.id, "active-session", "active-token"]
+      ["expired-session", "expired-token", user.id, "active-session", "active-token"],
     );
 
     await db.query(
@@ -32,7 +32,7 @@ describeWithDatabase("retention purge", () => {
         "active-verification",
         "reset:active@forem.test",
         "active-value",
-      ]
+      ],
     );
 
     const client = await db.connect();
@@ -46,13 +46,11 @@ describeWithDatabase("retention purge", () => {
     expect(summary.expiredAuthSessions).toBe(1);
     expect(summary.expiredAuthVerifications).toBe(1);
 
-    const sessions = await db.query<{ id: string }>(
-      `SELECT id FROM auth_sessions ORDER BY id`
-    );
+    const sessions = await db.query<{ id: string }>(`SELECT id FROM auth_sessions ORDER BY id`);
     expect(sessions.rows.map((row) => row.id)).toEqual(["active-session"]);
 
     const verifications = await db.query<{ id: string }>(
-      `SELECT id FROM auth_verifications ORDER BY id`
+      `SELECT id FROM auth_verifications ORDER BY id`,
     );
     expect(verifications.rows.map((row) => row.id)).toEqual(["active-verification"]);
   });

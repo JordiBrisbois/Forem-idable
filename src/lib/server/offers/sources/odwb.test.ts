@@ -17,21 +17,22 @@ describe("fetchAllOdwbOffers", () => {
       "fetch",
       vi.fn(
         async () =>
-          new Response(JSON.stringify({ reset_time: "2026-12-10T00:00:00Z" }), { status: 429 })
-      )
+          new Response(JSON.stringify({ reset_time: "2026-12-10T00:00:00Z" }), { status: 429 }),
+      ),
     );
 
     const error = await fetchAllOdwbOffers().catch((caught: unknown) => caught);
 
     expect(error).toBeInstanceOf(OffersSourceError);
     expect((error as OffersSourceError).kind).toBe("rate-limited");
-    expect((error as OffersSourceError).retryAt?.toISOString()).toBe(
-      "2026-12-10T00:00:00.000Z"
-    );
+    expect((error as OffersSourceError).retryAt?.toISOString()).toBe("2026-12-10T00:00:00.000Z");
   });
 
   it("still reports a rate limit when the body is not JSON", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("nope", { status: 429 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("nope", { status: 429 })),
+    );
 
     const error = await fetchAllOdwbOffers().catch((caught: unknown) => caught);
 

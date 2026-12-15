@@ -17,11 +17,7 @@ export function CoachGoalBadge({
   hasAcceptedJob,
   className,
 }: CoachGoalBadgeProps) {
-  const computed = getComputedGoalBadge(
-    goal,
-    hasAcceptedStage ?? false,
-    hasAcceptedJob ?? false
-  );
+  const computed = getComputedGoalBadge(goal, hasAcceptedStage ?? false, hasAcceptedJob ?? false);
 
   return (
     <Badge variant={computed.variant} className={className}>

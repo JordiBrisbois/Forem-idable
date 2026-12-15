@@ -14,5 +14,5 @@ export const GET = withSessionHandler(
     return NextResponse.json({
       conversation: await getConversationDetail(user, conversationId),
     });
-  }
+  },
 );

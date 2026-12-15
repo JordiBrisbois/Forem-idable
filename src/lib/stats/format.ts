@@ -29,7 +29,7 @@ export function topEntries(record: Record<string, number>, limit = 8): CountEntr
 /** Turns a record into the `{ name, value }` shape Recharts expects. */
 export function toChartData(
   record: Record<string, number>,
-  limit = 8
+  limit = 8,
 ): Array<{ name: string; value: number }> {
   return topEntries(record, limit).map((entry) => ({
     name: entry.key,

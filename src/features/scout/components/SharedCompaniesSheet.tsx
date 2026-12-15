@@ -7,10 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { SheetPanel, SheetPanelBody, SheetPanelHeader } from "@/components/ui/sheet-panel";
 import { queryKeys } from "@/lib/queryKeys";
 import { listSharedCompanies, refreshSharedCompany } from "../scoutApi";
@@ -101,7 +98,9 @@ export function SharedCompaniesSheet({ open, onOpenChange }: SharedCompaniesShee
                   <div className="min-w-0">
                     <p className="truncate font-medium">{company.name}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="secondary" className="text-[10px]">{company.type}</Badge>
+                      <Badge variant="secondary" className="text-[10px]">
+                        {company.type}
+                      </Badge>
                       {company.town ? (
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="size-3" />

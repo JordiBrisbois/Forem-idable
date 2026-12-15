@@ -56,11 +56,11 @@ describe("applications utils", () => {
       updatedAt: "",
     });
 
-    expect(sortApplicationsByMostRecent([old, fallbackToPublicationDate, recent]).map((entry) => entry.job.id)).toEqual([
-      "job-2",
-      "job-3",
-      "job-1",
-    ]);
+    expect(
+      sortApplicationsByMostRecent([old, fallbackToPublicationDate, recent]).map(
+        (entry) => entry.job.id,
+      ),
+    ).toEqual(["job-2", "job-3", "job-1"]);
   });
 
   it("uses updatedAt to break ties when appliedAt is the same", () => {
@@ -75,10 +75,9 @@ describe("applications utils", () => {
       updatedAt: "2026-03-12T10:00:00.000Z",
     });
 
-    expect(sortApplicationsByMostRecent([firstCreated, laterCreated]).map((entry) => entry.job.id)).toEqual([
-      "job-newer",
-      "job-older",
-    ]);
+    expect(
+      sortApplicationsByMostRecent([firstCreated, laterCreated]).map((entry) => entry.job.id),
+    ).toEqual(["job-newer", "job-older"]);
   });
 
   it("flags follow-up details only for actionable statuses", () => {
@@ -100,23 +99,23 @@ describe("applications utils", () => {
       isApplicationFollowUpDue(
         buildApplication({
           followUpDueAt: "2026-03-01T09:00:00.000Z",
-        })
-      )
+        }),
+      ),
     ).toBe(true);
     expect(
       isApplicationFollowUpDue(
         buildApplication({
           followUpDueAt: "2026-03-01T09:00:00.000Z",
           followUpEnabled: false,
-        })
-      )
+        }),
+      ),
     ).toBe(false);
     expect(
       getDisplayApplicationStatus(
         buildApplication({
           followUpEnabled: false,
-        })
-      )
+        }),
+      ),
     ).toBe("in_progress");
   });
 
@@ -127,8 +126,8 @@ describe("applications utils", () => {
         buildApplication({
           sourceType: undefined,
           job: { ...buildApplication().job, id: "manual-123" },
-        })
-      )
+        }),
+      ),
     ).toBe(true);
     expect(isManualApplication(buildApplication())).toBe(false);
 
@@ -200,7 +199,7 @@ describe("applications utils", () => {
         search: "react",
         modeFilter: "all",
         hasUnreadCoachUpdate: () => false,
-      }).map((entry) => entry.job.id)
+      }).map((entry) => entry.job.id),
     ).toEqual(["manual-1"]);
 
     expect(
@@ -208,7 +207,7 @@ describe("applications utils", () => {
         search: "",
         modeFilter: "manual",
         hasUnreadCoachUpdate: () => false,
-      }).map((entry) => entry.job.id)
+      }).map((entry) => entry.job.id),
     ).toEqual(["manual-1"]);
 
     expect(
@@ -216,7 +215,7 @@ describe("applications utils", () => {
         search: "",
         modeFilter: "interviews",
         hasUnreadCoachUpdate: () => false,
-      }).map((entry) => entry.job.id)
+      }).map((entry) => entry.job.id),
     ).toEqual(["job-2"]);
 
     expect(
@@ -224,7 +223,7 @@ describe("applications utils", () => {
         search: "",
         modeFilter: "coach_updates",
         hasUnreadCoachUpdate: (application) => application.job.id === "job-3",
-      }).map((entry) => entry.job.id)
+      }).map((entry) => entry.job.id),
     ).toEqual(["job-3"]);
   });
 });

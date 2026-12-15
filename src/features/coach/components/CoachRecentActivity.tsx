@@ -32,10 +32,7 @@ export function CoachRecentActivity({ items, onOpenItem }: CoachRecentActivityPr
   }, [activeFilter, items]);
 
   return (
-    <Card
-      id="activite-recente"
-      className="scroll-mt-6 gap-0 border-border/60 bg-card py-0"
-    >
+    <Card id="activite-recente" className="scroll-mt-6 gap-0 border-border/60 bg-card py-0">
       <CardHeader className="border-b border-border/60 py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
@@ -44,8 +41,8 @@ export function CoachRecentActivity({ items, onOpenItem }: CoachRecentActivityPr
               <CardTitle className="text-xl">Activité récente</CardTitle>
             </div>
             <CardDescription>
-              Derniers mouvements utiles dans le suivi: candidatures mises à jour
-              et entretiens planifiés.
+              Derniers mouvements utiles dans le suivi: candidatures mises à jour et entretiens
+              planifiés.
             </CardDescription>
           </div>
           <Badge variant="outline">Derniers événements</Badge>
@@ -67,19 +64,15 @@ export function CoachRecentActivity({ items, onOpenItem }: CoachRecentActivityPr
                   <button
                     key={item.id}
                     type="button"
-                    className={
-                      `flex w-full animate-in items-start justify-between gap-3 rounded-xl border border-border/60 bg-background p-2.5 text-left transition fade-in-0 slide-in-from-bottom-1 hover:border-primary/30 hover:bg-muted/20 sm:p-3 ${
-                        index >= 4 ? "hidden md:flex" : ""
-                      }`
-                    }
+                    className={`flex w-full animate-in items-start justify-between gap-3 rounded-xl border border-border/60 bg-background p-2.5 text-left transition fade-in-0 slide-in-from-bottom-1 hover:border-primary/30 hover:bg-muted/20 sm:p-3 ${
+                      index >= 4 ? "hidden md:flex" : ""
+                    }`}
                     style={{ animationDelay: `${index * 35}ms` }}
                     onClick={() => onOpenItem(item.userId, item.jobId)}
                   >
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium text-foreground">
-                          {item.userName}
-                        </p>
+                        <p className="font-medium text-foreground">{item.userName}</p>
                         <Badge variant="outline">{item.groupLabel}</Badge>
                         <Badge variant={item.kind === "interview" ? "info" : "outline"}>
                           {item.kind === "interview" ? (
@@ -91,9 +84,7 @@ export function CoachRecentActivity({ items, onOpenItem }: CoachRecentActivityPr
                         </Badge>
                       </div>
                       <p className="text-sm text-foreground">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.detail}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{item.detail}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       <p className="text-xs text-muted-foreground">
@@ -109,7 +100,8 @@ export function CoachRecentActivity({ items, onOpenItem }: CoachRecentActivityPr
                 <EmptyHeader>
                   <EmptyTitle>Aucune activité récente dans cet onglet</EmptyTitle>
                   <EmptyDescription>
-                    Revenir à <span className="font-medium text-foreground">Tout</span> pour afficher l&apos;ensemble des événements.
+                    Revenir à <span className="font-medium text-foreground">Tout</span> pour
+                    afficher l&apos;ensemble des événements.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>

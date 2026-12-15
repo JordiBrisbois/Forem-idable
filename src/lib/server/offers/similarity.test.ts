@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  similarityScore,
-  titleTokens,
-  tokenContainment,
-  type SimilarityOffer,
-} from "./similarity";
+import { similarityScore, titleTokens, tokenContainment, type SimilarityOffer } from "./similarity";
 
 function offer(overrides: Partial<SimilarityOffer> = {}): SimilarityOffer {
   return {
@@ -20,11 +15,7 @@ function offer(overrides: Partial<SimilarityOffer> = {}): SimilarityOffer {
 
 describe("similarity tokens", () => {
   it("strips accents, gender markers and short words", () => {
-    expect(titleTokens("Mécanicien poids lourds (H/F/X)")).toEqual([
-      "mecani",
-      "poids",
-      "lourds",
-    ]);
+    expect(titleTokens("Mécanicien poids lourds (H/F/X)")).toEqual(["mecani", "poids", "lourds"]);
   });
 
   it("matches a stem even when the wording differs", () => {
@@ -37,7 +28,7 @@ describe("similarity score", () => {
   it("accepts an offer sharing the job family", () => {
     const score = similarityScore(
       offer(),
-      offer({ title: "Ouvrier(ère) mécanicien(ne) (H/F/X)", sectors: [] })
+      offer({ title: "Ouvrier(ère) mécanicien(ne) (H/F/X)", sectors: [] }),
     );
 
     expect(score).not.toBeNull();
@@ -47,7 +38,7 @@ describe("similarity score", () => {
   it("accepts an offer with the same métier", () => {
     const score = similarityScore(
       offer({ title: "Cuisinier", metier: "Personnel de cuisine", sectors: [] }),
-      offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] })
+      offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] }),
     );
 
     expect(score).not.toBeNull();
@@ -57,8 +48,8 @@ describe("similarity score", () => {
     expect(
       similarityScore(
         offer({ title: "Cuisinier", sectors: [], metier: null }),
-        offer({ title: "Vendeur boulangerie", sectors: [], metier: null })
-      )
+        offer({ title: "Vendeur boulangerie", sectors: [], metier: null }),
+      ),
     ).toBeNull();
   });
 
@@ -74,8 +65,8 @@ describe("similarity score", () => {
           title: "Développeur web",
           sectors: ["activites liees a l emploi"],
           metier: null,
-        })
-      )
+        }),
+      ),
     ).toBeNull();
   });
 });
@@ -92,8 +83,8 @@ describe("similarity with generic words", () => {
           title: "Consolidation specialist - Liège (H/F/X)",
           metier: "Finance",
           sectors: ["construction"],
-        })
-      )
+        }),
+      ),
     ).toBeNull();
   });
 });
@@ -102,15 +93,15 @@ describe("single-word titles", () => {
     expect(
       similarityScore(
         offer({ title: "Cuisinier", metier: "Personnel de cuisine", sectors: [] }),
-        offer({ title: "Monteur(se) de cuisines", metier: "Montage d'agencements", sectors: [] })
-      )
+        offer({ title: "Monteur(se) de cuisines", metier: "Montage d'agencements", sectors: [] }),
+      ),
     ).toBeNull();
 
     expect(
       similarityScore(
         offer({ title: "Cuisinier", metier: "Personnel de cuisine", sectors: [] }),
-        offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] })
-      )
+        offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] }),
+      ),
     ).not.toBeNull();
   });
 });
@@ -119,8 +110,8 @@ describe("job levels are not domains", () => {
     expect(
       similarityScore(
         offer({ title: "Commis de cuisine", metier: "Personnel de cuisine", sectors: [] }),
-        offer({ title: "Commis de salle", metier: "Personnel de salle", sectors: [] })
-      )
+        offer({ title: "Commis de salle", metier: "Personnel de salle", sectors: [] }),
+      ),
     ).toBeNull();
   });
 });

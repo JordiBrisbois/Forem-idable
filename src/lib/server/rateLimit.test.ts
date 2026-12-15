@@ -23,7 +23,7 @@ describe("checkRateLimit", () => {
     headersMock.mockResolvedValue(
       new Headers({
         "x-forwarded-for": "203.0.113.10",
-      })
+      }),
     );
   });
 

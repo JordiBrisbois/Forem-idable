@@ -86,12 +86,7 @@ function createPool() {
       return query.trim().split(/\s+/).slice(0, 4).join(" ");
     }
 
-    if (
-      query &&
-      typeof query === "object" &&
-      "text" in query &&
-      typeof query.text === "string"
-    ) {
+    if (query && typeof query === "object" && "text" in query && typeof query.text === "string") {
       return query.text.trim().split(/\s+/).slice(0, 4).join(" ");
     }
 
@@ -172,6 +167,10 @@ if (orm && !globalThis.__foremIdableOrm) {
  * out of the request path means a cold container never races a migration inside
  * an HTTP handler.
  */
+export async function pingDatabase(): Promise<void> {
+  await db.query("SELECT 1");
+}
+
 export function ensureDatabase(): void {
   if (!_db) {
     throw new Error("Database unavailable");
@@ -186,7 +185,9 @@ if (
   process.env.SCOUT_WORKER_ENABLED === "1" &&
   runtimeConfig.features.jobSearch
 ) {
-  import("@/lib/server/scoutWorker").then(({ startScoutWorker }) => {
-    startScoutWorker();
-  }).catch(() => {});
+  import("@/lib/server/scoutWorker")
+    .then(({ startScoutWorker }) => {
+      startScoutWorker();
+    })
+    .catch(() => {});
 }

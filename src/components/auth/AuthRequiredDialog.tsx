@@ -44,7 +44,9 @@ export function AuthRequiredDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title ?? (mode === "register" ? "Créer un compte" : "Connexion")}</DialogTitle>
+          <DialogTitle>
+            {title ?? (mode === "register" ? "Créer un compte" : "Connexion")}
+          </DialogTitle>
           <DialogDescription>
             {description ??
               (mode === "register"

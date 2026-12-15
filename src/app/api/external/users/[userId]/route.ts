@@ -32,10 +32,10 @@ export const GET = withExternalHandler(
       });
       return csvResponse(
         `${runtimeConfig.app.exportFilenamePrefix}-user-${userId}.csv`,
-        buildApplicationsCsv(applicationsResponse.applications)
+        buildApplicationsCsv(applicationsResponse.applications),
       );
     }
 
     return NextResponse.json({ actor, user });
-  }
+  },
 );

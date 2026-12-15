@@ -28,7 +28,7 @@ const advice: CvAdviceResult = {
 async function user() {
   const result = await db.query<{ id: number }>(
     `INSERT INTO users (email, first_name, last_name, role)
-     VALUES ('cv@forem.test','Cv','Test','user') RETURNING id`
+     VALUES ('cv@forem.test','Cv','Test','user') RETURNING id`,
   );
   return Number(result.rows[0].id);
 }
@@ -73,7 +73,7 @@ describeWithDatabase("multi-CV repository (integration)", () => {
 
     await renameCvProfile(userId, profiles[0].id, "Renommé");
     expect((await listCvProfiles(userId)).some((profile) => profile.label === "Renommé")).toBe(
-      true
+      true,
     );
   });
 
@@ -102,7 +102,7 @@ describeWithDatabase("multi-CV repository (integration)", () => {
         offerId: "123",
         profileHash: `${first.profile.contentHash}:v2`,
         includeLetter: false,
-      })
+      }),
     ).toBeNull();
 
     const status = await getCvStatus(userId);

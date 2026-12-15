@@ -1,5 +1,5 @@
-import { isAfter } from "date-fns";
 import { normalizeContractType } from "@/lib/contractType";
+import { isApplicationFollowUpDue } from "@/lib/applications/followUp";
 import { JobApplication } from "@/types/application";
 
 export interface CoachApplicationSummary {
@@ -33,7 +33,7 @@ export function sortApplicationsByAppliedAtDesc(applications: JobApplication[]) 
 
 export function buildCoachApplicationSummary(
   applications: JobApplication[],
-  now = new Date()
+  now = new Date(),
 ): CoachApplicationSummary {
   let hasAcceptedStage = false;
   let hasAcceptedJob = false;
@@ -51,15 +51,7 @@ export function buildCoachApplicationSummary(
   return {
     applicationCount: applications.length,
     interviewCount: applications.filter((item) => item.status === "interview").length,
-    dueCount: applications.filter((item) => {
-      const due = new Date(item.followUpDueAt);
-      return (
-        (item.status === "in_progress" || item.status === "follow_up") &&
-        item.followUpEnabled !== false &&
-        !Number.isNaN(due.getTime()) &&
-        !isAfter(due, now)
-      );
-    }).length,
+    dueCount: applications.filter((item) => isApplicationFollowUpDue(item, now)).length,
     acceptedCount: applications.filter((item) => item.status === "accepted").length,
     rejectedCount: applications.filter((item) => item.status === "rejected").length,
     inProgressCount: applications.filter((item) => item.status === "in_progress").length,

@@ -37,10 +37,7 @@ vi.mock("sonner", () => ({
   },
 }));
 
-function buildApplication(
-  jobId: string,
-  overrides: Partial<JobApplication> = {}
-): JobApplication {
+function buildApplication(jobId: string, overrides: Partial<JobApplication> = {}): JobApplication {
   return {
     job: {
       id: jobId,
@@ -106,7 +103,7 @@ describe("useApplicationsPageState", () => {
     mockUseApplications.mockReturnValue(
       buildUseApplicationsResult({
         scheduleInterview,
-      })
+      }),
     );
 
     const { result } = renderHook(() => useApplicationsPageState());
@@ -131,12 +128,11 @@ describe("useApplicationsPageState", () => {
     expect(scheduleInterview).toHaveBeenCalledWith(
       "job-1",
       new Date("2026-03-29T14:30").toISOString(),
-      "Visio RH"
+      "Visio RH",
     );
-    expect(mockToastError).toHaveBeenCalledWith(
-      "Impossible d'enregistrer l'entretien.",
-      { description: "Candidatures" }
-    );
+    expect(mockToastError).toHaveBeenCalledWith("Impossible d'enregistrer l'entretien.", {
+      description: "Candidatures",
+    });
     await waitFor(() => {
       expect(result.current.interviewApplication?.job.id).toBe("job-1");
     });
@@ -144,15 +140,12 @@ describe("useApplicationsPageState", () => {
 
   it("keeps only failed applications selected when a bulk delete is partial", async () => {
     const applications = [buildApplication("job-1"), buildApplication("job-2")];
-    const removeApplication = vi
-      .fn()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+    const removeApplication = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     mockUseApplications.mockReturnValue(
       buildUseApplicationsResult({
         applications,
         removeApplication,
-      })
+      }),
     );
 
     const { result } = renderHook(() => useApplicationsPageState());
@@ -181,15 +174,12 @@ describe("useApplicationsPageState", () => {
       buildApplication("job-1", { status: "in_progress", followUpEnabled: true }),
       buildApplication("job-2", { status: "follow_up", followUpEnabled: true }),
     ];
-    const updateFollowUpSettings = vi
-      .fn()
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+    const updateFollowUpSettings = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     mockUseApplications.mockReturnValue(
       buildUseApplicationsResult({
         applications,
         updateFollowUpSettings,
-      })
+      }),
     );
 
     const { result } = renderHook(() => useApplicationsPageState());
@@ -224,7 +214,7 @@ describe("useApplicationsPageState", () => {
     mockUseApplications.mockReturnValue(
       buildUseApplicationsResult({
         patchApplication,
-      })
+      }),
     );
 
     const { result } = renderHook(() => useApplicationsPageState());
@@ -254,7 +244,7 @@ describe("useApplicationsPageState", () => {
     expect(result.current.bulkTargetStatus).toBeNull();
     expect(mockToastError).toHaveBeenCalledWith(
       "Le statut Entretien doit être défini avec une date.",
-      { description: "Candidatures" }
+      { description: "Candidatures" },
     );
   });
 });

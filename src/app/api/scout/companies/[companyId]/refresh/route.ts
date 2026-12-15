@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import { db, ensureDatabase } from "@/lib/server/db";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { parseRouteId } from "@/lib/server/routeParams";
+import { getScoutCompanyOsmId } from "@/lib/server/scoutCompanies";
 import { refreshCompanyFromOsm } from "@/lib/server/scout/refreshCompany";
 import { notifyScoutCompaniesChanged } from "@/lib/server/realtimePublishers";
 
@@ -26,20 +26,15 @@ export const POST = withSessionHandler(
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Limite atteinte : 6 actualisations par minute." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
-    await ensureDatabase();
-    const company = await db.query<{ osm_id: number | null }>(
-      `SELECT osm_id FROM scout_companies WHERE id = $1`,
-      [companyId]
-    );
-    const osmId = company.rows[0]?.osm_id;
+    const osmId = await getScoutCompanyOsmId(companyId);
     if (!osmId) {
       return NextResponse.json(
         { error: "Cette entreprise n'a pas d'identifiant OpenStreetMap." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -47,12 +42,12 @@ export const POST = withSessionHandler(
     if (!refreshed) {
       return NextResponse.json(
         { error: "OpenStreetMap n'a pas retourné cette entreprise." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
     void notifyScoutCompaniesChanged();
 
     return NextResponse.json({ refreshed: true });
-  }
+  },
 );

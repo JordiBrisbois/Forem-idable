@@ -34,7 +34,9 @@ interface CoachApplicationEditorProps {
   draft: CoachApplicationEditDraft;
   isManual: boolean;
   isSaving: boolean;
-  onDraftChange: (updater: (current: CoachApplicationEditDraft) => CoachApplicationEditDraft) => void;
+  onDraftChange: (
+    updater: (current: CoachApplicationEditDraft) => CoachApplicationEditDraft,
+  ) => void;
   onCancel: () => void;
   onSave: () => void;
 }
@@ -100,7 +102,9 @@ export function CoachApplicationEditor({
             <Input
               id="coach-application-url"
               value={draft.url}
-              onChange={(event) => onDraftChange((current) => ({ ...current, url: event.target.value }))}
+              onChange={(event) =>
+                onDraftChange((current) => ({ ...current, url: event.target.value }))
+              }
               placeholder="https://..."
             />
           </Field>
@@ -175,7 +179,9 @@ export function CoachApplicationEditor({
               onDraftChange((current) => ({ ...current, followUpDueAt: event.target.value }))
             }
           />
-          <FieldDescription>Désactivée si la candidature est acceptée, refusée ou en entretien.</FieldDescription>
+          <FieldDescription>
+            Désactivée si la candidature est acceptée, refusée ou en entretien.
+          </FieldDescription>
         </Field>
       </FieldGroup>
 
@@ -211,7 +217,9 @@ export function CoachApplicationEditor({
             id="coach-application-notes"
             className="min-h-28"
             value={draft.notes}
-            onChange={(event) => onDraftChange((current) => ({ ...current, notes: event.target.value }))}
+            onChange={(event) =>
+              onDraftChange((current) => ({ ...current, notes: event.target.value }))
+            }
           />
         </Field>
         <Field>
@@ -220,7 +228,9 @@ export function CoachApplicationEditor({
             id="coach-application-proofs"
             className="min-h-28"
             value={draft.proofs}
-            onChange={(event) => onDraftChange((current) => ({ ...current, proofs: event.target.value }))}
+            onChange={(event) =>
+              onDraftChange((current) => ({ ...current, proofs: event.target.value }))
+            }
           />
         </Field>
       </FieldGroup>
@@ -234,7 +244,11 @@ export function CoachApplicationEditor({
           onClick={onSave}
           disabled={isSaving || (isManual && (!draft.company.trim() || !draft.title.trim()))}
         >
-          {isSaving ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          {isSaving ? (
+            <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="mr-2 h-4 w-4" />
+          )}
           Enregistrer les changements
         </Button>
       </div>

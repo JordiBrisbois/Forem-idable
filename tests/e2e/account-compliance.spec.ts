@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("manages data export and account deletion requests from the account page", async ({ page }) => {
+test("manages data export and account deletion requests from the account page", async ({
+  page,
+}) => {
   let exportRequests: Array<{
     id: number;
     status: "pending" | "completed" | "failed";
@@ -140,7 +142,7 @@ test("manages data export and account deletion requests from the account page", 
   await page.getByRole("button", { name: "Demander la suppression" }).click();
 
   await expect(
-    page.getByRole("alertdialog", { name: "Confirmer la demande de suppression" })
+    page.getByRole("alertdialog", { name: "Confirmer la demande de suppression" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Confirmer" }).click();
 

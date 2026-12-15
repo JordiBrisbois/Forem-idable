@@ -14,10 +14,15 @@ export function inferApplicationSourceType(input: {
   return input.job.url === "#" || input.job.id.startsWith("manual-") ? "manual" : "tracked";
 }
 
-export function isManualJob(job: Pick<Job, "id" | "url">, sourceType?: ApplicationSourceType | null) {
+export function isManualJob(
+  job: Pick<Job, "id" | "url">,
+  sourceType?: ApplicationSourceType | null,
+) {
   return inferApplicationSourceType({ sourceType, job }) === "manual";
 }
 
-export function isManualApplication(application: Pick<JobApplication, "job"> & { sourceType?: ApplicationSourceType }) {
+export function isManualApplication(
+  application: Pick<JobApplication, "job"> & { sourceType?: ApplicationSourceType },
+) {
   return inferApplicationSourceType(application) === "manual";
 }

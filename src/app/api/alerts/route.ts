@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withSessionHandler } from "@/lib/server/apiHandler";
 import { contractTypeSchema } from "@/lib/contractType.schema";
+import { searchLocationEntrySchema } from "@/types/location.schemas";
 import { createJobAlert, deleteAllJobAlerts, listJobAlerts } from "@/lib/server/alerts/repository";
 
 function publicAlert(alert: Awaited<ReturnType<typeof createJobAlert>>) {
@@ -21,18 +22,10 @@ function publicAlert(alert: Awaited<ReturnType<typeof createJobAlert>>) {
   };
 }
 
-const locationSchema = z.object({
-  id: z.string().max(40).optional(),
-  name: z.string().min(1).max(120),
-  type: z.enum(["Pays", "Régions", "Provinces", "Arrondissements", "Communes", "Localités"]),
-  postalCode: z.string().max(10).optional(),
-  code: z.string().max(10).optional(),
-});
-
 const createAlertSchema = z.object({
   name: z.string().trim().max(120).optional(),
   keywords: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
-  locations: z.array(locationSchema).max(10).default([]),
+  locations: z.array(searchLocationEntrySchema).max(10).default([]),
   booleanMode: z.enum(["AND", "OR"]).default("OR"),
   goal: z.enum(["job", "internship"]).default("job"),
   contractTypes: z.array(contractTypeSchema).max(12).default([]),
@@ -63,7 +56,7 @@ export const GET = withSessionHandler(
         lastSentAt: alert.lastSentAt,
       })),
     });
-  }
+  },
 );
 
 /**
@@ -84,7 +77,7 @@ export const POST = withSessionHandler(
     if (existing.length >= 5) {
       return NextResponse.json(
         { error: "Vous avez déjà 5 alertes. Supprimez-en une pour en créer une autre." },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -101,7 +94,7 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ alert: publicAlert(alert) }, { status: 201 });
-  }
+  },
 );
 
 function defaultAlertName(body: { keywords: string[]; locations: { name: string }[] }): string {
@@ -121,5 +114,5 @@ export const DELETE = withSessionHandler(
   async ({ user }) => {
     const deleted = await deleteAllJobAlerts(user.id);
     return NextResponse.json({ success: true, deleted });
-  }
+  },
 );

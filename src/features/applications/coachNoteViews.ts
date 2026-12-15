@@ -47,7 +47,7 @@ export function useCoachNoteViews(userId?: number) {
   const snapshot = useSyncExternalStore(
     subscribe,
     () => readViewsSnapshot(userId),
-    () => "{}"
+    () => "{}",
   );
 
   return useMemo(() => {
@@ -62,7 +62,7 @@ export function useCoachNoteViews(userId?: number) {
 export function markCoachNoteView(
   userId: number | undefined,
   applicationId: string,
-  latestSharedNoteAt: string | null
+  latestSharedNoteAt: string | null,
 ) {
   if (typeof window === "undefined" || !userId || !latestSharedNoteAt) return;
 
@@ -78,7 +78,7 @@ export function markCoachNoteView(
   try {
     localStorage.setItem(
       getStorageKey(userId),
-      JSON.stringify({ ...current, [applicationId]: latestSharedNoteAt })
+      JSON.stringify({ ...current, [applicationId]: latestSharedNoteAt }),
     );
   } catch {
     return;

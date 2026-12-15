@@ -11,7 +11,7 @@ export async function listSearchHistoryForUser(userId: number) {
      FROM user_search_history
      WHERE user_id = $1
      ORDER BY position ASC`,
-    [userId]
+    [userId],
   );
 
   return result.rows.map((row) => row.entry);
@@ -30,7 +30,7 @@ async function persistSearchHistory(userId: number, history: SearchHistoryEntry[
       await client.query(
         `INSERT INTO user_search_history (user_id, entry_id, position, entry)
          VALUES ($1, $2, $3, $4::jsonb)`,
-        [userId, entry.id, position, JSON.stringify(entry)]
+        [userId, entry.id, position, JSON.stringify(entry)],
       );
     }
 

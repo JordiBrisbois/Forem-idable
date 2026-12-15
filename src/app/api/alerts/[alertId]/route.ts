@@ -32,7 +32,7 @@ export const PATCH = withSessionHandler(
     }
 
     return NextResponse.json({ success: true, isActive: body.isActive });
-  }
+  },
 );
 export const DELETE = withSessionHandler(
   { access: "user", fallbackMessage: "Impossible de supprimer l''alerte." },
@@ -49,5 +49,5 @@ export const DELETE = withSessionHandler(
     }
 
     return NextResponse.json({ success: true });
-  }
+  },
 );

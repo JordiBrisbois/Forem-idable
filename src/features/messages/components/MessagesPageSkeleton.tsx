@@ -16,10 +16,7 @@ export function MessagesPageSkeleton() {
             <div className="flex flex-col gap-3">
               <Skeleton className="h-5 w-32" />
               {Array.from({ length: 5 }).map((_, index) => (
-                <div
-                  key={index}
-                  className="rounded-2xl border border-border/60 px-4 py-4"
-                >
+                <div key={index} className="rounded-2xl border border-border/60 px-4 py-4">
                   <div className="flex items-start gap-3">
                     <Skeleton className="size-10 rounded-full" />
                     <div className="flex flex-1 flex-col gap-2">

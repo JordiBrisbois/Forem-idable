@@ -114,7 +114,7 @@ export default function AccountPage() {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("section");
     if (isSection(requested)) {
-      // Deep-link section; runs once on mount.
+      // Deep-link section; runs once on mount (client-only URL read).
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSection(requested);
     }
@@ -132,14 +132,14 @@ export default function AccountPage() {
       if (!wasCreated) return;
       apiKeyForm.reset({ name: "", expiry: "none" });
     },
-    [apiKeyForm, apiKeys]
+    [apiKeyForm, apiKeys],
   );
 
   const handleSearchModeChange = useCallback(
     (value: "AND" | "OR") => {
       updateSettings({ defaultSearchMode: value });
     },
-    [updateSettings]
+    [updateSettings],
   );
 
   if (isLoading || !isSettingsLoaded) return <AccountPageSkeleton />;
@@ -156,9 +156,7 @@ export default function AccountPage() {
 
   const displayName = `${user.firstName} ${user.lastName}`.trim() || user.email;
   const canSubmitApiKey =
-    !apiKeys.isCreating &&
-    currentApiKeyName.trim().length > 0 &&
-    apiKeyForm.formState.isValid;
+    !apiKeys.isCreating && currentApiKeyName.trim().length > 0 && apiKeyForm.formState.isValid;
 
   const overviewCards = [
     {
@@ -320,7 +318,9 @@ export default function AccountPage() {
         ) : null}
 
         {section === "alerts" ? (
-          runtimeConfig.features.jobSearch ? <JobAlertsSection enabled={Boolean(user)} /> : null
+          runtimeConfig.features.jobSearch ? (
+            <JobAlertsSection enabled={Boolean(user)} />
+          ) : null
         ) : null}
 
         {section === "security" ? (

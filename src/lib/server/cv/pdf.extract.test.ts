@@ -7,7 +7,7 @@ import { extractCvFromPdf } from "./pdf";
 describe("CV PDF extraction", () => {
   it("extracts selectable text and page count", async () => {
     const buffer = await readFile(
-      path.join(process.cwd(), "src/lib/server/cv/__fixtures__/cv-sample.pdf")
+      path.join(process.cwd(), "src/lib/server/cv/__fixtures__/cv-sample.pdf"),
     );
 
     const result = await extractCvFromPdf(new Uint8Array(buffer));

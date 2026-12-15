@@ -42,7 +42,7 @@ describe("ApplicationsNextActions", () => {
             followUpDueAt: "2026-12-20T00:00:00.000Z",
           }),
         ]}
-      />
+      />,
     );
 
     expect(screen.getByText("Relances dues")).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("ApplicationsNextActions", () => {
             updatedAt: "2026-11-01T00:00:00.000Z",
           }),
         ]}
-      />
+      />,
     );
 
     expect(screen.getByText("Sans mouvement")).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe("ApplicationsNextActions", () => {
             updatedAt: "2026-11-30T00:00:00.000Z",
           }),
         ]}
-      />
+      />,
     );
 
     expect(container).toBeEmptyDOMElement();

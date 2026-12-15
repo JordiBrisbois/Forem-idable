@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/server/db";
+import { pingDatabase } from "@/lib/server/db";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +13,12 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   try {
-    await db.query("SELECT 1");
+    await pingDatabase();
     return NextResponse.json({ ok: true }, { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json(
       { ok: false, error: "database_unavailable" },
-      { status: 503, headers: { "cache-control": "no-store" } }
+      { status: 503, headers: { "cache-control": "no-store" } },
     );
   }
 }

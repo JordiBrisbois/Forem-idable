@@ -12,4 +12,3 @@ export interface JobProvider {
   id: string;
   search: (params: JobSearchParams) => Promise<ProviderSearchResult>;
 }
-

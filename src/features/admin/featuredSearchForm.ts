@@ -86,9 +86,7 @@ export function toFeaturedSearchFormValues(item: FeaturedSearch): FeaturedSearch
   };
 }
 
-export function toFeaturedSearchPayload(
-  values: FeaturedSearchFormValues
-): FeaturedSearchPayload {
+export function toFeaturedSearchPayload(values: FeaturedSearchFormValues): FeaturedSearchPayload {
   return {
     title: values.title.trim(),
     message: values.message.trim(),

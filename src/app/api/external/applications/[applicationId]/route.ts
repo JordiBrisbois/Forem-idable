@@ -22,7 +22,7 @@ export const GET = withExternalHandler(
     }
 
     return NextResponse.json({ actor, application });
-  }
+  },
 );
 
 export const PATCH = withExternalHandler(
@@ -39,7 +39,7 @@ export const PATCH = withExternalHandler(
 
     const response = await patchExternalApplication(actor, applicationId, body.patch);
     return NextResponse.json(response);
-  }
+  },
 );
 
 export const DELETE = withExternalHandler(
@@ -52,5 +52,5 @@ export const DELETE = withExternalHandler(
 
     await deleteExternalApplication(actor, applicationId);
     return NextResponse.json({ success: true });
-  }
+  },
 );

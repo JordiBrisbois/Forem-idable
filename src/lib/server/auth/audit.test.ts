@@ -56,7 +56,7 @@ describe("recordAuthEvent", () => {
           userAgent: "TestAgent/1.0",
           reason: "invalid_credentials",
         }),
-      })
+      }),
     );
   });
 });

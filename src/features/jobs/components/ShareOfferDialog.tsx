@@ -63,10 +63,10 @@ export function ShareOfferDialog({
         setConversations(
           Array.isArray(conversationResult.data?.conversations)
             ? conversationResult.data.conversations
-            : []
+            : [],
         );
         setContacts(
-          Array.isArray(contactsResult.data?.contacts) ? contactsResult.data.contacts : []
+          Array.isArray(contactsResult.data?.contacts) ? contactsResult.data.contacts : [],
         );
 
         if (!conversationResult.response.ok && !contactsResult.response.ok) {
@@ -95,7 +95,7 @@ export function ShareOfferDialog({
     return groups.filter((conversation) =>
       `${conversation.title} ${conversation.subtitle ?? ""}`
         .toLowerCase()
-        .includes(normalizedQuery)
+        .includes(normalizedQuery),
     );
   }, [conversations, query]);
 
@@ -108,7 +108,7 @@ export function ShareOfferDialog({
     return contacts.filter((contact) =>
       `${contact.firstName} ${contact.lastName} ${contact.email} ${contact.relationLabel}`
         .toLowerCase()
-        .includes(normalizedQuery)
+        .includes(normalizedQuery),
     );
   }, [contacts, query]);
 
@@ -141,7 +141,7 @@ export function ShareOfferDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Impossible d'envoyer cette offre en privé."
+        error instanceof Error ? error.message : "Impossible d'envoyer cette offre en privé.",
       );
     } finally {
       setIsSharing(false);
@@ -156,7 +156,11 @@ export function ShareOfferDialog({
       description="Choisis une conversation de cohorte ou une personne autorisée."
       className="sm:max-w-2xl"
     >
-      <CommandInput placeholder="Rechercher une conversation ou une personne..." value={query} onValueChange={setQuery} />
+      <CommandInput
+        placeholder="Rechercher une conversation ou une personne..."
+        value={query}
+        onValueChange={setQuery}
+      />
       <CommandList>
         <CommandEmpty>
           {isLoading

@@ -45,7 +45,7 @@ export function usePasswordForm() {
         setIsSaving(false);
       }
     },
-    [form]
+    [form],
   );
 
   return {

@@ -10,8 +10,8 @@ export function hasAdaptedForemContent(job: Job, details: OfferDetails | null): 
 
   return Boolean(
     details.sections.length > 0 ||
-      details.highlights.length > 0 ||
-      (details.description && details.description !== job.description)
+    details.highlights.length > 0 ||
+    (details.description && details.description !== job.description),
   );
 }
 
@@ -21,13 +21,7 @@ export function hasAdaptedForemContent(job: Job, details: OfferDetails | null): 
  * Shared by the side panel and the public offer page so the two can never drift
  * apart; only the surrounding chrome (sheet header vs page header) differs.
  */
-export function OfferDetailView({
-  job,
-  details,
-}: {
-  job: Job;
-  details: OfferDetails | null;
-}) {
+export function OfferDetailView({ job, details }: { job: Job; details: OfferDetails | null }) {
   const description = details?.description || job.description;
   const showAttribution = job.source === "forem";
 

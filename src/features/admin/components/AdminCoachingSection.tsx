@@ -1,17 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Archive, Plus, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -22,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { requestJson } from "@/lib/api/client";
 import { queryKeys } from "@/lib/queryKeys";
 
 interface Settings {
@@ -56,10 +52,8 @@ const VOCABULARY_FIELDS: Array<{ key: string; label: string }> = [
 ];
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { cache: "no-store", ...init });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Requête impossible.");
-  return data as T;
+  const { data } = await requestJson<T>(url, { cache: "no-store", ...init });
+  return data;
 }
 
 export function AdminCoachingSection() {
@@ -84,28 +78,24 @@ export function AdminCoachingSection() {
   const [saving, setSaving] = useState(false);
   const [savingStages, setSavingStages] = useState(false);
   const [newProgram, setNewProgram] = useState({ name: "", description: "" });
+  const [syncedSettings, setSyncedSettings] = useState(settingsQuery.data);
+  const [syncedPrograms, setSyncedPrograms] = useState(programsQuery.data);
+  const [syncedStages, setSyncedStages] = useState(stagesQuery.data);
 
-  // A realtime invalidation refetches the three queries; copy the fresh server
-  // values into the editable local drafts.
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    if (settingsQuery.data) {
-      setSettings(settingsQuery.data.settings);
-    }
-  }, [settingsQuery.data]);
-
-  useEffect(() => {
-    if (programsQuery.data) {
-      setPrograms(programsQuery.data.programs);
-    }
-  }, [programsQuery.data]);
-
-  useEffect(() => {
-    if (stagesQuery.data) {
-      setStages(stagesQuery.data.stages);
-    }
-  }, [stagesQuery.data]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  // A realtime invalidation refetches the three queries; sync fresh server
+  // values into the editable drafts during render (derived-state pattern).
+  if (settingsQuery.data && settingsQuery.data !== syncedSettings) {
+    setSyncedSettings(settingsQuery.data);
+    setSettings(settingsQuery.data.settings);
+  }
+  if (programsQuery.data && programsQuery.data !== syncedPrograms) {
+    setSyncedPrograms(programsQuery.data);
+    setPrograms(programsQuery.data.programs);
+  }
+  if (stagesQuery.data && stagesQuery.data !== syncedStages) {
+    setSyncedStages(stagesQuery.data);
+    setStages(stagesQuery.data.stages);
+  }
 
   const loadError =
     settingsQuery.error instanceof Error
@@ -180,10 +170,10 @@ export function AdminCoachingSection() {
           body: JSON.stringify({
             status: program.status === "active" ? "archived" : "active",
           }),
-        }
+        },
       );
       const nextPrograms = programs.map((entry) =>
-        entry.id === program.id ? data.program : entry
+        entry.id === program.id ? data.program : entry,
       );
       setPrograms(nextPrograms);
       queryClient.setQueryData(queryKeys.adminCoaching.programs, { programs: nextPrograms });
@@ -298,8 +288,8 @@ export function AdminCoachingSection() {
                           current.map((entry) =>
                             entry.key === stage.key
                               ? { ...entry, label: event.target.value }
-                              : entry
-                          )
+                              : entry,
+                          ),
                         )
                       }
                     />
@@ -316,8 +306,8 @@ export function AdminCoachingSection() {
                           current.map((entry) =>
                             entry.key === stage.key
                               ? { ...entry, position: Number(event.target.value) }
-                              : entry
-                          )
+                              : entry,
+                          ),
                         )
                       }
                     />

@@ -2,11 +2,7 @@
 
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Job } from "@/types/job";
 import { ExternalLink, FileText, MessagesSquare, Send } from "lucide-react";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";

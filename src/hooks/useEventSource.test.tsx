@@ -39,7 +39,7 @@ describe("useEventSource", () => {
     const onOpen = vi.fn();
 
     const { unmount } = renderHook(() =>
-      useEventSource({ url: "/api/realtime/stream", onEvent, onOpen })
+      useEventSource({ url: "/api/realtime/stream", onEvent, onOpen }),
     );
 
     expect(MockEventSource.instances).toHaveLength(1);
@@ -72,9 +72,7 @@ describe("useEventSource", () => {
   it("parses JSON payloads and ignores malformed ones", () => {
     const onEvent = vi.fn();
 
-    const { unmount } = renderHook(() =>
-      useEventSource({ url: "/api/realtime/stream", onEvent })
-    );
+    const { unmount } = renderHook(() => useEventSource({ url: "/api/realtime/stream", onEvent }));
 
     act(() => {
       MockEventSource.instances[0]?.onmessage?.({

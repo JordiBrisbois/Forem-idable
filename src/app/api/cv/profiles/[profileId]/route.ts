@@ -48,7 +48,7 @@ export const PATCH = withSessionHandler(
       }
       throw error;
     }
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -68,5 +68,5 @@ export const DELETE = withSessionHandler(
       }
       throw error;
     }
-  }
+  },
 );

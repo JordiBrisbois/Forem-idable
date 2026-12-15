@@ -18,17 +18,15 @@ export function StatsExpiringCard({ count }: { count: number }) {
           <CalendarClock className="size-4 text-muted-foreground" aria-hidden />
           Offres qui ferment bientôt
         </CardTitle>
-        <CardDescription>
-          Date de fin de diffusion dans les sept prochains jours.
-        </CardDescription>
+        <CardDescription>Date de fin de diffusion dans les sept prochains jours.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-3xl font-semibold tabular-nums text-foreground">
           {formatStatNumber(count)}
         </p>
         <p className="text-sm text-muted-foreground">
-          Postuler maintenant plutôt que la semaine prochaine : ces offres
-          disparaîtront du Forem à leur date de clôture.
+          Postuler maintenant plutôt que la semaine prochaine : ces offres disparaîtront du Forem à
+          leur date de clôture.
         </p>
         <Button asChild variant="outline" size="sm" className="w-fit">
           <Link href="/">

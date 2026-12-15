@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json(
           { error: "Trop de tentatives. Réessayez dans quelques minutes." },
-          { status: 429 }
+          { status: 429 },
         );
       }
 
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
               twoFactorRedirect: true,
               twoFactorMethods: result.response.twoFactorMethods ?? ["totp"],
             }),
-            result.headers
+            result.headers,
           );
         }
 
@@ -103,7 +103,6 @@ export async function POST(request: NextRequest) {
           role: rawUser.role ?? "user",
           twoFactorEnabled: Boolean(rawUser.twoFactorEnabled),
         };
-
 
         await recordAuthEvent({
           action: "auth_login_succeeded",

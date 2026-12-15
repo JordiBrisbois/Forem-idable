@@ -16,7 +16,7 @@ vi.mock("@/lib/server/db", () => ({
 
 vi.mock("@/lib/server/messaging.data", async () => {
   const actual = await vi.importActual<typeof import("@/lib/server/messaging.data")>(
-    "@/lib/server/messaging.data"
+    "@/lib/server/messaging.data",
   );
 
   return {
@@ -56,7 +56,7 @@ describe("messaging permissions", () => {
         lastName: "User",
         role: "admin",
       },
-      42
+      42,
     );
 
     expect(allowed).toBe(true);
@@ -101,7 +101,7 @@ describe("messaging permissions", () => {
     const allowed = await canModerateGroupConversation(
       { query: mockQuery } as never,
       coachActor,
-      99
+      99,
     );
 
     expect(allowed).toBe(true);
@@ -121,7 +121,7 @@ describe("messaging permissions", () => {
         lastName: "User",
         role: "user",
       },
-      99
+      99,
     );
 
     expect(allowed).toBe(false);
@@ -151,7 +151,7 @@ describe("messaging permissions", () => {
     const changed = await markConversationAsReadInternal(
       { query: mockQuery } as never,
       coachActor,
-      5
+      5,
     );
 
     expect(changed).toBe(false);
@@ -167,7 +167,7 @@ describe("messaging permissions", () => {
     const changed = await markConversationAsReadInternal(
       { query: mockQuery } as never,
       coachActor,
-      5
+      5,
     );
 
     expect(changed).toBe(true);

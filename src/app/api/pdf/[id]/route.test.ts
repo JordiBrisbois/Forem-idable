@@ -12,6 +12,7 @@ vi.mock("@/lib/server/rateLimit", () => ({
 
 vi.mock("@/lib/server/observability", () => ({
   logServerEvent: logServerEventMock,
+  withRouteContext: (_request: unknown, _route: string, run: () => Promise<Response>) => run(),
 }));
 
 vi.mock("@/lib/server/observability/sentry", () => ({
@@ -27,10 +28,9 @@ function request() {
 const params = { params: Promise.resolve({ id: "2178146" }) };
 
 function timeoutError() {
-  return Object.assign(
-    new Error("The operation was aborted due to timeout"),
-    { name: "TimeoutError" }
-  );
+  return Object.assign(new Error("The operation was aborted due to timeout"), {
+    name: "TimeoutError",
+  });
 }
 
 function pdfResponse() {
@@ -61,7 +61,7 @@ describe("GET /api/pdf/[id]", () => {
     expect(response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(logServerEventMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "pdf_upstream_failed", level: "warn" })
+      expect.objectContaining({ action: "pdf_upstream_failed", level: "warn" }),
     );
     expect(captureServerExceptionMock).not.toHaveBeenCalled();
   });
@@ -76,10 +76,7 @@ describe("GET /api/pdf/[id]", () => {
   });
 
   it("returns 404 when the upstream answers but has no PDF", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(new Response("nope", { status: 500 }))
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })));
 
     const response = await GET(request(), params);
 

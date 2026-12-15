@@ -10,13 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { CoachEditTarget } from "@/features/coach/types";
 import { ManagedUserEditorFormValues } from "@/features/coach/useManagedUserEditor";
@@ -117,9 +111,7 @@ export function CoachEditUserDialog({
                   {...form.register("confirmPassword")}
                 />
                 {!confirmPasswordError && hasPasswordChange ? (
-                  <FieldDescription>
-                    Les deux champs doivent rester identiques.
-                  </FieldDescription>
+                  <FieldDescription>Les deux champs doivent rester identiques.</FieldDescription>
                 ) : null}
                 {confirmPasswordError ? <FieldError>{confirmPasswordError}</FieldError> : null}
               </Field>

@@ -48,7 +48,10 @@ export function AdminCohortSheet({ group, onOpenChange }: AdminCohortSheetProps)
             </SheetPanelHeader>
 
             <SheetPanelBody className="flex flex-col gap-4">
-              <SheetPanelSection title="Responsable" description="Libellé indicatif, sans droit exclusif.">
+              <SheetPanelSection
+                title="Responsable"
+                description="Libellé indicatif, sans droit exclusif."
+              >
                 {manager ? (
                   <div className="flex items-center gap-2">
                     <Badge variant="info" className="gap-1">
@@ -93,7 +96,9 @@ export function AdminCohortSheet({ group, onOpenChange }: AdminCohortSheetProps)
                         className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
                       >
                         <span className="min-w-0 truncate text-sm">{groupMemberLabel(member)}</span>
-                        <span className="truncate text-xs text-muted-foreground">{member.email}</span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {member.email}
+                        </span>
                       </li>
                     ))}
                   </ul>

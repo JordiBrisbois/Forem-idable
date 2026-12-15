@@ -56,10 +56,25 @@ export function CoachOverviewSection({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Participants" value={users.length} detail="Dans votre périmètre." icon={Users} />
+        <Stat
+          label="Participants"
+          value={users.length}
+          detail="Dans votre périmètre."
+          icon={Users}
+        />
         <Stat label="Relances" value={due} detail="À traiter aujourd'hui." icon={AlertTriangle} />
-        <Stat label="Entretiens" value={interviews} detail="Prochaines échéances." icon={CalendarClock} />
-        <Stat label="Sans activité" value={inactive} detail="Depuis 14 jours ou plus." icon={FolderKanban} />
+        <Stat
+          label="Entretiens"
+          value={interviews}
+          detail="Prochaines échéances."
+          icon={CalendarClock}
+        />
+        <Stat
+          label="Sans activité"
+          value={inactive}
+          detail="Depuis 14 jours ou plus."
+          icon={FolderKanban}
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -69,13 +84,20 @@ export function CoachOverviewSection({
               <CardTitle className="text-base">À traiter</CardTitle>
               <CardDescription>Les prochains suivis à reprendre.</CardDescription>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => onNavigate("participants")}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigate("participants")}
+            >
               Tout voir
             </Button>
           </CardHeader>
           <CardContent className="p-0">
             {pending.length === 0 ? (
-              <p className="p-5 text-sm text-muted-foreground">Rien d&apos;urgent pour le moment.</p>
+              <p className="p-5 text-sm text-muted-foreground">
+                Rien d&apos;urgent pour le moment.
+              </p>
             ) : (
               <div className="divide-y">
                 {pending.map((item) => (
@@ -89,7 +111,9 @@ export function CoachOverviewSection({
                       <p className="truncate text-sm font-medium">{item.userName}</p>
                       <p className="truncate text-xs text-muted-foreground">{item.summary}</p>
                     </div>
-                    <Badge variant="outline" className="shrink-0">{item.badgeLabel}</Badge>
+                    <Badge variant="outline" className="shrink-0">
+                      {item.badgeLabel}
+                    </Badge>
                   </button>
                 ))}
               </div>
@@ -110,7 +134,10 @@ export function CoachOverviewSection({
           </CardHeader>
           <CardContent className="p-0">
             {groups.slice(0, 5).map((group) => (
-              <div key={group.id} className="flex items-center justify-between gap-2 border-b px-5 py-3 last:border-b-0">
+              <div
+                key={group.id}
+                className="flex items-center justify-between gap-2 border-b px-5 py-3 last:border-b-0"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{group.name}</p>
                   <p className="text-xs text-muted-foreground">

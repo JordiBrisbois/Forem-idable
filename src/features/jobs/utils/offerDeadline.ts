@@ -35,7 +35,7 @@ function parseDeadline(value: string | undefined): Date | null {
  */
 export function getOfferDeadline(
   details: OfferDetails | null,
-  now: Date = new Date()
+  now: Date = new Date(),
 ): OfferDeadline | null {
   const raw = details?.highlights.find((item) => item.label === DEADLINE_LABEL)?.value;
   const date = parseDeadline(raw);

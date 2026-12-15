@@ -63,9 +63,8 @@ export function CoachUserStageDialog({
         <DialogHeader>
           <DialogTitle>Étape du parcours de {userName}</DialogTitle>
           <DialogDescription>
-            Où en est cette personne dans l&apos;année (recherche de stage, en
-            stage, recherche d&apos;emploi, en emploi). L&apos;objectif de
-            recherche est ajusté automatiquement.
+            Où en est cette personne dans l&apos;année (recherche de stage, en stage, recherche
+            d&apos;emploi, en emploi). L&apos;objectif de recherche est ajusté automatiquement.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">

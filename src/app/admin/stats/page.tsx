@@ -84,7 +84,9 @@ export default async function AdminStatsPage() {
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Administration
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">Statistiques et qualité du miroir</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Statistiques et qualité du miroir
+          </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Les compteurs de qualité sont calculés en direct sur le miroir ; les agrégats publics
             viennent du dernier instantané.
@@ -210,7 +212,9 @@ export default async function AdminStatsPage() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Offres de l&apos;instantané</span>
-              <span className="tabular-nums">{formatStatNumber(snapshot?.totalOffers ?? null)}</span>
+              <span className="tabular-nums">
+                {formatStatNumber(snapshot?.totalOffers ?? null)}
+              </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Calculé le</span>

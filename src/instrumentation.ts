@@ -35,9 +35,7 @@ export async function register() {
         level: "error",
         meta: { error: error instanceof Error ? error.message : "unknown" },
       });
-      const { captureServerException } = await import(
-        "@/lib/server/observability/sentry"
-      );
+      const { captureServerException } = await import("@/lib/server/observability/sentry");
       void captureServerException(error, {
         category: "db",
         action: "boot_migration_failed",

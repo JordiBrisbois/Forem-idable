@@ -11,7 +11,7 @@ export function createCoachGroup(name: string, programId?: number) {
 
 export function updateCoachGroup(
   groupId: number,
-  changes: { name?: string; programId?: number | null }
+  changes: { name?: string; programId?: number | null },
 ) {
   return patch<{ ok?: boolean; error?: string }>(`/api/coach/groups/${groupId}`, changes);
 }

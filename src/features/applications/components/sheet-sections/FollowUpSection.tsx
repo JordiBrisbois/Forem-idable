@@ -1,17 +1,9 @@
 import { Save } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  formatApplicationDate,
-  shouldShowFollowUpDetails,
-} from "@/features/applications/utils";
+import { formatApplicationDate, shouldShowFollowUpDetails } from "@/features/applications/utils";
 import { JobApplication } from "@/types/application";
 
 interface FollowUpSectionProps {

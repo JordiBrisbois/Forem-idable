@@ -65,7 +65,12 @@ describe("buildScoutExportRows", () => {
 
 describe("toDelimitedText", () => {
   it("joins cells with a semicolon and rows with a newline", () => {
-    expect(toDelimitedText([["a", "b"], ["c", "d"]])).toBe("a;b\nc;d");
+    expect(
+      toDelimitedText([
+        ["a", "b"],
+        ["c", "d"],
+      ]),
+    ).toBe("a;b\nc;d");
   });
 
   it("quotes cells containing the delimiter", () => {

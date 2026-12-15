@@ -38,13 +38,14 @@ export interface NormalizedOffer {
 
 const FALLBACK_TITLE = "Poste non spécifié";
 
-const REMOTE_PATTERN = /(?:^|\s)(?:teletravail|remote|hybride|home office|travail a distance)(?:\s|$)/;
+const REMOTE_PATTERN =
+  /(?:^|\s)(?:teletravail|remote|hybride|home office|travail a distance)(?:\s|$)/;
 
 function isRemoteOffer(record: Record<string, unknown>): boolean {
   const haystack = normalizeSearchText(
     [record.titreoffre, record.metier, record.regimetravail, record.description]
       .filter((value): value is string => typeof value === "string")
-      .join(" ")
+      .join(" "),
   );
   return REMOTE_PATTERN.test(haystack);
 }
@@ -117,14 +118,14 @@ export function normalizeOffer(record: OdwbOfferRecord): NormalizedOffer {
   const rawExperience = asTrimmedString(record.experiencerequise);
   const experienceRequired = rawExperience ? normalizeSearchText(rawExperience) : null;
   const educationLevels = asStringList(record.niveauxetudes).map((entry) =>
-    normalizeSearchText(entry)
+    normalizeSearchText(entry),
   );
   const remote = isRemoteOffer(record);
 
   // The dataset carries one geo entry per workplace; the first is the reference
   // point for distance sorting.
   const geo = (record.lieuxtravailgeo ?? []).find(
-    (entry) => typeof entry?.lat === "number" && typeof entry?.lon === "number"
+    (entry) => typeof entry?.lat === "number" && typeof entry?.lon === "number",
   );
   const latitude = typeof geo?.lat === "number" ? geo.lat : null;
   const longitude = typeof geo?.lon === "number" ? geo.lon : null;
@@ -132,14 +133,22 @@ export function normalizeOffer(record: OdwbOfferRecord): NormalizedOffer {
   const locationLabel = localities.length > 0 ? localities.join(", ") : FALLBACK_LOCATION;
   const url = appendForemTrackingParam(
     asTrimmedString(record.url) ||
-      `https://www.leforem.be/recherche-offres/offre-detail/${rawId ?? ""}`
+      `https://www.leforem.be/recherche-offres/offre-detail/${rawId ?? ""}`,
   );
 
   const offerId = rawId ?? buildStableOfferId({ url, title, company, location: locationLabel });
 
   // Accent- and case-insensitive, like the ODS `search()` it replaces.
   const searchText = normalizeSearchText(
-    [title, company ?? "", metier ?? "", contractTypeRaw ?? "", region ?? "", ...localities, locationLabel].join(" ")
+    [
+      title,
+      company ?? "",
+      metier ?? "",
+      contractTypeRaw ?? "",
+      region ?? "",
+      ...localities,
+      locationLabel,
+    ].join(" "),
   );
 
   return {
@@ -191,7 +200,8 @@ export function toJob(row: {
     publicationDate: (row.publicationDate ?? new Date()).toISOString(),
     url: row.url,
     description: row.metier ?? "",
-    distanceKm: row.distanceKm === null || row.distanceKm === undefined ? undefined : row.distanceKm,
+    distanceKm:
+      row.distanceKm === null || row.distanceKm === undefined ? undefined : row.distanceKm,
     source: "forem",
     pdfUrl: undefined,
   };

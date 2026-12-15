@@ -2,8 +2,7 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]
 // rgb()/rgba()/hsl()/hsla() with comma- or space-separated channels, optional
 // alpha after a slash. Only digits, dots, percent, spaces, commas and a slash,
 // so nothing can escape the `:root{--primary: …}` declaration.
-const FUNCTIONAL_COLOR =
-  /^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%]+\s*(?:[,\s/]+\s*[0-9.%]+\s*){2,3}\)$/i;
+const FUNCTIONAL_COLOR = /^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%]+\s*(?:[,\s/]+\s*[0-9.%]+\s*){2,3}\)$/i;
 
 /**
  * Returns the colour only when it matches an exact CSS colour grammar, or an

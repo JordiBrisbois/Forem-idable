@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { contractTypeSchema } from "@/lib/contractType.schema";
+import { searchLocationEntrySchema } from "@/types/location.schemas";
 import { checkRateLimit } from "@/lib/server/rateLimit";
 import { needsInitialSync, searchOffers } from "@/lib/server/offers/repository";
 import { suggestKeywords } from "@/lib/server/offers/taxonomy";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -12,19 +13,11 @@ export const dynamic = "force-dynamic";
 const MAX_RESULTS_PER_PAGE = 100;
 const MAX_OFFSET = 9900;
 
-const locationSchema = z.object({
-  id: z.string().max(40).optional(),
-  name: z.string().min(1).max(120),
-  type: z.enum(["Pays", "Régions", "Provinces", "Arrondissements", "Communes", "Localités"]),
-  postalCode: z.string().max(10).optional(),
-  code: z.string().max(10).optional(),
-});
-
 const searchBodySchema = z.object({
   keywords: z.array(z.string().min(1).max(80)).max(10).optional(),
   booleanMode: z.enum(["AND", "OR"]).optional(),
   contractTypes: z.array(contractTypeSchema).max(12).optional(),
-  locations: z.array(locationSchema).max(10).optional(),
+  locations: z.array(searchLocationEntrySchema).max(10).optional(),
   regimes: z.array(z.string().min(1).max(60)).max(5).optional(),
   sectors: z.array(z.string().min(1).max(120)).max(5).optional(),
   languages: z.array(z.string().min(1).max(40)).max(5).optional(),
@@ -51,6 +44,10 @@ const searchBodySchema = z.object({
  * is what removes the shared upstream quota from the search path entirely.
  */
 export async function POST(request: Request) {
+  return withRequestContext(request, () => handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const rateLimit = await checkRateLimit({
     scope: "offers-search",
     limit: 120,
@@ -59,7 +56,7 @@ export async function POST(request: Request) {
   if (!rateLimit.allowed) {
     return NextResponse.json(
       { error: "Trop de requêtes. Réessayez dans quelques instants.", reason: "rate_limited" },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -72,10 +69,7 @@ export async function POST(request: Request) {
 
   const parsed = searchBodySchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Paramètres de recherche invalides." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Paramètres de recherche invalides." }, { status: 400 });
   }
 
   try {
@@ -115,16 +109,15 @@ export async function POST(request: Request) {
     if (result.total === 0 && (await needsInitialSync())) {
       return NextResponse.json(
         { jobs: [], total: 0, indexing: true },
-        { headers: { "x-offers-source": "mirror" } }
+        { headers: { "x-offers-source": "mirror" } },
       );
     }
 
-    const suggestions =
-      result.total === 0 ? suggestKeywords(parsed.data.keywords ?? []) : [];
+    const suggestions = result.total === 0 ? suggestKeywords(parsed.data.keywords ?? []) : [];
 
     return NextResponse.json(
       { ...result, suggestions, fuzzy: fuzzyApplied },
-      { headers: { "x-offers-source": "mirror" } }
+      { headers: { "x-offers-source": "mirror" } },
     );
   } catch (error) {
     // The mirror is a database read: a failure here is ours, not the provider's.
@@ -141,7 +134,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(
       { error: "Service d'offres indisponible.", reason: "unavailable" },
-      { status: 503 }
+      { status: 503 },
     );
   }
 }

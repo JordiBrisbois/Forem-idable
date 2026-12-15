@@ -20,7 +20,7 @@ function buildJob(index: number) {
 
 async function mockSearch(page: Page) {
   await page.route("**/api/offers/facets", (route) =>
-    route.fulfill({ json: { regimes: [], sectors: [], languages: [] } })
+    route.fulfill({ json: { regimes: [], sectors: [], languages: [] } }),
   );
   await page.route("**/api/offers/status*", (route) =>
     route.fulfill({
@@ -32,10 +32,10 @@ async function mockSearch(page: Page) {
         stale: false,
         newOffers: null,
       },
-    })
+    }),
   );
   await page.route("**/api/offers/2100*", (route) =>
-    route.fulfill({ json: { source: "mirror", highlights: [], sections: [], job: null } })
+    route.fulfill({ json: { source: "mirror", highlights: [], sections: [], job: null } }),
   );
   await page.route("**/api/offers/search", async (route) => {
     const body = (route.request().postDataJSON() ?? {}) as { offset?: number; limit?: number };
@@ -82,12 +82,9 @@ test.describe("mobile results", () => {
     await page.getByRole("button", { name: /aller à la page suivante/i }).click();
     await expect(page.getByText(/16-30 sur 30 offres/)).toBeVisible();
 
-    await expect
-      .poll(async () => page.evaluate(() => window.scrollY))
-      .toBeLessThan(scrolledBefore);
+    await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeLessThan(scrolledBefore);
 
     const heading = page.getByRole("heading", { name: "Résultats de recherche" });
     await expect(heading).toBeInViewport();
   });
-
 });

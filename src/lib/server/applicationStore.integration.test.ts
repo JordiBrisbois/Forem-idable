@@ -130,7 +130,7 @@ describeWithDatabase("applicationStore (integration)", () => {
 });
 
 function buildApplication(
-  overrides: Partial<JobApplication> & { jobOverrides?: Partial<Job> } = {}
+  overrides: Partial<JobApplication> & { jobOverrides?: Partial<Job> } = {},
 ): JobApplication {
   const { jobOverrides, ...applicationOverrides } = overrides;
 

@@ -23,7 +23,7 @@ const bodySchema = z.object({
 
 export const GET = withSessionHandler(
   { access: "admin", permission: "admin:settings", fallbackMessage: "Paramètres indisponibles." },
-  async () => NextResponse.json({ settings: await getInstanceSettings() })
+  async () => NextResponse.json({ settings: await getInstanceSettings() }),
 );
 
 export const PATCH = withSessionHandler(
@@ -44,8 +44,13 @@ export const PATCH = withSessionHandler(
     await recordAuditEvent({
       actorUserId: user.id,
       action: "coaching_settings_updated",
-      payload: { name: body.name, locale: body.locale, timezone: body.timezone, vocabulary: body.vocabulary },
+      payload: {
+        name: body.name,
+        locale: body.locale,
+        timezone: body.timezone,
+        vocabulary: body.vocabulary,
+      },
     });
     return NextResponse.json({ settings });
-  }
+  },
 );

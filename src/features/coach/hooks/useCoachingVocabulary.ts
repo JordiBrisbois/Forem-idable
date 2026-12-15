@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { get } from "@/lib/api/client";
 import { queryKeys } from "@/lib/queryKeys";
 
 export interface CoachingStage {
@@ -40,11 +41,14 @@ export function useCoachingVocabulary() {
   const query = useQuery({
     queryKey: queryKeys.coachingSettings,
     queryFn: async (): Promise<CoachingSettingsResponse | null> => {
-      const response = await fetch("/api/coaching/settings", { cache: "no-store" });
-      if (!response.ok) {
+      try {
+        const { data } = await get<CoachingSettingsResponse>("/api/coaching/settings", {
+          cache: "no-store",
+        });
+        return data;
+      } catch {
         return null;
       }
-      return (await response.json()) as CoachingSettingsResponse;
     },
   });
 

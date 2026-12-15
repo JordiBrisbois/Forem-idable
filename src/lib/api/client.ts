@@ -7,15 +7,14 @@ export interface ApiResponse<T> {
 
 export async function requestJson<T>(
   input: RequestInfo | URL,
-  init?: RequestInit
+  init?: RequestInit,
 ): Promise<ApiResponse<T>> {
   const response = await fetch(input, init);
   const data = (await response.json().catch(() => ({}))) as T;
 
   if (!response.ok) {
     const errorMessage =
-      (data as Record<string, unknown>)?.error ??
-      `Request failed with status ${response.status}`;
+      (data as Record<string, unknown>)?.error ?? `Request failed with status ${response.status}`;
     throw new ApiError(String(errorMessage), response.status);
   }
 

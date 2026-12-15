@@ -5,7 +5,7 @@ import { legalHoldCreateSchema } from "@/lib/server/requestSchemas";
 
 export const GET = withSessionHandler(
   { access: "admin", fallbackMessage: "Legal holds indisponibles." },
-  async () => NextResponse.json({ holds: await listActiveLegalHolds() })
+  async () => NextResponse.json({ holds: await listActiveLegalHolds() }),
 );
 
 export const POST = withSessionHandler(
@@ -18,5 +18,5 @@ export const POST = withSessionHandler(
   async ({ user, body }) => {
     const hold = await createLegalHold({ actorUserId: user.id, ...body });
     return NextResponse.json({ hold }, { status: 201 });
-  }
+  },
 );

@@ -53,10 +53,7 @@ export function statsFiltersKey(filters: OfferStatsFilters): string {
 }
 
 /** Keeps the other URL parameters when one filter changes. */
-export function buildStatsQuery(
-  current: URLSearchParams,
-  next: OfferStatsFilters
-): string {
+export function buildStatsQuery(current: URLSearchParams, next: OfferStatsFilters): string {
   const params = new URLSearchParams(current.toString());
 
   if (next.contracts.length > 0) {

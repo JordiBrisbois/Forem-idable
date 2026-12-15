@@ -9,7 +9,7 @@ import { accountDeletionRequestSchema } from "@/lib/server/requestSchemas";
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Demandes indisponibles." },
-  async ({ user }) => NextResponse.json({ requests: await listAccountDeletionRequests(user.id) })
+  async ({ user }) => NextResponse.json({ requests: await listAccountDeletionRequests(user.id) }),
 );
 
 export const POST = withSessionHandler(
@@ -21,7 +21,7 @@ export const POST = withSessionHandler(
   async ({ user, body }) => {
     const deletionRequest = await createAccountDeletionRequest(user, body.reason);
     return NextResponse.json({ request: deletionRequest }, { status: 201 });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -33,5 +33,5 @@ export const DELETE = withSessionHandler(
     }
 
     return NextResponse.json({ request: cancelled });
-  }
+  },
 );

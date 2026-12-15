@@ -38,7 +38,7 @@ describe("ApplicationCard", () => {
         onApplyStatus={vi.fn()}
         onMarkFollowUpDone={vi.fn()}
         onOpenInterview={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByText("Frontend Developer"));
@@ -61,7 +61,7 @@ describe("ApplicationCard", () => {
         onApplyStatus={vi.fn()}
         onMarkFollowUpDone={vi.fn()}
         onOpenInterview={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByLabelText("Sélectionner la candidature"));
@@ -85,7 +85,7 @@ describe("ApplicationCard", () => {
         onApplyStatus={vi.fn()}
         onMarkFollowUpDone={onMarkFollowUpDone}
         onOpenInterview={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /relancer/i }));

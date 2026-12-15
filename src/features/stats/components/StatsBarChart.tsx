@@ -3,10 +3,7 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Bar, BarChart, LabelList, Tooltip, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import { formatStatNumber } from "@/lib/stats/format";
 
@@ -30,12 +27,7 @@ function CategoryTick({ x = 0, y = 0, payload, maxChars }: CategoryTickProps) {
 
   return (
     <g transform={`translate(${x},${y})`}>
-      <text
-        x={-8}
-        dy={4}
-        textAnchor="end"
-        className="fill-muted-foreground text-xs"
-      >
+      <text x={-8} dy={4} textAnchor="end" className="fill-muted-foreground text-xs">
         <title>{full}</title>
         {label}
       </text>
@@ -88,7 +80,7 @@ export function StatsBarChart({
 
   const longest = useMemo(
     () => data.reduce((max, entry) => Math.max(max, entry.name.length), 0),
-    [data]
+    [data],
   );
   // Recharts cannot wrap category ticks: a fitted width plus an ellipsis keeps
   // the card intact, and the tooltip carries the full label.
@@ -116,42 +108,42 @@ export function StatsBarChart({
           className={cn("w-full min-w-0", linkParam && "cursor-pointer")}
           style={{ height }}
         >
-      <BarChart
-        data={data}
-        layout="vertical"
-        margin={{ top: 4, right: 64, bottom: 4, left: 0 }}
-        barCategoryGap={6}
-      >
-        <XAxis type="number" hide />
-        <YAxis
-          type="category"
-          dataKey="name"
-          tickLine={false}
-          axisLine={false}
-          width={axisWidth}
-          tick={<CategoryTick maxChars={maxChars} />}
-        />
-        <Tooltip cursor={false} content={<BarTooltip label={label} />} />
-        <Bar
-          dataKey="value"
-          fill={color}
-          radius={[0, 6, 6, 0]}
-          maxBarSize={18}
-          onClick={(entry: unknown) => {
-            const name = (entry as { name?: string })?.name;
-            if (name) openSearch(name);
-          }}
-        >
-          <LabelList
-            dataKey="value"
-            position="right"
-            className="fill-muted-foreground"
-            fontSize={11}
-            formatter={(value) => formatStatNumber(Number(value))}
-          />
-        </Bar>
-      </BarChart>
-      {/* Recharts' own tooltip is bypassed: it hides the category for long labels. */}
+          <BarChart
+            data={data}
+            layout="vertical"
+            margin={{ top: 4, right: 64, bottom: 4, left: 0 }}
+            barCategoryGap={6}
+          >
+            <XAxis type="number" hide />
+            <YAxis
+              type="category"
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              width={axisWidth}
+              tick={<CategoryTick maxChars={maxChars} />}
+            />
+            <Tooltip cursor={false} content={<BarTooltip label={label} />} />
+            <Bar
+              dataKey="value"
+              fill={color}
+              radius={[0, 6, 6, 0]}
+              maxBarSize={18}
+              onClick={(entry: unknown) => {
+                const name = (entry as { name?: string })?.name;
+                if (name) openSearch(name);
+              }}
+            >
+              <LabelList
+                dataKey="value"
+                position="right"
+                className="fill-muted-foreground"
+                fontSize={11}
+                formatter={(value) => formatStatNumber(Number(value))}
+              />
+            </Bar>
+          </BarChart>
+          {/* Recharts' own tooltip is bypassed: it hides the category for long labels. */}
           <div className="sr-only">
             {data.map((entry) => `${entry.name} : ${entry.value}`).join(" · ")}
           </div>
@@ -163,9 +155,7 @@ export function StatsBarChart({
           const content = (
             <>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 break-words text-sm text-foreground">
-                  {entry.name}
-                </span>
+                <span className="min-w-0 break-words text-sm text-foreground">{entry.name}</span>
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {formatStatNumber(entry.value)}
                 </span>

@@ -45,14 +45,14 @@ export function JobAlertsSection({ enabled }: { enabled: boolean }) {
         ? isActive
           ? "Les emails reprennent pour cette alerte."
           : "Cette alerte ne vous enverra plus d'emails."
-        : "Impossible de modifier cette alerte."
+        : "Impossible de modifier cette alerte.",
     );
   };
 
   const deleteOne = async (alertId: number) => {
     const deleted = await alerts.remove(alertId);
     toast[deleted ? "success" : "error"](
-      deleted ? "Alerte supprimée." : "Impossible de supprimer cette alerte."
+      deleted ? "Alerte supprimée." : "Impossible de supprimer cette alerte.",
     );
   };
 
@@ -61,7 +61,7 @@ export function JobAlertsSection({ enabled }: { enabled: boolean }) {
     const deleted = await alerts.removeAll();
     setIsDeletingAll(false);
     toast[deleted ? "success" : "error"](
-      deleted ? "Toutes vos alertes ont été supprimées." : "Impossible de supprimer vos alertes."
+      deleted ? "Toutes vos alertes ont été supprimées." : "Impossible de supprimer vos alertes.",
     );
   };
 
@@ -91,9 +91,9 @@ export function JobAlertsSection({ enabled }: { enabled: boolean }) {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Supprimer toutes vos alertes ?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Vous ne recevrez plus d&apos;email pour vos recherches enregistrées. Les
-                    alertes et leurs critères sont définitivement supprimés ; vos recherches
-                    restent possibles à tout moment depuis la page d&apos;accueil.
+                    Vous ne recevrez plus d&apos;email pour vos recherches enregistrées. Les alertes
+                    et leurs critères sont définitivement supprimés ; vos recherches restent
+                    possibles à tout moment depuis la page d&apos;accueil.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -159,10 +159,16 @@ export function JobAlertsSection({ enabled }: { enabled: boolean }) {
                         <Checkbox
                           checked={alert.isActive}
                           disabled={busyId === alert.id}
-                          onCheckedChange={(checked) => void toggleAlert(alert.id, checked === true)}
+                          onCheckedChange={(checked) =>
+                            void toggleAlert(alert.id, checked === true)
+                          }
                           aria-label={`Recevoir les emails de l'alerte ${alert.name}`}
                         />
-                        {alert.isActive ? <Bell className="size-3.5" /> : <BellOff className="size-3.5" />}
+                        {alert.isActive ? (
+                          <Bell className="size-3.5" />
+                        ) : (
+                          <BellOff className="size-3.5" />
+                        )}
                         Recevoir
                       </label>
                       <Button

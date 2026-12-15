@@ -28,7 +28,7 @@ describe("JobAlertList", () => {
 
   it("shows the criteria and the sending state of each alert", () => {
     render(
-      <JobAlertList alerts={[alert]} isLoading={false} deletingId={null} onDelete={vi.fn()} />
+      <JobAlertList alerts={[alert]} isLoading={false} deletingId={null} onDelete={vi.fn()} />,
     );
 
     expect(screen.getByText("Développeur à Namur")).toBeVisible();
@@ -45,7 +45,7 @@ describe("JobAlertList", () => {
         isLoading={false}
         deletingId={null}
         onDelete={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Désinscrite")).toBeVisible();
@@ -55,7 +55,7 @@ describe("JobAlertList", () => {
   it("deletes the alert the user picked", () => {
     const onDelete = vi.fn();
     render(
-      <JobAlertList alerts={[alert]} isLoading={false} deletingId={null} onDelete={onDelete} />
+      <JobAlertList alerts={[alert]} isLoading={false} deletingId={null} onDelete={onDelete} />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /supprimer l'alerte/i }));

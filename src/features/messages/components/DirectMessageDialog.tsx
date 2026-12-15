@@ -74,18 +74,14 @@ export function DirectMessageDialog({
                 <UserRound />
               </EmptyMedia>
               <EmptyTitle>Aucun contact disponible.</EmptyTitle>
-              <EmptyDescription>
-                Aucun message privé disponible pour le moment.
-              </EmptyDescription>
+              <EmptyDescription>Aucun message privé disponible pour le moment.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
           <div className="flex flex-col gap-4">
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="contact-search">
-                  Rechercher un contact autorisé
-                </FieldLabel>
+                <FieldLabel htmlFor="contact-search">Rechercher un contact autorisé</FieldLabel>
                 <Input
                   id="contact-search"
                   value={contactQuery}

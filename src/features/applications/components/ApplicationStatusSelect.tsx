@@ -33,7 +33,10 @@ export function ApplicationStatusSelect({
   onTriggerClick,
 }: ApplicationStatusSelectProps) {
   return (
-    <Select value={value} onValueChange={(nextValue) => onValueChange(nextValue as ApplicationStatus)}>
+    <Select
+      value={value}
+      onValueChange={(nextValue) => onValueChange(nextValue as ApplicationStatus)}
+    >
       <SelectTrigger
         id={triggerId}
         className={cn("w-full", triggerClassName)}

@@ -47,7 +47,7 @@ export function UserPickerDialog({
       [user.firstName, user.lastName, `${user.firstName} ${user.lastName}`.trim(), user.email]
         .join(" ")
         .toLowerCase()
-        .includes(normalized)
+        .includes(normalized),
     );
   }, [query, users]);
 

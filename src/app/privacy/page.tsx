@@ -153,7 +153,8 @@ export default function PrivacyPage() {
     },
     {
       category: "Profil et préférences",
-      purpose: "Objectif de recherche (stage ou emploi), mode de recherche, thème et préférences d'interface.",
+      purpose:
+        "Objectif de recherche (stage ou emploi), mode de recherche, thème et préférences d'interface.",
       basis: "Exécution du contrat (6.1.b)",
       retention: "Tant que le compte est actif ; préférences locales jusqu'à effacement.",
     },
@@ -226,8 +227,7 @@ export default function PrivacyPage() {
     },
     {
       category: "Stockage local du navigateur",
-      purpose:
-        "Thème, préférences d'interface et choix de consentement, enregistrés localement.",
+      purpose: "Thème, préférences d'interface et choix de consentement, enregistrés localement.",
       basis: "Nécessaire au fonctionnement",
       retention: "Jusqu'à effacement manuel ou depuis l'application.",
     },
@@ -327,7 +327,9 @@ export default function PrivacyPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="w-[30%] whitespace-normal px-4 py-3">Traitement</TableHead>
+                    <TableHead className="w-[30%] whitespace-normal px-4 py-3">
+                      Traitement
+                    </TableHead>
                     <TableHead className="w-[24%] whitespace-normal px-4 py-3">
                       Base légale
                     </TableHead>
@@ -339,7 +341,9 @@ export default function PrivacyPage() {
                     <TableRow key={row.category} className="align-top hover:bg-transparent">
                       <TableCell className="whitespace-normal px-4 py-3">
                         <p className="text-sm font-semibold text-foreground">{row.category}</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{row.purpose}</p>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                          {row.purpose}
+                        </p>
                       </TableCell>
                       <TableCell className="whitespace-normal px-4 py-3 text-sm text-muted-foreground">
                         {row.basis}
@@ -498,8 +502,8 @@ export default function PrivacyPage() {
                 ) : (
                   "l'adresse de contact du responsable du traitement"
                 )}
-                . Une pièce permettant de vérifier votre identité peut être demandée en cas de
-                doute raisonnable.
+                . Une pièce permettant de vérifier votre identité peut être demandée en cas de doute
+                raisonnable.
               </p>
               <p>
                 Vous avez aussi le droit d&apos;introduire une réclamation auprès de l&apos;Autorité
@@ -559,8 +563,8 @@ export default function PrivacyPage() {
                 <p>
                   Le système reçoit votre CV et le texte de l&apos;offre, et renvoie une critique
                   structurée. Il ne prend aucune décision à votre place et ne produit pas
-                  d&apos;effet juridique : vous choisissez librement de suivre les suggestions. Seuls
-                  les contenus nécessaires sont transmis au fournisseur configuré par
+                  d&apos;effet juridique : vous choisissez librement de suivre les suggestions.
+                  Seuls les contenus nécessaires sont transmis au fournisseur configuré par
                   l&apos;établissement.
                 </p>
               </div>

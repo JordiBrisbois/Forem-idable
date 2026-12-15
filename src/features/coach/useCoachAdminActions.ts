@@ -3,6 +3,7 @@
 import { canCoach, isAdmin } from "@/lib/authz";
 
 import { Dispatch, SetStateAction, useCallback } from "react";
+import { del, patch } from "@/lib/api/client";
 import { fetchManagedUserApiKeys } from "@/features/coach/coachDashboardApi";
 import {
   CoachApiKeysTarget,
@@ -34,32 +35,31 @@ export function useCoachAdminActions(input: {
   setUndoAction: Dispatch<SetStateAction<CoachUndoAction | null>>;
   updateManagedUserLocally: (
     userId: number,
-    patch: Pick<CoachUserSummary, "firstName" | "lastName">
+    patch: Pick<CoachUserSummary, "firstName" | "lastName">,
   ) => void;
 }) {
   const updateManagedUser = useCallback(
     async (
       target: { userId: number; email: string },
-      values: { firstName: string; lastName: string; password?: string }
+      values: { firstName: string; lastName: string; password?: string },
     ) => {
       if (!values.firstName.trim() || !values.lastName.trim()) {
         input.setFeedback("Nom et prénom invalides.");
         return false;
       }
 
-      const response = await fetch(`/api/admin/users/${target.userId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      try {
+        await patch(`/api/admin/users/${target.userId}`, {
           firstName: values.firstName,
           lastName: values.lastName,
           password: values.password,
-        }),
-      });
-
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        input.setFeedback(data.error || "Mise à jour utilisateur impossible.");
+        });
+      } catch (error) {
+        input.setFeedback(
+          error instanceof Error && error.message
+            ? error.message
+            : "Mise à jour utilisateur impossible.",
+        );
         return false;
       }
 
@@ -71,7 +71,7 @@ export function useCoachAdminActions(input: {
       input.setFeedback(`Utilisateur mis à jour: ${target.email}.`);
       return true;
     },
-    [input]
+    [input],
   );
 
   const openManagedUserApiKeys = useCallback(async () => {
@@ -106,19 +106,19 @@ export function useCoachAdminActions(input: {
   const revokeManagedApiKey = useCallback(async () => {
     if (!input.revokeApiKeyTarget) return;
 
-    const response = await fetch(
-      `/api/admin/users/${input.revokeApiKeyTarget.userId}/api-keys/${input.revokeApiKeyTarget.keyId}`,
-      { method: "DELETE" }
-    );
-    const data = (await response.json().catch(() => ({}))) as { error?: string };
-
-    if (!response.ok) {
-      input.setApiKeysFeedback(data.error || "Révocation impossible.");
+    try {
+      await del(
+        `/api/admin/users/${input.revokeApiKeyTarget.userId}/api-keys/${input.revokeApiKeyTarget.keyId}`,
+      );
+    } catch (error) {
+      input.setApiKeysFeedback(
+        error instanceof Error && error.message ? error.message : "Révocation impossible.",
+      );
       return;
     }
 
     input.setManagedApiKeys((current) =>
-      current.filter((entry) => entry.id !== input.revokeApiKeyTarget?.keyId)
+      current.filter((entry) => entry.id !== input.revokeApiKeyTarget?.keyId),
     );
     input.setApiKeysFeedback(`Clé API révoquée: ${input.revokeApiKeyTarget.keyName}.`);
     input.setRevokeApiKeyTarget(null);
@@ -130,15 +130,7 @@ export function useCoachAdminActions(input: {
     input.setIsDeletingUser(true);
 
     try {
-      const response = await fetch(`/api/admin/users/${target.userId}`, {
-        method: "DELETE",
-      });
-
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        input.setFeedback(data.error || "Suppression utilisateur impossible.");
-        return;
-      }
+      await del(`/api/admin/users/${target.userId}`);
 
       input.setUndoAction(null);
       if (input.selectedUserId === target.userId) {
@@ -147,8 +139,12 @@ export function useCoachAdminActions(input: {
       input.setDeleteUserTarget(null);
       input.setFeedback(`Compte supprimé: ${target.email}.`);
       void input.loadDashboard({ preserveFeedback: true });
-    } catch {
-      input.setFeedback("Suppression utilisateur impossible.");
+    } catch (error) {
+      input.setFeedback(
+        error instanceof Error && error.message
+          ? error.message
+          : "Suppression utilisateur impossible.",
+      );
     } finally {
       input.setIsDeletingUser(false);
     }

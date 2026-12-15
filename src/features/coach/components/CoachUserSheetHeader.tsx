@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Download, ExternalLink, FileKey2, FilePenLine, FileSpreadsheet, GitBranch, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  FileKey2,
+  FilePenLine,
+  FileSpreadsheet,
+  GitBranch,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +61,9 @@ export function CoachUserSheetHeader({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold leading-none tracking-tight">{getCoachUserDisplayName(user)}</h2>
+            <h2 className="text-lg font-semibold leading-none tracking-tight">
+              {getCoachUserDisplayName(user)}
+            </h2>
             <Badge variant="secondary" className="capitalize">
               {user.role}
             </Badge>
@@ -83,11 +94,7 @@ export function CoachUserSheetHeader({
               </Link>
             </Button>
           ) : null}
-          <Button
-            type="button"
-            size="sm"
-            onClick={onExport}
-          >
+          <Button type="button" size="sm" onClick={onExport}>
             <Download className="mr-2 h-4 w-4" />
             Export CSV
           </Button>

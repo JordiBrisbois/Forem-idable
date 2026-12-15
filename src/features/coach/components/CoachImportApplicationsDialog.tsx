@@ -10,9 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  CoachImportFieldKey,
-} from "@/features/coach/importUtils";
+import { CoachImportFieldKey } from "@/features/coach/importUtils";
 import { useCoachImportState } from "@/features/coach/useCoachImportState";
 import { CoachImportMappingSection } from "@/features/coach/components/CoachImportMappingSection";
 import { CoachImportPreview } from "@/features/coach/components/CoachImportPreview";
@@ -25,7 +23,7 @@ interface CoachImportApplicationsDialogProps {
   onOpenChange: (open: boolean) => void;
   onImport: (
     rows: Array<Record<CoachImportFieldKey, string>>,
-    dateFormat: ImportDateFormat
+    dateFormat: ImportDateFormat,
   ) => Promise<{
     importedCount: number;
     createdCount: number;

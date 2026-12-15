@@ -20,13 +20,7 @@ vi.mock("@/hooks/useSettings", () => ({
 }));
 
 vi.mock("@/components/auth/AccountAccessPrompt", () => ({
-  AccountAccessPrompt: ({
-    title,
-    description,
-  }: {
-    title: string;
-    description: string;
-  }) => (
+  AccountAccessPrompt: ({ title, description }: { title: string; description: string }) => (
     <div>
       {title}
       {description}
@@ -51,7 +45,8 @@ describe("AccountPage", () => {
     vi.clearAllMocks();
 
     vi.spyOn(global, "fetch").mockImplementation(async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const method = init?.method ?? "GET";
 
       if (url === "/api/account/data-export" && method === "GET") {
@@ -91,7 +86,8 @@ describe("AccountPage", () => {
 
   it("submits the profile form with validated values", async () => {
     const fetchMock = vi.mocked(global.fetch).mockImplementation(async (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const method = init?.method ?? "GET";
 
       if (url === "/api/account/data-export" && method === "GET") {
@@ -113,7 +109,7 @@ describe("AccountPage", () => {
               role: "user",
             },
           }),
-          { status: 200 }
+          { status: 200 },
         );
       }
 

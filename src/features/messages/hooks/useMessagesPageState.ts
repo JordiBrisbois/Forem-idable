@@ -11,7 +11,11 @@ import {
   ConversationPreview,
   DirectMessageTarget,
 } from "@/types/messaging";
-import { patchConversationPreview, appendMessageToConversation, markConversationPreviewAsRead as markPreviewRead } from "@/features/messages/messages.state";
+import {
+  patchConversationPreview,
+  appendMessageToConversation,
+  markConversationPreviewAsRead as markPreviewRead,
+} from "@/features/messages/messages.state";
 import { useMessagesDataLoader } from "@/features/messages/hooks/useMessagesDataLoader";
 import { useMessagesDerivedState } from "@/features/messages/hooks/useMessagesDerivedState";
 import { useMessagesActions } from "@/features/messages/hooks/useMessagesActions";
@@ -25,8 +29,7 @@ export function useMessagesPageState() {
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
   const [hasMessagingAccess, setHasMessagingAccess] = useState<boolean | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<number | null>(null);
-  const [selectedConversation, setSelectedConversation] =
-    useState<ConversationDetail | null>(null);
+  const [selectedConversation, setSelectedConversation] = useState<ConversationDetail | null>(null);
   const [contacts, setContacts] = useState<DirectMessageTarget[]>([]);
   const [trackedJobIds, setTrackedJobIds] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
@@ -41,8 +44,9 @@ export function useMessagesPageState() {
   const [isDirectDialogOpen, setIsDirectDialogOpen] = useState(false);
   const [isClosingDirectConversation, setIsClosingDirectConversation] = useState(false);
   const [isMobileConversationOpen, setIsMobileConversationOpen] = useState(false);
-  const [messagePendingDeletion, setMessagePendingDeletion] =
-    useState<ConversationMessage | null>(null);
+  const [messagePendingDeletion, setMessagePendingDeletion] = useState<ConversationMessage | null>(
+    null,
+  );
   const [isDeletingMessage, setIsDeletingMessage] = useState(false);
   const conversationsRef = useRef<ConversationPreview[]>([]);
   const selectedConversationIdRef = useRef<number | null>(null);
@@ -54,17 +58,13 @@ export function useMessagesPageState() {
     mobileThreadScrollAreaRef,
     scheduleScrollThreadToBottom,
   } = useMessageThreadScroll(isMobileViewport);
-  const {
-    selectedPreview,
-    groupedConversations,
-    filteredContacts,
-    unreadConversationCount,
-  } = useMessagesDerivedState({
-    contactQuery,
-    contacts,
-    conversations,
-    selectedConversationId,
-  });
+  const { selectedPreview, groupedConversations, filteredContacts, unreadConversationCount } =
+    useMessagesDerivedState({
+      contactQuery,
+      contacts,
+      conversations,
+      selectedConversationId,
+    });
 
   useEffect(() => {
     conversationsRef.current = conversations;
@@ -78,24 +78,20 @@ export function useMessagesPageState() {
     selectedConversationRef.current = selectedConversation;
   }, [selectedConversation]);
 
-  const {
-    loadConversations,
-    loadConversationDetail,
-    loadContacts,
-    loadTrackedApplications,
-  } = useMessagesDataLoader({
-    hasStaffAccess: canCoach(user?.role),
-    setConversations,
-    setHasMessagingAccess,
-    setSelectedConversationId,
-    setSelectedConversation,
-    setTrackedJobIds,
-    setContacts,
-    setError,
-    setContactsError,
-    setIsConversationLoading,
-    setIsContactsLoading,
-  });
+  const { loadConversations, loadConversationDetail, loadContacts, loadTrackedApplications } =
+    useMessagesDataLoader({
+      hasStaffAccess: canCoach(user?.role),
+      setConversations,
+      setHasMessagingAccess,
+      setSelectedConversationId,
+      setSelectedConversation,
+      setTrackedJobIds,
+      setContacts,
+      setError,
+      setContactsError,
+      setIsConversationLoading,
+      setIsContactsLoading,
+    });
 
   const syncConversationListPreview = useCallback(
     (message: {
@@ -107,14 +103,14 @@ export function useMessagesPageState() {
     }) => {
       setConversations((current) => patchConversationPreview(current, message));
     },
-    []
+    [],
   );
 
   const appendMessageToSelectedConversation = useCallback(
     (message: ConversationMessage) => {
       setSelectedConversation((current) => appendMessageToConversation(current, message, user?.id));
     },
-    [user]
+    [user],
   );
 
   const markConversationPreviewAsRead = useCallback((conversationId: number) => {
@@ -132,8 +128,8 @@ export function useMessagesPageState() {
                 ...entry,
                 unreadCount: 0,
               }
-            : entry
-        )
+            : entry,
+        ),
       );
       void (async () => {
         await loadConversationDetail(conversationId, { markAsRead: true });
@@ -141,7 +137,7 @@ export function useMessagesPageState() {
         scheduleScrollThreadToBottom("auto");
       })();
     },
-    [loadConversationDetail, loadConversations, scheduleScrollThreadToBottom]
+    [loadConversationDetail, loadConversations, scheduleScrollThreadToBottom],
   );
 
   const {
@@ -230,7 +226,7 @@ export function useMessagesPageState() {
           setError(
             loadError instanceof Error
               ? loadError.message
-              : "Chargement des conversations impossible."
+              : "Chargement des conversations impossible.",
           );
         }
       } finally {
@@ -245,7 +241,12 @@ export function useMessagesPageState() {
     return () => {
       cancelled = true;
     };
-  }, [loadConversationDetail, loadConversations, loadTrackedApplications, scheduleScrollThreadToBottom]);
+  }, [
+    loadConversationDetail,
+    loadConversations,
+    loadTrackedApplications,
+    scheduleScrollThreadToBottom,
+  ]);
 
   useEffect(() => {
     if (!isDirectDialogOpen) {

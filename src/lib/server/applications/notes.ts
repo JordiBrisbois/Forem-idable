@@ -6,12 +6,16 @@ import { buildAuthorFromNoteRow, toContributorAuthor } from "./mapping";
 
 export async function loadApplicationNotesAggregate(
   queryable: Queryable,
-  applicationIds: number[]
+  applicationIds: number[],
 ): Promise<ApplicationNotesAggregate> {
-  const [privateNotesResult, privateContributorsResult, sharedNotesResult, sharedContributorsResult] =
-    await Promise.all([
-      queryable.query<PrivateNoteRow>(
-        `SELECT id,
+  const [
+    privateNotesResult,
+    privateContributorsResult,
+    sharedNotesResult,
+    sharedContributorsResult,
+  ] = await Promise.all([
+    queryable.query<PrivateNoteRow>(
+      `SELECT id,
                 application_id,
                 content,
                 created_by_user_id,
@@ -23,10 +27,10 @@ export async function loadApplicationNotesAggregate(
                 updated_at
          FROM application_private_notes
          WHERE application_id = ANY($1::bigint[])`,
-        [applicationIds]
-      ),
-      queryable.query<ContributorRow & { private_note_id: number }>(
-        `SELECT private_note_id,
+      [applicationIds],
+    ),
+    queryable.query<ContributorRow & { private_note_id: number }>(
+      `SELECT private_note_id,
                 user_id,
                 first_name,
                 last_name,
@@ -39,10 +43,10 @@ export async function loadApplicationNotesAggregate(
            FROM application_private_notes
            WHERE application_id = ANY($1::bigint[])
          )`,
-        [applicationIds]
-      ),
-      queryable.query<SharedNoteRow>(
-        `SELECT id,
+      [applicationIds],
+    ),
+    queryable.query<SharedNoteRow>(
+      `SELECT id,
                 application_id,
                 content,
                 created_by_user_id,
@@ -55,10 +59,10 @@ export async function loadApplicationNotesAggregate(
          FROM application_shared_notes
          WHERE application_id = ANY($1::bigint[])
          ORDER BY created_at ASC, id ASC`,
-        [applicationIds]
-      ),
-      queryable.query<ContributorRow & { shared_note_id: string }>(
-        `SELECT shared_note_id,
+      [applicationIds],
+    ),
+    queryable.query<ContributorRow & { shared_note_id: string }>(
+      `SELECT shared_note_id,
                 user_id,
                 first_name,
                 last_name,
@@ -71,9 +75,9 @@ export async function loadApplicationNotesAggregate(
            FROM application_shared_notes
            WHERE application_id = ANY($1::bigint[])
          )`,
-        [applicationIds]
-      ),
-    ]);
+      [applicationIds],
+    ),
+  ]);
 
   const privateContributorsByNote = new Map<number, CoachNoteAuthor[]>();
   for (const row of privateContributorsResult.rows) {

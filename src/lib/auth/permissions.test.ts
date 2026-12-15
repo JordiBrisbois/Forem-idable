@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { can, hasMfaFactor, isMfaSatisfied, permissionsFor, requiresTwoFactor } from "./permissions";
+import {
+  can,
+  hasMfaFactor,
+  isMfaSatisfied,
+  permissionsFor,
+  requiresTwoFactor,
+} from "./permissions";
 
 describe("permissions", () => {
   it("gives users only personal resources", () => {

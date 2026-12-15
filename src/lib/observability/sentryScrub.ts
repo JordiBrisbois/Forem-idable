@@ -2,14 +2,8 @@ type UnknownRecord = Record<string, unknown>;
 
 const SECRET_SEGMENT_PREFIXES = ["frmcal_", "frm_live_", "eyJ"];
 const LONG_OPAQUE_SEGMENT = /^[A-Za-z0-9_-]{32,}$/;
-const UUID_SEGMENT =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SECRET_VALUE_PATTERNS = [
-  /^eyJ[A-Za-z0-9_-]{10,}/,
-  /^frm_live_/,
-  /^frmcal_/,
-  /^Bearer /i,
-];
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SECRET_VALUE_PATTERNS = [/^eyJ[A-Za-z0-9_-]{10,}/, /^frm_live_/, /^frmcal_/, /^Bearer /i];
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const SENSITIVE_KEY_PATTERN = new RegExp(
   [
@@ -25,7 +19,7 @@ const SENSITIVE_KEY_PATTERN = new RegExp(
     "username",
     "ip_address",
   ].join("|"),
-  "i"
+  "i",
 );
 
 function safeDecode(segment: string): string {

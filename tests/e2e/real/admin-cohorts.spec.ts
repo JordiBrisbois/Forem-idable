@@ -36,7 +36,7 @@ test("an admin can create a cohort and see it on the dashboard (real backend)", 
   const dashboardText = await dashboard.text();
   expect(
     dashboard.ok(),
-    `dashboard responded ${dashboard.status()}: ${dashboardText}`
+    `dashboard responded ${dashboard.status()}: ${dashboardText}`,
   ).toBeTruthy();
   expect(dashboardText).toContain(name);
 });

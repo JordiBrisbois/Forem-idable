@@ -41,7 +41,9 @@ export function CoachApiKeysDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {apiKeysFeedback ? <p className="text-sm text-muted-foreground">{apiKeysFeedback}</p> : null}
+          {apiKeysFeedback ? (
+            <p className="text-sm text-muted-foreground">{apiKeysFeedback}</p>
+          ) : null}
           {isApiKeysLoading ? (
             <p className="text-sm text-muted-foreground">Chargement des clés API...</p>
           ) : apiKeys.length > 0 ? (
@@ -58,7 +60,8 @@ export function CoachApiKeysDialog({
                     : "Sans expiration"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Dernier usage: {apiKey.lastUsedAt ? formatCoachDate(apiKey.lastUsedAt, true) : "Jamais"}
+                  Dernier usage:{" "}
+                  {apiKey.lastUsedAt ? formatCoachDate(apiKey.lastUsedAt, true) : "Jamais"}
                 </p>
                 <div className="mt-3 flex justify-end">
                   <Button
@@ -73,7 +76,9 @@ export function CoachApiKeysDialog({
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">Aucune clé API active pour cet utilisateur.</p>
+            <p className="text-sm text-muted-foreground">
+              Aucune clé API active pour cet utilisateur.
+            </p>
           )}
         </div>
       </DialogContent>

@@ -54,10 +54,20 @@ describeWithDatabase("offer statistics (integration)", () => {
     await upsertOffers(
       [
         offer({ id: "1", contractType: "Durée indéterminée", company: "ACME" }),
-        offer({ id: "2", contractType: "Durée déterminée", company: "ACME", region: "Belgique, Province de Liège, RÉGION WALLONNE" }),
-        offer({ id: "3", contractType: "Stage", company: "Beta", region: "Belgique, RÉGION DE BRUXELLES-CAPITALE" }),
+        offer({
+          id: "2",
+          contractType: "Durée déterminée",
+          company: "ACME",
+          region: "Belgique, Province de Liège, RÉGION WALLONNE",
+        }),
+        offer({
+          id: "3",
+          contractType: "Stage",
+          company: "Beta",
+          region: "Belgique, RÉGION DE BRUXELLES-CAPITALE",
+        }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const snapshot = await computeTodaySnapshot(now);
@@ -65,25 +75,20 @@ describeWithDatabase("offer statistics (integration)", () => {
     expect(snapshot.totalOffers).toBe(3);
     expect(snapshot.byContract).toMatchObject({ CDI: 1, CDD: 1, STAGE: 1 });
     expect(snapshot.byRegion).toMatchObject({ Wallonie: 2, "Bruxelles-Capitale": 1 });
-    expect(snapshot.topEmployers).toEqual(
-      expect.arrayContaining([{ name: "ACME", count: 2 }])
-    );
+    expect(snapshot.topEmployers).toEqual(expect.arrayContaining([{ name: "ACME", count: 2 }]));
     expect(snapshot.bySector).toMatchObject({ informatique: 3 });
     expect(snapshot.byLanguage).toMatchObject({ francais: 3 });
   });
 
   it("keeps region labels out of the communes ranking", async () => {
     await upsertOffers(
-      [
-        offer({ id: "1", localities: ["Namur"] }),
-        offer({ id: "2", localities: [] }),
-      ],
-      syncedAt
+      [offer({ id: "1", localities: ["Namur"] }), offer({ id: "2", localities: [] })],
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
-      `UPDATE forem_offers SET location_label = 'Wallonie', localities = '{}' WHERE offer_id = '2'`
+      `UPDATE forem_offers SET location_label = 'Wallonie', localities = '{}' WHERE offer_id = '2'`,
     );
 
     const snapshot = await computeTodaySnapshot(now);
@@ -121,11 +126,8 @@ describeWithDatabase("offer statistics (integration)", () => {
 
   it("reports data-quality counters for the admin page", async () => {
     await upsertOffers(
-      [
-        offer({ id: "1", company: "ACME" }),
-        offer({ id: "2", company: "" }),
-      ],
-      syncedAt
+      [offer({ id: "1", company: "ACME" }), offer({ id: "2", company: "" })],
+      syncedAt,
     );
 
     const quality = await getAdminQualityStats();
@@ -145,10 +147,14 @@ describeWithDatabase("statistics filters (integration)", () => {
     await upsertOffers(
       [
         offer({ id: "1", contractType: "Durée indéterminée" }),
-        offer({ id: "2", contractType: "Durée déterminée", region: "Belgique, Province de Liège, RÉGION WALLONNE" }),
+        offer({
+          id: "2",
+          contractType: "Durée déterminée",
+          region: "Belgique, Province de Liège, RÉGION WALLONNE",
+        }),
         offer({ id: "3", contractType: "Stage", region: "Belgique, RÉGION DE BRUXELLES-CAPITALE" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const onlyCdi = await computeTodaySnapshot(now, {
@@ -181,7 +187,7 @@ describeWithDatabase("statistics filters (integration)", () => {
         offer({ id: "1", contractType: "Durée indéterminée" }),
         offer({ id: "2", contractType: "Durée déterminée" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     await computeTodaySnapshot(now);
@@ -203,7 +209,7 @@ describeWithDatabase("statistics filters (integration)", () => {
         offer({ id: "1", contractType: "Durée indéterminée" }),
         offer({ id: "2", contractType: "Stage" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const all = await getOfferStatsCached();

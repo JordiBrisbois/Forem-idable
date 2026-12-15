@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { canCoach, isAdmin } from "@/lib/authz";
 import { TwoFactorRequiredCard } from "@/components/auth/TwoFactorRequiredCard";
-import { isMfaSatisfied } from "@/lib/auth/permissions";
+import { isClientMfaRequired } from "@/lib/auth/clientMfa";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +23,11 @@ import { CoachDialogs } from "@/features/coach/components/CoachDialogs";
 import { CoachImportApplicationsDialog } from "@/features/coach/components/CoachImportApplicationsDialog";
 import { CoachUserStageDialog } from "@/features/coach/components/CoachUserStageDialog";
 import { CoachUserSheet } from "@/features/coach/components/CoachUserSheet";
-import { CoachSectionNav, type CoachSectionId, COACH_SECTIONS } from "@/features/coach/components/CoachSectionNav";
+import {
+  CoachSectionNav,
+  type CoachSectionId,
+  COACH_SECTIONS,
+} from "@/features/coach/components/CoachSectionNav";
 import { CoachOverviewSection } from "@/features/coach/components/CoachOverviewSection";
 import { CoachParticipantsTable } from "@/features/coach/components/CoachParticipantsTable";
 import { CoachCohortsTable } from "@/features/coach/components/CoachCohortsTable";
@@ -60,9 +64,7 @@ function CoachPageContent() {
   const requestedSection = searchParams.get("section");
   // Derived from the URL rather than copied into state, so a sidebar link (which
   // changes the query without remounting the page) switches tabs immediately.
-  const section: CoachSectionId = isCoachSection(requestedSection)
-    ? requestedSection
-    : "overview";
+  const section: CoachSectionId = isCoachSection(requestedSection) ? requestedSection : "overview";
 
   useToastFeedback(page.feedback, { title: "Espace coaching" });
   useToastFeedback(page.apiKeysFeedback, { title: "Clés API coach" });
@@ -80,7 +82,7 @@ function CoachPageContent() {
         scroll: false,
       });
     },
-    [router]
+    [router],
   );
 
   const downloadCohort = (groupId: number) => {
@@ -94,12 +96,7 @@ function CoachPageContent() {
 
   if (page.isAuthLoading || page.isLoading) return <CoachPageSkeleton />;
 
-  if (
-    page.user &&
-    !isMfaSatisfied(page.user) &&
-    page.user.role !== "user" &&
-    process.env.NEXT_PUBLIC_AUTH_DISABLE_2FA_ENFORCEMENT !== "1"
-  ) {
+  if (isClientMfaRequired(page.user)) {
     return <TwoFactorRequiredCard />;
   }
 
@@ -137,7 +134,12 @@ function CoachPageContent() {
           <Badge variant="secondary" className="capitalize">
             {page.user.role}
           </Badge>
-          <Button type="button" variant="outline" onClick={() => changeSection("exports")} className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => changeSection("exports")}
+            className="gap-2"
+          >
             <Download className="size-4" />
             Exporter
           </Button>
@@ -151,7 +153,12 @@ function CoachPageContent() {
       {page.undoAction ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm">
           <span>{page.undoAction.label}</span>
-          <Button type="button" size="sm" variant="outline" onClick={() => void page.undoLastAction()}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void page.undoLastAction()}
+          >
             Annuler
           </Button>
         </div>
@@ -207,7 +214,11 @@ function CoachPageContent() {
               title={vocabulary.cohortPlural}
               description="Regroupez les participants et les coachs par cohorte."
               actions={
-                <Button type="button" onClick={() => page.setIsCreateGroupOpen(true)} className="gap-2">
+                <Button
+                  type="button"
+                  onClick={() => page.setIsCreateGroupOpen(true)}
+                  className="gap-2"
+                >
                   <FolderPlus className="size-4" />
                   Créer une cohorte
                 </Button>
@@ -300,14 +311,17 @@ function CoachPageContent() {
         onUpdateApplication={(userId, jobId, patch) =>
           page.updateManagedApplication(userId, jobId, patch)
         }
-        onDeleteApplication={(userId, jobId) =>
-          page.deleteManagedApplication(userId, jobId)
-        }
+        onDeleteApplication={(userId, jobId) => page.deleteManagedApplication(userId, jobId)}
       />
 
       <CoachUserStageDialog
         open={Boolean(page.stageDialogUser)}
-        userName={page.stageDialogUser ? `${page.stageDialogUser.firstName} ${page.stageDialogUser.lastName}`.trim() || page.stageDialogUser.email : ""}
+        userName={
+          page.stageDialogUser
+            ? `${page.stageDialogUser.firstName} ${page.stageDialogUser.lastName}`.trim() ||
+              page.stageDialogUser.email
+            : ""
+        }
         currentStage={page.stageDialogUser?.beneficiaryStage ?? "internship_search"}
         onOpenChange={page.closeStageDialog}
         onConfirm={(stage, reason) => {

@@ -1,9 +1,6 @@
 import { isAfter } from "date-fns";
 import { isAdmin } from "@/lib/authz";
-import {
-  formatCoachAuthorName,
-  summarizeCoachContributors,
-} from "@/lib/coachNotes";
+import { formatCoachAuthorName, summarizeCoachContributors } from "@/lib/coachNotes";
 import { getCoachDashboard } from "@/lib/server/coach";
 import {
   ExternalApiActor,
@@ -46,11 +43,8 @@ export function isInterviewScheduled(interviewAt?: string | null) {
 
 export function buildStats(
   users: Array<
-    Pick<
-      ExternalApiUserSummary,
-      "groupIds" | "applicationCount" | "interviewCount" | "dueCount"
-    >
-  >
+    Pick<ExternalApiUserSummary, "groupIds" | "applicationCount" | "interviewCount" | "dueCount">
+  >,
 ): ExternalApiStats {
   return {
     userCount: users.length,
@@ -73,7 +67,7 @@ export function normalizeOffset(value: number | undefined) {
 
 export function toExternalUserSummary(
   user: CoachUserSummary,
-  includeApplications: boolean
+  includeApplications: boolean,
 ): ExternalApiUserSummary {
   return {
     id: user.id,
@@ -99,7 +93,7 @@ export function toExternalUserSummary(
 
 export function toExternalGroupCoachSummary(
   coach: CoachGroupMember,
-  managerCoachId: number | null
+  managerCoachId: number | null,
 ): ExternalApiGroupCoachSummary {
   return {
     id: coach.id,
@@ -119,7 +113,7 @@ export async function loadDashboard(
     groupId?: number | null;
     role?: ExternalApiFilters["role"];
     search?: string | null;
-  }
+  },
 ) {
   return getCoachDashboard(actor, filters);
 }
@@ -148,7 +142,7 @@ export interface ScopedUserIdentity {
 
 export function toApplicationRow(
   record: RelationalApplicationRecord,
-  user: ScopedUserIdentity
+  user: ScopedUserIdentity,
 ): ExternalApiApplicationRow {
   return {
     applicationId: record.applicationId,
@@ -162,7 +156,7 @@ export function toApplicationRow(
     isFollowUpDue: isDue(
       record.application.status,
       record.application.followUpDueAt,
-      record.application.followUpEnabled
+      record.application.followUpEnabled,
     ),
     isInterviewScheduled: isInterviewScheduled(record.application.interviewAt),
     application: record.application,
@@ -171,23 +165,22 @@ export function toApplicationRow(
 
 export function toApplicationDetail(
   record: RelationalApplicationRecord,
-  user: ScopedUserIdentity
+  user: ScopedUserIdentity,
 ): ExternalApiApplicationDetail {
   return toApplicationRow(record, user);
 }
 
-export function matchesApplicationFilters(row: ExternalApiApplicationRow, filters: ExternalApiFilters) {
+export function matchesApplicationFilters(
+  row: ExternalApiApplicationRow,
+  filters: ExternalApiFilters,
+) {
   if (filters.userId && row.userId !== filters.userId) return false;
   if (filters.groupId && !row.groupIds.includes(filters.groupId)) return false;
   if (filters.role && row.userRole !== filters.role) return false;
   if (filters.status && row.application.status !== filters.status) return false;
   if (
     filters.dueOnly &&
-    !isDue(
-      row.application.status,
-      row.application.followUpDueAt,
-      row.application.followUpEnabled
-    )
+    !isDue(row.application.status, row.application.followUpDueAt, row.application.followUpEnabled)
   ) {
     return false;
   }
@@ -218,19 +211,15 @@ export function matchesApplicationFilters(row: ExternalApiApplicationRow, filter
       formatSharedNotes(row.application),
       formatNoteContributors(row.application),
     ],
-    filters.search
+    filters.search,
   );
 }
 
 export function sanitizeApplicationForList(
   row: ExternalApiApplicationRow,
-  filters: ExternalApiFilters
+  filters: ExternalApiFilters,
 ): ExternalApiApplicationRow {
-  if (
-    filters.includePrivateNote ||
-    filters.includeSharedNotes ||
-    filters.includeContributors
-  ) {
+  if (filters.includePrivateNote || filters.includeSharedNotes || filters.includeContributors) {
     return row;
   }
 

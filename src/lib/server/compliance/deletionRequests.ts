@@ -20,7 +20,7 @@ import {
 } from "@/lib/server/realtimePublishers";
 
 export async function listAccountDeletionRequests(
-  userId: number
+  userId: number,
 ): Promise<AccountDeletionRequestSummary[]> {
   await ensureDatabase();
   if (!orm) throw new Error("Database unavailable");
@@ -45,7 +45,7 @@ export async function listAccountDeletionRequests(
 }
 
 export async function listAccountDeletionRequestsForAdmin(
-  limit = 50
+  limit = 50,
 ): Promise<AdminAccountDeletionRequestSummary[]> {
   await ensureDatabase();
   const result = await db.query<{
@@ -71,7 +71,7 @@ export async function listAccountDeletionRequestsForAdmin(
      INNER JOIN users u ON u.id = r.user_id
      ORDER BY r.requested_at DESC
      LIMIT $1`,
-    [limit]
+    [limit],
   );
 
   return result.rows.map(mapAdminDeletionRequestSummary);
@@ -256,8 +256,8 @@ export async function createAccountDeletionRequest(user: AuthUser, reason?: stri
       and(
         eq(accountDeletionRequests.userId, user.id),
         eq(accountDeletionRequests.status, "pending"),
-        isNull(accountDeletionRequests.cancelledAt)
-      )
+        isNull(accountDeletionRequests.cancelledAt),
+      ),
     )
     .limit(1);
 
@@ -317,8 +317,8 @@ export async function cancelPendingAccountDeletionRequest(user: AuthUser) {
       and(
         eq(accountDeletionRequests.userId, user.id),
         eq(accountDeletionRequests.status, "pending"),
-        isNull(accountDeletionRequests.cancelledAt)
-      )
+        isNull(accountDeletionRequests.cancelledAt),
+      ),
     )
     .orderBy(desc(accountDeletionRequests.requestedAt))
     .limit(1);

@@ -7,13 +7,15 @@
  * without accents would get an empty page.
  */
 export function normalizeSearchText(value: string): string {
-  return value
-    .normalize("NFD")
-    // Strip combining diacritics left by the decomposition.
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    value
+      .normalize("NFD")
+      // Strip combining diacritics left by the decomposition.
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /** Splits a typed phrase into the tokens a search should all match. */

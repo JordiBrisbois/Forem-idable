@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { isManualApplication, sortApplicationsByMostRecent } from "@/features/applications/utils";
-import {
-  CoachApplicationEditDraft,
-} from "@/features/coach/components/CoachApplicationEditor";
+import { CoachApplicationEditDraft } from "@/features/coach/components/CoachApplicationEditor";
 import {
   toEditableDate,
   toEditableDateTime,
@@ -20,7 +18,7 @@ interface UseCoachUserSheetStateInput {
   onUpdateApplication: (
     userId: number,
     jobId: string,
-    patch: JobApplicationPatch
+    patch: JobApplicationPatch,
   ) => Promise<boolean>;
 }
 
@@ -31,7 +29,7 @@ export function useCoachUserSheetState({
 }: UseCoachUserSheetStateInput) {
   const sortedApplications = useMemo(
     () => sortApplicationsByMostRecent(user.applications),
-    [user.applications]
+    [user.applications],
   );
   const applicationsPageSize = 10;
   const initialFocusPage = (() => {
@@ -39,7 +37,9 @@ export function useCoachUserSheetState({
       return 1;
     }
 
-    const jobIndex = sortedApplications.findIndex((application) => application.job.id === initialJobId);
+    const jobIndex = sortedApplications.findIndex(
+      (application) => application.job.id === initialJobId,
+    );
     if (jobIndex < 0) {
       return 1;
     }
@@ -47,7 +47,9 @@ export function useCoachUserSheetState({
     return Math.floor(jobIndex / applicationsPageSize) + 1;
   })();
 
-  const [expandedJobIds, setExpandedJobIds] = useState<string[]>(initialJobId ? [initialJobId] : []);
+  const [expandedJobIds, setExpandedJobIds] = useState<string[]>(
+    initialJobId ? [initialJobId] : [],
+  );
   const [privateNoteDrafts, setPrivateNoteDrafts] = useState<Record<string, string>>({});
   const [sharedNoteDrafts, setSharedNoteDrafts] = useState<Record<string, string>>({});
   const [newSharedNoteDrafts, setNewSharedNoteDrafts] = useState<Record<string, string>>({});
@@ -75,14 +77,13 @@ export function useCoachUserSheetState({
     setExpandedJobIds((current) =>
       nextOpen
         ? [...current.filter((entry) => entry !== jobId), jobId]
-        : current.filter((entry) => entry !== jobId)
+        : current.filter((entry) => entry !== jobId),
     );
   };
 
   const getPrivateDraft = (jobId: string, fallback?: string) =>
     privateNoteDrafts[jobId] ?? fallback ?? "";
-  const getSharedDraft = (noteId: string, fallback: string) =>
-    sharedNoteDrafts[noteId] ?? fallback;
+  const getSharedDraft = (noteId: string, fallback: string) => sharedNoteDrafts[noteId] ?? fallback;
 
   const openApplicationEditor = (application: CoachUserSummary["applications"][number]) => {
     const isManual = isManualApplication(application);
@@ -116,7 +117,7 @@ export function useCoachUserSheetState({
   const saveApplication = async (
     application: CoachUserSummary["applications"][number],
     draft: CoachApplicationEditDraft,
-    isManual: boolean
+    isManual: boolean,
   ) => {
     setIsSavingApplication(true);
     const saved = await onUpdateApplication(user.id, application.job.id, {

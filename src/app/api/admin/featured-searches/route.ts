@@ -8,7 +8,7 @@ import { logServerEvent } from "@/lib/server/observability";
 
 export const GET = withSessionHandler(
   { access: "admin", fallbackMessage: "Chargement des recherches mises en avant impossible." },
-  async () => NextResponse.json({ featuredSearches: await listFeaturedSearchesForAdmin() })
+  async () => NextResponse.json({ featuredSearches: await listFeaturedSearchesForAdmin() }),
 );
 
 export const POST = withSessionHandler(
@@ -34,5 +34,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ featuredSearch }, { status: 201 });
-  }
+  },
 );

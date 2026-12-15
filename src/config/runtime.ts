@@ -113,13 +113,10 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
     env.APP_EXPORT_FILENAME_PREFIX?.trim() || sanitizeHyphenSlug(appName) || "app";
   const storageNamespace =
     env.APP_STORAGE_NAMESPACE?.trim() || sanitizeUnderscoreSlug(exportFilenamePrefix) || "app";
-  const parsedGoal = isSearchGoal(env.DEFAULT_SEARCH_GOAL)
-    ? env.DEFAULT_SEARCH_GOAL
-    : undefined;
+  const parsedGoal = isSearchGoal(env.DEFAULT_SEARCH_GOAL) ? env.DEFAULT_SEARCH_GOAL : undefined;
   const currentYear = new Date().getFullYear();
   const sentryDsn = sanitizeSentryDsn(env.SENTRY_DSN, env.NODE_ENV);
-  const sentryEnabled =
-    env.SENTRY_ENABLED?.trim().toLowerCase() !== "false" && Boolean(sentryDsn);
+  const sentryEnabled = env.SENTRY_ENABLED?.trim().toLowerCase() !== "false" && Boolean(sentryDsn);
   const sentryEnvironment =
     sanitizeDisplayText(env.SENTRY_ENVIRONMENT) || env.NODE_ENV || "development";
   const sentryRelease =
@@ -141,8 +138,7 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
       sourceLinkLabel: sanitizeDisplayText(env.APP_SOURCE_LINK_LABEL) || "Code source",
       exportFilenamePrefix,
       storageNamespace,
-      sessionCookieName:
-        env.APP_SESSION_COOKIE_NAME?.trim() || `${storageNamespace}_session`,
+      sessionCookieName: env.APP_SESSION_COOKIE_NAME?.trim() || `${storageNamespace}_session`,
       calendarUidDomain: env.APP_CALENDAR_UID_DOMAIN?.trim() || exportFilenamePrefix || "app",
       currentYear,
     },
@@ -163,22 +159,19 @@ export function buildRuntimeConfig(env: RuntimeEnvSource): AppRuntimeConfig {
     },
     auth: {
       passwordResetEnabled:
-        env.NEXT_PUBLIC_PASSWORD_RESET_ENABLED === "true" ||
-        env.PASSWORD_RESET_ENABLED === "true",
+        env.NEXT_PUBLIC_PASSWORD_RESET_ENABLED === "true" || env.PASSWORD_RESET_ENABLED === "true",
     },
     analytics: {
-      enabled: isAnalyticsFlagEnabled(
-        env.ANALYTICS_ENABLED ?? env.UMAMI_ENABLED
-      ),
+      enabled: isAnalyticsFlagEnabled(env.ANALYTICS_ENABLED ?? env.UMAMI_ENABLED),
       providerName: getAnalyticsProviderName(
-        env.ANALYTICS_PROVIDER_NAME ?? env.UMAMI_PROVIDER_NAME
+        env.ANALYTICS_PROVIDER_NAME ?? env.UMAMI_PROVIDER_NAME,
       ),
       websiteId:
         env.NEXT_PUBLIC_ANALYTICS_WEBSITE_ID?.trim() ||
         env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim() ||
         "",
       scriptUrl: sanitizeAnalyticsScriptUrl(
-        env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL ?? env.NEXT_PUBLIC_UMAMI_SCRIPT_URL
+        env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL ?? env.NEXT_PUBLIC_UMAMI_SCRIPT_URL,
       ),
     },
     features: {

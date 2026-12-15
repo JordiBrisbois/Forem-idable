@@ -11,12 +11,7 @@ type ProfileSectionProps = {
   onSubmit: (values: ProfileFormValues) => Promise<void>;
 };
 
-export function ProfileSection({
-  form,
-  canSubmit,
-  isSubmitting,
-  onSubmit,
-}: ProfileSectionProps) {
+export function ProfileSection({ form, canSubmit, isSubmitting, onSubmit }: ProfileSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       <h3 className="text-sm font-medium text-muted-foreground">Identité</h3>

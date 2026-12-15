@@ -75,7 +75,8 @@ export function BulkActionBar({
         >
           <BellRing data-icon="inline-start" />
           <span className="hidden sm:inline">
-            Réactiver{selectedFollowUpDisabledCount > 0 ? ` (${selectedFollowUpDisabledCount})` : ""}
+            Réactiver
+            {selectedFollowUpDisabledCount > 0 ? ` (${selectedFollowUpDisabledCount})` : ""}
           </span>
         </Button>
 
@@ -108,10 +109,7 @@ export function BulkActionBar({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {BULK_APPLICATION_STATUS_OPTIONS.map((option) => (
-              <DropdownMenuItem
-                key={option.value}
-                onClick={() => onChangeStatus(option.value)}
-              >
+              <DropdownMenuItem key={option.value} onClick={() => onChangeStatus(option.value)}>
                 {option.label}
               </DropdownMenuItem>
             ))}

@@ -1,10 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  BENEFICIARY_STAGE_LABELS,
-  BeneficiaryStage,
-} from "@/types/beneficiaryStage";
+import { BENEFICIARY_STAGE_LABELS, BeneficiaryStage } from "@/types/beneficiaryStage";
 
 const STAGE_VARIANTS: Record<
   BeneficiaryStage,

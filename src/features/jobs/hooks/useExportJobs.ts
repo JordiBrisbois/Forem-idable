@@ -16,7 +16,7 @@ export function useExportJobs() {
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState<ExportTarget>("all");
   const [selectedExportColumns, setSelectedExportColumns] = useState<ExportColumnKey[]>(
-    EXPORTABLE_COLUMNS.map((column) => column.key)
+    EXPORTABLE_COLUMNS.map((column) => column.key),
   );
 
   const openExportDialog = (target: ExportTarget) => {
@@ -29,9 +29,7 @@ export function useExportJobs() {
 
   const toggleColumn = (column: ExportColumnKey, checked: boolean) => {
     if (checked) {
-      setSelectedExportColumns((prev) =>
-        prev.includes(column) ? prev : [...prev, column]
-      );
+      setSelectedExportColumns((prev) => (prev.includes(column) ? prev : [...prev, column]));
     } else {
       setSelectedExportColumns((prev) => prev.filter((value) => value !== column));
     }

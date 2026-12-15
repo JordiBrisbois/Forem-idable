@@ -4,12 +4,7 @@ import { CalendarDays, CalendarPlus, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -42,7 +37,7 @@ export function CoachCalendarSection({
           title: application.job.title,
           company: application.job.company,
           at: application.interviewAt!,
-        }))
+        })),
     )
     .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 

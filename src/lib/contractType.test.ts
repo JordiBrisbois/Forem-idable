@@ -12,9 +12,7 @@ describe("normalizeContractType", () => {
   });
 
   it("prefers Intérim over the 'durée indéterminée' wording on intérim offers", () => {
-    expect(
-      normalizeContractType("Intérimaire avec option sur durée indéterminée")
-    ).toBe("INTERIM");
+    expect(normalizeContractType("Intérimaire avec option sur durée indéterminée")).toBe("INTERIM");
   });
 
   it("still recognizes short codes and other sources", () => {

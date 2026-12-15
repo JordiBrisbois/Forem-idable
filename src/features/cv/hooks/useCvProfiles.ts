@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  deleteCv,
-  getCvStatus,
-  makeCvDefault,
-  renameCv,
-  uploadCv,
-} from "../api";
+import { deleteCv, getCvStatus, makeCvDefault, renameCv, uploadCv } from "../api";
 import type { CvStatus } from "../types";
 
 function errorMessage(error: unknown): string {
@@ -35,8 +29,9 @@ export function useCvProfiles(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled || status) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    queueMicrotask(() => {
+      void load();
+    });
   }, [enabled, load, status]);
 
   const upload = useCallback(async (file: File, label: string, consent: boolean) => {

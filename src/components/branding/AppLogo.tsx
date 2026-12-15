@@ -31,8 +31,7 @@ export function AppLogo({ className }: AppLogoProps) {
     );
   }
 
-  const [, leadingSegment = appName, trailingSegment = ""] =
-    appName.match(/^(.*?)(-.+)$/) ?? [];
+  const [, leadingSegment = appName, trailingSegment = ""] = appName.match(/^(.*?)(-.+)$/) ?? [];
 
   return (
     <div className={cn("inline-flex h-full items-center gap-2.5", className)}>

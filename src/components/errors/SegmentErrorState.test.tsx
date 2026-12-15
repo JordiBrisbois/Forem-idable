@@ -17,26 +17,19 @@ describe("SegmentErrorState observability", () => {
     const error = Object.assign(new Error("boom"), { digest: "digest-1" });
 
     render(
-      <SegmentErrorState
-        error={error}
-        reset={vi.fn()}
-        title="Titre"
-        description="Description"
-      />
+      <SegmentErrorState error={error} reset={vi.fn()} title="Titre" description="Description" />,
     );
 
     await waitFor(() =>
       expect(mockCaptureClientException).toHaveBeenCalledWith(error, {
         boundary: "segment",
         digest: "digest-1",
-      })
+      }),
     );
   });
 
   it("does not capture when no error is provided", async () => {
-    render(
-      <SegmentErrorState reset={vi.fn()} title="Titre" description="Description" />
-    );
+    render(<SegmentErrorState reset={vi.fn()} title="Titre" description="Description" />);
 
     await waitFor(() => expect(mockCaptureClientException).not.toHaveBeenCalled());
   });

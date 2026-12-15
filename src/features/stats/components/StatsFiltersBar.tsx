@@ -76,14 +76,24 @@ export function StatsFiltersBar({
                   type="button"
                   size="sm"
                   variant={selected ? "default" : "outline"}
-                  className={selected ? "h-8 rounded-full shadow-sm ring-2 ring-primary/25" : "h-8 rounded-full"}
+                  className={
+                    selected
+                      ? "h-8 rounded-full shadow-sm ring-2 ring-primary/25"
+                      : "h-8 rounded-full"
+                  }
                   aria-pressed={selected}
                   onClick={() => toggleContract(contract)}
                 >
                   {selected ? <Check data-icon="inline-start" className="size-3.5" /> : null}
                   {contract}
                   {contractCounts[contract] !== undefined ? (
-                    <span className={selected ? "ml-1 text-[0.7rem] opacity-80" : "ml-1 text-[0.7rem] text-muted-foreground"}>
+                    <span
+                      className={
+                        selected
+                          ? "ml-1 text-[0.7rem] opacity-80"
+                          : "ml-1 text-[0.7rem] text-muted-foreground"
+                      }
+                    >
                       {formatStatNumber(contractCounts[contract])}
                     </span>
                   ) : null}
@@ -93,80 +103,75 @@ export function StatsFiltersBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+            {filters.contracts.length > 0 ? (
+              <div className="flex items-center gap-1 rounded-full border border-border/70 p-0.5">
+                {(["include", "exclude"] as const).map((mode) => {
+                  const isExclude = mode === "exclude";
+                  const isActive = filters.excludeContracts === isExclude;
+                  return (
+                    <Button
+                      key={mode}
+                      type="button"
+                      size="sm"
+                      variant={isActive ? "default" : "ghost"}
+                      className="h-7 rounded-full px-2 text-xs"
+                      aria-pressed={isActive}
+                      onClick={() => apply({ ...filters, excludeContracts: isExclude })}
+                    >
+                      {isExclude ? "Exclure" : "Inclure"}
+                    </Button>
+                  );
+                })}
+              </div>
+            ) : null}
 
-          {filters.contracts.length > 0 ? (
-            <div className="flex items-center gap-1 rounded-full border border-border/70 p-0.5">
-              {(["include", "exclude"] as const).map((mode) => {
-                const isExclude = mode === "exclude";
-                const isActive = filters.excludeContracts === isExclude;
-                return (
-                  <Button
-                    key={mode}
-                    type="button"
-                    size="sm"
-                    variant={isActive ? "default" : "ghost"}
-                    className="h-7 rounded-full px-2 text-xs"
-                    aria-pressed={isActive}
-                    onClick={() =>
-                      apply({ ...filters, excludeContracts: isExclude })
-                    }
-                  >
-                    {isExclude ? "Exclure" : "Inclure"}
-                  </Button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span id="stats-region-label">Région</span>
-            <Select
-              value={filters.region ?? "all"}
-              onValueChange={(value) =>
-                apply({ ...filters, region: value === "all" ? null : value })
-              }
-            >
-              <SelectTrigger
-                className="h-8 w-[9.5rem] text-xs"
-                aria-labelledby="stats-region-label"
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span id="stats-region-label">Région</span>
+              <Select
+                value={filters.region ?? "all"}
+                onValueChange={(value) =>
+                  apply({ ...filters, region: value === "all" ? null : value })
+                }
               >
-                <SelectValue placeholder="Toutes" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Toutes</SelectItem>
-                {STATS_REGIONS.map((region) => (
-                  <SelectItem key={region} value={region}>
-                    {region}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                <SelectTrigger
+                  className="h-8 w-[9.5rem] text-xs"
+                  aria-labelledby="stats-region-label"
+                >
+                  <SelectValue placeholder="Toutes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes</SelectItem>
+                  {STATS_REGIONS.map((region) => (
+                    <SelectItem key={region} value={region}>
+                      {region}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          {active ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2"
-              onClick={() =>
-                apply({ contracts: [], excludeContracts: false, region: null })
-              }
-            >
-              <FilterX data-icon="inline-start" />
-              Réinitialiser
-              <Badge variant="secondary" className="ml-1">
-                {filters.contracts.length + (filters.region ? 1 : 0)}
-              </Badge>
-            </Button>
-          ) : null}
+            {active ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2"
+                onClick={() => apply({ contracts: [], excludeContracts: false, region: null })}
+              >
+                <FilterX data-icon="inline-start" />
+                Réinitialiser
+                <Badge variant="secondary" className="ml-1">
+                  {filters.contracts.length + (filters.region ? 1 : 0)}
+                </Badge>
+              </Button>
+            ) : null}
           </div>
         </div>
 
         {active ? (
           <p className="text-xs text-muted-foreground">
-            Les chiffres ci-dessous portent uniquement sur les offres correspondant à ces
-            filtres ; les parts sont recalculées sur ce sous-ensemble.
+            Les chiffres ci-dessous portent uniquement sur les offres correspondant à ces filtres ;
+            les parts sont recalculées sur ce sous-ensemble.
           </p>
         ) : null}
       </CardContent>

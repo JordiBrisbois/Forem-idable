@@ -12,6 +12,5 @@ docker-compose.yml
 coverage
 playwright-report
 test-results
-tests
 *.md
 !README.md

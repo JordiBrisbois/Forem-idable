@@ -1,50 +1,50 @@
 services:
-    app:
-        build:
-            context: .
-        image: app:local
-        restart: unless-stopped
-        depends_on:
-            db:
-                condition: service_healthy
-        env_file:
-            - .env
-        environment:
-            DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
-        ports:
-            - "3000:3000"
+  app:
+    build:
+      context: .
+    image: app:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+    ports:
+      - "3000:3000"
 
-    db:
-        # Pinned to the production major (see SELF_HOSTING.md §3): a volume
-        # created by an older major (e.g. PG16) will not start on PG18 — dump
-        # and restore first. Pull the patched build of the tag before deploying.
-        image: postgres:18.7-alpine
-        restart: unless-stopped
-        environment:
-            POSTGRES_USER: ${POSTGRES_USER:-app}
-            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
-            POSTGRES_DB: ${POSTGRES_DB:-app}
-        volumes:
-            # PostgreSQL 18 changed PGDATA and the image VOLUME: data lives in
-            # /var/lib/postgresql/18/docker, so mount the parent. A <=17 volume
-            # mounted at .../data would leave this named volume empty.
-            - db_data:/var/lib/postgresql
-        healthcheck:
-            test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app}"]
-            interval: 5s
-            timeout: 5s
-            retries: 10
+  db:
+    # Pinned to the production major (see SELF_HOSTING.md §3): a volume
+    # created by an older major (e.g. PG16) will not start on PG18 — dump
+    # and restore first. Pull the patched build of the tag before deploying.
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    volumes:
+      # PostgreSQL 18 changed PGDATA and the image VOLUME: data lives in
+      # /var/lib/postgresql/18/docker, so mount the parent. A <=17 volume
+      # mounted at .../data would leave this named volume empty.
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-    # Optional: enable for distributed rate limiting and messaging fan-out.
-    # Start with: docker compose --profile redis up -d
-    redis:
-        # Aligned on the production minor (standalone Redis in Coolify).
-        image: redis:7.4
-        restart: unless-stopped
-        profiles: ["redis"]
-        volumes:
-            - redis_data:/data
+  # Optional: enable for distributed rate limiting and messaging fan-out.
+  # Start with: docker compose --profile redis up -d
+  redis:
+    # Aligned on the production minor (standalone Redis in Coolify).
+    image: redis:7.4
+    restart: unless-stopped
+    profiles: ["redis"]
+    volumes:
+      - redis_data:/data
 
 volumes:
-    db_data:
-    redis_data:
+  db_data:
+  redis_data:

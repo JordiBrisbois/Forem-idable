@@ -9,7 +9,7 @@ export interface Job {
   publicationDate: string;
   url: string;
   description?: string;
-  source: 'forem' | 'linkedin' | 'indeed' | 'adzuna';
+  source: "forem" | "linkedin" | "indeed" | "adzuna";
   /** Distance to the searched point, when a "around me" search is active. */
   distanceKm?: number;
   pdfUrl?: string;

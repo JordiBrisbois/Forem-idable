@@ -1,35 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Job } from "@/types/job";
-import { JobSearchParams } from "@/services/jobs/searchParams";
 import type { LocationEntry } from "@/types/location";
+import { locationEntrySchema } from "@/types/location.schemas";
 import { serverConfig } from "@/config/runtime.server";
-import { getCurrentUser } from "@/lib/server/auth";
+import { withSessionHandler } from "@/lib/server/apiHandler";
 import { logServerEvent } from "@/lib/server/observability";
-import { captureServerException } from "@/lib/server/observability/sentry";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
 
 const ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs";
 const ADZUNA_RESULTS_PER_PAGE = 50;
 const ADZUNA_MAX_RESULTS_WINDOW = 150;
 
-const locationEntrySchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    type: z.enum(["Pays", "Régions", "Provinces", "Arrondissements", "Communes", "Localités"]),
-    parentId: z.string().optional(),
-    code: z.string().optional(),
-    level: z.number().optional(),
-    postalCode: z.string().optional(),
-  })
-  .strict();
-
 const providerSearchParamsSchema = z
   .object({
     keywords: z.array(z.string()).optional(),
-    locations: z.array(locationEntrySchema).optional(),
+    locations: z.array(locationEntrySchema.strict()).optional(),
     limit: z.number().min(1).optional().default(50),
     offset: z.number().min(0).optional().default(0),
     booleanMode: z.enum(["AND", "OR"]).optional(),
@@ -93,8 +79,8 @@ function buildLocationQueries(locations?: LocationEntry[]): string[] {
 }
 
 function normalizeContract(result: z.infer<typeof adzunaResultSchema>): string {
-  const parts = [result.contract_type, result.contract_time].filter(
-    (value): value is string => Boolean(value)
+  const parts = [result.contract_type, result.contract_time].filter((value): value is string =>
+    Boolean(value),
   );
   if (parts.length > 0) return parts.join(" · ");
   return result.category?.label || "Non spécifié";
@@ -159,7 +145,7 @@ async function fetchAdzunaPage(options: {
   page: number;
 }): Promise<z.infer<typeof adzunaApiResponseSchema>> {
   const searchUrl = new URL(
-    `${ADZUNA_BASE_URL}/${serverConfig.adzuna.country}/search/${options.page}`
+    `${ADZUNA_BASE_URL}/${serverConfig.adzuna.country}/search/${options.page}`,
   );
   searchUrl.searchParams.set("app_id", options.appId);
   searchUrl.searchParams.set("app_key", options.appKey);
@@ -197,28 +183,26 @@ async function fetchAdzunaPage(options: {
   return parsed.data;
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const forbidden = rejectCrossOriginRequest(request);
-    if (forbidden) return forbidden;
-
+export const POST = withSessionHandler(
+  {
+    access: "user",
+    body: providerSearchParamsSchema,
+    bodyErrorMessage: "Paramètres de recherche invalides.",
+    fallbackMessage: "Recherche Adzuna indisponible.",
+  },
+  async ({ user, body }) => {
     // The Adzuna proxy spends a shared quota, so it is only available to
-    // signed-in users. Anonymous callers get a clear Unauthorized response
-    // instead of silently draining the budget.
-    const user = await getCurrentUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
+    // signed-in users and rate-limited per user.
     const rateLimit = await checkRateLimit({
       scope: "adzuna-search",
       limit: 10,
       windowMs: 60 * 1000,
+      identifier: `user:${user.id}`,
     });
     if (!rateLimit.allowed) {
       return NextResponse.json(
         { error: "Trop de requêtes. Réessayez dans quelques instants." },
-        { status: 429 }
+        { status: 429 },
       );
     }
 
@@ -229,31 +213,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ jobs: [], total: 0, enabled: false });
     }
 
-    const parsedBody = providerSearchParamsSchema.safeParse(
-      (await request.json()) as JobSearchParams
-    );
-    if (!parsedBody.success) {
-      return NextResponse.json({ error: "Paramètres de recherche invalides." }, { status: 400 });
-    }
-
-    const body = parsedBody.data;
     const keywords = body.keywords ?? [];
     const locations: LocationEntry[] = body.locations ?? [];
     const effectiveOffset = Math.min(body.offset, ADZUNA_MAX_RESULTS_WINDOW);
     const effectiveLimit = Math.min(body.limit, ADZUNA_MAX_RESULTS_WINDOW);
     const windowEndExclusive = Math.min(
       effectiveOffset + effectiveLimit,
-      ADZUNA_MAX_RESULTS_WINDOW
+      ADZUNA_MAX_RESULTS_WINDOW,
     );
     const firstPage = Math.floor(effectiveOffset / ADZUNA_RESULTS_PER_PAGE) + 1;
-    const lastPage = Math.max(
-      firstPage,
-      Math.ceil(windowEndExclusive / ADZUNA_RESULTS_PER_PAGE)
-    );
-    const pages = Array.from(
-      { length: lastPage - firstPage + 1 },
-      (_, index) => firstPage + index
-    );
+    const lastPage = Math.max(firstPage, Math.ceil(windowEndExclusive / ADZUNA_RESULTS_PER_PAGE));
+    const pages = Array.from({ length: lastPage - firstPage + 1 }, (_, index) => firstPage + index);
 
     const locationQueries = buildLocationQueries(locations);
     const whereQueries = locationQueries.length > 0 ? locationQueries : [undefined];
@@ -267,15 +237,13 @@ export async function POST(request: NextRequest) {
             where,
             keywords,
             page,
-          })
-        )
-      )
+          }),
+        ),
+      ),
     );
 
     const rawJobs = responses.flatMap((r) => (Array.isArray(r.results) ? r.results : []));
-    const mapped = rawJobs
-      .map(mapAdzunaResultToJob)
-      .filter((job): job is Job => Boolean(job));
+    const mapped = rawJobs.map(mapAdzunaResultToJob).filter((job): job is Job => Boolean(job));
 
     const deduped = sortJobsByPublicationDate(dedupeJobs(mapped));
     const sliced = deduped.slice(effectiveOffset, windowEndExclusive);
@@ -286,18 +254,5 @@ export async function POST(request: NextRequest) {
       total,
       enabled: true,
     });
-  } catch (error) {
-    logServerEvent({
-      category: "external",
-      action: "adzuna_provider_error",
-      level: "error",
-      meta: { error: error instanceof Error ? error.message : "unknown" },
-    });
-    void captureServerException(error, {
-      category: "external",
-      action: "adzuna_provider_error",
-      route: "/api/providers/adzuna/search",
-    });
-    return NextResponse.json({ jobs: [], total: 0, enabled: true }, { status: 500 });
-  }
-}
+  },
+);

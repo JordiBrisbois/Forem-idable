@@ -5,10 +5,7 @@ import {
   updateCoachApplicationNotes,
   type CoachImportDateFormat,
 } from "@/lib/server/coach";
-import {
-  coachImportRequestSchema,
-  coachNotesActionSchema,
-} from "@/lib/server/requestSchemas";
+import { coachImportRequestSchema, coachNotesActionSchema } from "@/lib/server/requestSchemas";
 import { parseRouteId } from "@/lib/server/routeParams";
 
 export const PATCH = withSessionHandler(
@@ -27,10 +24,10 @@ export const PATCH = withSessionHandler(
       actor: user,
       userId,
       jobId: body.jobId,
-      privateNoteContent: body.action === "save-private" ? body.content ?? "" : undefined,
+      privateNoteContent: body.action === "save-private" ? (body.content ?? "") : undefined,
       sharedNoteContent:
         body.action === "create-shared" || body.action === "update-shared"
-          ? body.content ?? ""
+          ? (body.content ?? "")
           : undefined,
       sharedNoteId:
         body.action === "update-shared" || body.action === "delete-shared"
@@ -41,7 +38,7 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json({ application });
-  }
+  },
 );
 
 export const POST = withSessionHandler(
@@ -79,5 +76,5 @@ export const POST = withSessionHandler(
       ignoredCount: imported.ignoredCount,
       applications: imported.applications,
     });
-  }
+  },
 );

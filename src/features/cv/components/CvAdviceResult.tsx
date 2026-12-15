@@ -5,11 +5,7 @@ import { Check, Copy, Lightbulb, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Separator } from "@/components/ui/separator";
 import type { CvAdviceResult } from "../types";
 
@@ -71,39 +67,42 @@ export function CvAdviceResultView({
       <p className="text-sm leading-6 text-foreground">{advice.summary}</p>
 
       <div className="grid gap-4 md:grid-cols-2">
-      {advice.strengths.length > 0 ? (
-        <section className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Sparkles className="size-4 text-primary" />
-            Points forts
-          </h3>
-          <ul className="space-y-2">
-            {advice.strengths.map((item) => (
-              <li key={`${item.label}-${item.evidence}`} className="rounded-lg bg-muted/40 p-2.5">
-                <p className="text-sm font-medium">{item.label}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{item.evidence}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {advice.strengths.length > 0 ? (
+          <section className="space-y-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+              <Sparkles className="size-4 text-primary" />
+              Points forts
+            </h3>
+            <ul className="space-y-2">
+              {advice.strengths.map((item) => (
+                <li key={`${item.label}-${item.evidence}`} className="rounded-lg bg-muted/40 p-2.5">
+                  <p className="text-sm font-medium">{item.label}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{item.evidence}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
-      {advice.gaps.length > 0 ? (
-        <section className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <TriangleAlert className="size-4 text-amber-600" />
-            Écarts à travailler
-          </h3>
-          <ul className="space-y-2">
-            {advice.gaps.map((item) => (
-              <li key={`${item.label}-${item.advice}`} className="rounded-lg bg-amber-500/10 p-2.5">
-                <p className="text-sm font-medium">{item.label}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{item.advice}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        {advice.gaps.length > 0 ? (
+          <section className="space-y-2">
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+              <TriangleAlert className="size-4 text-amber-600" />
+              Écarts à travailler
+            </h3>
+            <ul className="space-y-2">
+              {advice.gaps.map((item) => (
+                <li
+                  key={`${item.label}-${item.advice}`}
+                  className="rounded-lg bg-amber-500/10 p-2.5"
+                >
+                  <p className="text-sm font-medium">{item.label}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{item.advice}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
 
       {advice.missingKeywords.length > 0 ? (
@@ -176,8 +175,8 @@ export function CvAdviceResultView({
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Suggestions générées à partir du CV et de l&apos;offre. Vérifiez chaque élément avant
-        de l&apos;intégrer ; l&apos;IA ne vérifie ni vos diplômes ni les prérequis réglementaires.
+        Suggestions générées à partir du CV et de l&apos;offre. Vérifiez chaque élément avant de
+        l&apos;intégrer ; l&apos;IA ne vérifie ni vos diplômes ni les prérequis réglementaires.
       </p>
     </div>
   );

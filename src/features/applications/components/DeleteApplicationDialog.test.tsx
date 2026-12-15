@@ -31,7 +31,7 @@ describe("DeleteApplicationDialog", () => {
         onOpenChange={vi.fn()}
         onCancel={onCancel}
         onConfirm={onConfirm}
-      />
+      />,
     );
 
     expect(screen.getByText(/retirera Frontend Developer de votre suivi/i)).toBeInTheDocument();

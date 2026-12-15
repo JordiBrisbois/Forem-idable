@@ -4,12 +4,7 @@ import { KeyboardEvent, RefObject } from "react";
 import { History, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BooleanMode } from "@/types/search";
 
@@ -40,7 +35,7 @@ export function KeywordComposer({
     <div
       className={cn(
         "flex min-h-12 w-full flex-1 cursor-text flex-wrap items-center gap-2 border border-border bg-muted/20 p-2 px-4 transition-all focus-within:ring-2 focus-within:ring-primary/20",
-        keywords.length > 0 ? "rounded-2xl" : "rounded-full"
+        keywords.length > 0 ? "rounded-2xl" : "rounded-full",
       )}
       onClick={() => inputRef.current?.focus()}
     >
@@ -66,11 +61,8 @@ export function KeywordComposer({
         onKeyDown={onInputKeyDown}
         onBlur={onInputBlur}
         className="min-w-[80px] flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground/70"
-        placeholder={
-          keywords.length === 0
-            ? "Ex: développeur Namur CDI"
-            : "Ajouter un mot-clé..."
-        }        aria-label="Mots-clés de recherche"
+        placeholder={keywords.length === 0 ? "Ex: développeur Namur CDI" : "Ajouter un mot-clé..."}
+        aria-label="Mots-clés de recherche"
       />
 
       {historyCount > 0 && onOpenHistory ? (
@@ -105,13 +97,7 @@ export function KeywordComposer({
   );
 }
 
-function KeywordBadge({
-  keyword,
-  onRemove,
-}: {
-  keyword: string;
-  onRemove: () => void;
-}) {
+function KeywordBadge({ keyword, onRemove }: { keyword: string; onRemove: () => void }) {
   return (
     <Badge
       variant="secondary"
@@ -160,7 +146,7 @@ export function BooleanModeToggle({ booleanMode, onToggle }: BooleanModeTogglePr
           "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
           booleanMode === "OR"
             ? "bg-primary text-primary-foreground"
-            : "text-muted-foreground hover:text-foreground"
+            : "text-muted-foreground hover:text-foreground",
         )}
       >
         Au moins un
@@ -178,7 +164,7 @@ export function BooleanModeToggle({ booleanMode, onToggle }: BooleanModeTogglePr
           "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
           booleanMode === "AND"
             ? "bg-primary text-primary-foreground"
-            : "text-muted-foreground hover:text-foreground"
+            : "text-muted-foreground hover:text-foreground",
         )}
       >
         Tous les mots

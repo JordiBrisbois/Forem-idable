@@ -17,5 +17,5 @@ export const PATCH = withExternalHandler(
 
     await setBeneficiaryStage(userId, body.stage, body.reason, actor);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

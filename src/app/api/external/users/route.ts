@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { runtimeConfig } from "@/config/runtime";
 import { withExternalHandler } from "@/lib/server/apiHandler";
 import { buildUsersCsv, getExternalUsers } from "@/lib/server/externalApi";
-import { csvResponse, getRequestedFormat, parseExternalFilters } from "@/lib/server/externalApiRoute";
+import {
+  csvResponse,
+  getRequestedFormat,
+  parseExternalFilters,
+} from "@/lib/server/externalApiRoute";
 
 export const GET = withExternalHandler(
   { fallbackMessage: "Export utilisateurs impossible." },
@@ -11,10 +15,10 @@ export const GET = withExternalHandler(
     if (getRequestedFormat(request) === "csv") {
       return csvResponse(
         `${runtimeConfig.app.exportFilenamePrefix}-users.csv`,
-        buildUsersCsv(response.users)
+        buildUsersCsv(response.users),
       );
     }
 
     return NextResponse.json(response);
-  }
+  },
 );

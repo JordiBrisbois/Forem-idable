@@ -26,7 +26,7 @@ describe("assertPublicHttpUrl", () => {
     await expect(assertPublicHttpUrl("file:///etc/passwd")).rejects.toBeInstanceOf(UnsafeUrlError);
     await expect(assertPublicHttpUrl("ftp://example.com/")).rejects.toBeInstanceOf(UnsafeUrlError);
     await expect(assertPublicHttpUrl("https://user:pass@example.com/")).rejects.toBeInstanceOf(
-      UnsafeUrlError
+      UnsafeUrlError,
     );
   });
 
@@ -36,7 +36,7 @@ describe("assertPublicHttpUrl", () => {
 
   it("rejects hostnames that do not resolve", async () => {
     await expect(
-      assertPublicHttpUrl("https://this-host-does-not-exist.invalid/")
+      assertPublicHttpUrl("https://this-host-does-not-exist.invalid/"),
     ).rejects.toBeInstanceOf(UnsafeUrlError);
   });
 });

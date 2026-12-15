@@ -26,7 +26,7 @@ function deviceLabel(userAgent?: string | null): string {
 function formatDate(value: string): string {
   try {
     return new Intl.DateTimeFormat("fr-BE", { dateStyle: "medium", timeStyle: "short" }).format(
-      new Date(value)
+      new Date(value),
     );
   } catch {
     return value;
@@ -53,10 +53,9 @@ export function SessionsSection() {
   }, []);
 
   useEffect(() => {
-    // State is written after the awaited fetch, not during the effect body; the
-    // rule cannot see through the callback.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
+    queueMicrotask(() => {
+      void load();
+    });
   }, [load]);
 
   const revoke = async (sessionId: string) => {

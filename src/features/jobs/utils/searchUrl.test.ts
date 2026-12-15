@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fromSearchParams, parseSearchLocation, parseSearchView, toSearchParams, toSearchPath } from "./searchUrl";
+import {
+  fromSearchParams,
+  parseSearchLocation,
+  parseSearchView,
+  toSearchParams,
+  toSearchPath,
+} from "./searchUrl";
 import { DEFAULT_SEARCH_VIEW, SearchQuery, SearchView } from "@/types/search";
 
 describe("searchUrl utils", () => {
@@ -113,7 +119,14 @@ describe("around me in the URL", () => {
       sort: "date",
       page: 1,
       pageSize: 15,
-      filters: { regimes: [], sectors: [], languages: [], experience: [], education: [], remote: false },
+      filters: {
+        regimes: [],
+        sectors: [],
+        languages: [],
+        experience: [],
+        education: [],
+        remote: false,
+      },
       near: { lat: 50.47, lon: 4.87, radiusKm: 25 },
     };
 
@@ -133,7 +146,12 @@ describe("around me in the URL", () => {
 
 describe("offer in the URL", () => {
   it("round-trips the open panel", () => {
-    const query: SearchQuery = { keywords: ["react"], locations: [], booleanMode: "OR", goal: "job" };
+    const query: SearchQuery = {
+      keywords: ["react"],
+      locations: [],
+      booleanMode: "OR",
+      goal: "job",
+    };
     const view = { ...DEFAULT_SEARCH_VIEW };
 
     const path = toSearchPath("/", query, view, "2164057");

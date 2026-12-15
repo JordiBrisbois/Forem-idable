@@ -62,7 +62,12 @@ export const SCOUT_CATEGORIES: Record<string, string> = {
   "shop=funeral_directors": "Pompes funèbres",
 };
 
-export function buildOverpassQuery(categories: string[], radius: number, lat: number, lon: number): string {
+export function buildOverpassQuery(
+  categories: string[],
+  radius: number,
+  lat: number,
+  lon: number,
+): string {
   const filters = categories
     .map((cat) => {
       const [key, val] = cat.split("=");
@@ -79,7 +84,7 @@ export function buildOverpassQuery(categories: string[], radius: number, lat: nu
 
 export async function queryOverpass(
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<OverpassElement[]> {
   for (const endpoint of OVERPASS_URLS) {
     try {

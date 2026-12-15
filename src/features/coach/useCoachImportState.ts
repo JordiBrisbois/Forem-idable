@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Papa from "papaparse";
 import { normalizeContractType } from "@/lib/contractType";
+import { downloadBlob } from "@/lib/download";
 import {
   CoachImportFieldKey,
   detectCoachImportFieldMapping,
@@ -19,7 +20,7 @@ import {
 interface UseCoachImportStateOptions {
   onImport: (
     rows: Array<Record<CoachImportFieldKey, string>>,
-    dateFormat: ImportDateFormat
+    dateFormat: ImportDateFormat,
   ) => Promise<CoachImportSummary | null>;
 }
 
@@ -43,7 +44,9 @@ export function useCoachImportState({ onImport }: UseCoachImportStateOptions) {
     for (const row of rows) {
       const company = (row[mapping.company] ?? "").trim().toLowerCase();
       const title = (row[mapping.title] ?? "").trim().toLowerCase();
-      const appliedAt = mapping.appliedAt ? (row[mapping.appliedAt] ?? "").trim().toLowerCase() : "";
+      const appliedAt = mapping.appliedAt
+        ? (row[mapping.appliedAt] ?? "").trim().toLowerCase()
+        : "";
       if (!company || !title) continue;
 
       const fingerprint = `${company}|${title}|${appliedAt}`;
@@ -99,13 +102,7 @@ export function useCoachImportState({ onImport }: UseCoachImportStateOptions) {
       },
     ]);
 
-    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "modele-import-suivi.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadBlob("\uFEFF" + csv, "modele-import-suivi.csv", "text/csv;charset=utf-8;");
   }, []);
 
   const handleFile = useCallback(async (file: File | null) => {
@@ -129,7 +126,7 @@ export function useCoachImportState({ onImport }: UseCoachImportStateOptions) {
 
     const nextHeaders = parsed.meta.fields ?? [];
     const cleanedRows = parsed.data.filter((row) =>
-      Object.values(row).some((value) => (value ?? "").toString().trim() !== "")
+      Object.values(row).some((value) => (value ?? "").toString().trim() !== ""),
     );
 
     if (nextHeaders.length === 0 || cleanedRows.length === 0) {
@@ -172,14 +169,14 @@ export function useCoachImportState({ onImport }: UseCoachImportStateOptions) {
         company: row[mapping.company] ?? "",
         contractType: mapping.contractType ? normalizeContractType(row[mapping.contractType]) : "",
         title: row[mapping.title] ?? "",
-        location: mapping.location ? row[mapping.location] ?? "" : "",
-        appliedAt: mapping.appliedAt ? row[mapping.appliedAt] ?? "" : "",
+        location: mapping.location ? (row[mapping.location] ?? "") : "",
+        appliedAt: mapping.appliedAt ? (row[mapping.appliedAt] ?? "") : "",
         status: mapping.status
           ? normalizeCoachImportedStatus(row[mapping.status] ?? "") ||
             statusOverrides[(row[mapping.status] ?? "").trim()] ||
             ""
           : "",
-        notes: mapping.notes ? row[mapping.notes] ?? "" : "",
+        notes: mapping.notes ? (row[mapping.notes] ?? "") : "",
       }))
       .filter((row) => row.company.trim() && row.title.trim());
 

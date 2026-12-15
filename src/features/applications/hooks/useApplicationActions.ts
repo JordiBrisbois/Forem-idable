@@ -20,7 +20,7 @@ interface UseApplicationActionsOptions {
     persistInterview: (
       jobId: string,
       interviewAt: string,
-      interviewDetails?: string
+      interviewDetails?: string,
     ) => Promise<boolean>;
     persistInterviewClear: (jobId: string) => Promise<boolean>;
     persistFollowUpDone: (jobId: string) => Promise<boolean>;
@@ -54,18 +54,18 @@ export function useApplicationActions({
 
   const selectedApplication = useMemo(
     () => applications.find((entry) => entry.job.id === dialogs.detailsJobId) ?? null,
-    [applications, dialogs.detailsJobId]
+    [applications, dialogs.detailsJobId],
   );
   const deleteApplication = useMemo(
     () => applications.find((entry) => entry.job.id === dialogs.deleteJobId) ?? null,
-    [applications, dialogs.deleteJobId]
+    [applications, dialogs.deleteJobId],
   );
 
   const currentNotesDraft = selectedApplication
-    ? drafts.notesDrafts[selectedApplication.job.id] ?? (selectedApplication.notes ?? "")
+    ? (drafts.notesDrafts[selectedApplication.job.id] ?? selectedApplication.notes ?? "")
     : "";
   const currentProofsDraft = selectedApplication
-    ? drafts.proofsDrafts[selectedApplication.job.id] ?? (selectedApplication.proofs ?? "")
+    ? (drafts.proofsDrafts[selectedApplication.job.id] ?? selectedApplication.proofs ?? "")
     : "";
 
   const openDetails = useCallback(
@@ -73,7 +73,7 @@ export function useApplicationActions({
       dialogs.openDetails(jobId);
       markCoachUpdateSeen(applications.find((entry) => entry.job.id === jobId) ?? null);
     },
-    [applications, dialogs, markCoachUpdateSeen]
+    [applications, dialogs, markCoachUpdateSeen],
   );
 
   const applyStatus = useCallback(
@@ -100,7 +100,7 @@ export function useApplicationActions({
             const saved = await persistInterview(
               jobId,
               existing.interviewAt,
-              existing.interviewDetails ?? undefined
+              existing.interviewDetails ?? undefined,
             );
             if (!saved) notifyActionError("Impossible de mettre à jour l'entretien.");
           } else {
@@ -127,7 +127,7 @@ export function useApplicationActions({
       persistInterview,
       persistRejected,
       setInterviewForm,
-    ]
+    ],
   );
 
   const saveSelectedNotes = useCallback(async () => {
@@ -173,7 +173,7 @@ export function useApplicationActions({
         }
       })();
     },
-    [notifyActionError, persistFollowUpDone]
+    [notifyActionError, persistFollowUpDone],
   );
 
   return {

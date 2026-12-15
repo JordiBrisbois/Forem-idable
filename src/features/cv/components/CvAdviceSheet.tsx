@@ -26,11 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import {
-  Sheet,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import {
   SheetPanel,
   SheetPanelBody,
@@ -66,8 +62,7 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
 
   const status = advisor.status;
   const profiles = status?.profiles ?? [];
-  const profile =
-    profiles.find((item) => item.id === advisor.selectedProfileId) ?? null;
+  const profile = profiles.find((item) => item.id === advisor.selectedProfileId) ?? null;
   const quota = status?.quota;
   const canAnalyze =
     Boolean(profile) &&
@@ -117,7 +112,10 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
           ) : null}
 
           {advisor.error ? (
-            <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+            >
               {advisor.error}
             </div>
           ) : null}
@@ -180,8 +178,8 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Supprimer ce CV ?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Le texte de ce CV et ses conseils seront supprimés. Cette
-                                  action est définitive.
+                                  Le texte de ce CV et ses conseils seront supprimés. Cette action
+                                  est définitive.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
@@ -252,8 +250,8 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                         className="mt-0.5"
                       />
                       <span>
-                        J&apos;accepte que mon CV soit analysé par le prestataire d&apos;IA de
-                        cette instance. Je peux supprimer mon CV à tout moment.
+                        J&apos;accepte que mon CV soit analysé par le prestataire d&apos;IA de cette
+                        instance. Je peux supprimer mon CV à tout moment.
                       </span>
                     </label>
 
@@ -312,17 +310,17 @@ export function CvAdviceSheet({ advisor, open, onOpenChange }: CvAdviceSheetProp
                         {quota?.daily.remaining ?? 0} analyse
                         {(quota?.daily.remaining ?? 0) > 1 ? "s" : ""} aujourd&apos;hui
                       </Badge>
-                      <Badge variant="outline">
-                        {quota?.monthly.remaining ?? 0} ce mois
-                      </Badge>
+                      <Badge variant="outline">{quota?.monthly.remaining ?? 0} ce mois</Badge>
                       {quota?.source ? <Badge variant="secondary">{quota.source}</Badge> : null}
                     </div>
                     <Button
                       type="button"
-                      onClick={() => void advisor.analyze(includeLetter).then((ok) => {
-                        if (!ok) return;
-                        toast.success("Conseil CV généré.");
-                      })}
+                      onClick={() =>
+                        void advisor.analyze(includeLetter).then((ok) => {
+                          if (!ok) return;
+                          toast.success("Conseil CV généré.");
+                        })
+                      }
                       disabled={!canAnalyze}
                     >
                       {advisor.isAnalyzing ? (

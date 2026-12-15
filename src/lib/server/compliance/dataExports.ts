@@ -9,7 +9,9 @@ import {
   type DataExportRequestSummary,
 } from "@/lib/server/compliance/shared";
 
-export async function listUserDataExportRequests(userId: number): Promise<DataExportRequestSummary[]> {
+export async function listUserDataExportRequests(
+  userId: number,
+): Promise<DataExportRequestSummary[]> {
   await ensureDatabase();
   if (!orm) throw new Error("Database unavailable");
 
@@ -66,7 +68,7 @@ async function buildUserDataExport(userId: number) {
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [userId]
+    [userId],
   );
   const user = userResult.rows[0] ?? null;
 
@@ -77,7 +79,7 @@ async function buildUserDataExport(userId: number) {
          FROM user_search_history
          WHERE user_id = $1
          ORDER BY position ASC, created_at ASC`,
-        [userId]
+        [userId],
       ),
       db.query(
         `SELECT g.id, g.name, m.created_at AS joined_at
@@ -85,7 +87,7 @@ async function buildUserDataExport(userId: number) {
          INNER JOIN coach_groups g ON g.id = m.group_id
          WHERE m.user_id = $1
          ORDER BY g.name ASC`,
-        [userId]
+        [userId],
       ),
       db.query(
         `SELECT g.id, g.name, c.created_at AS assigned_at
@@ -93,7 +95,7 @@ async function buildUserDataExport(userId: number) {
          INNER JOIN coach_groups g ON g.id = c.group_id
          WHERE c.user_id = $1
          ORDER BY g.name ASC`,
-        [userId]
+        [userId],
       ),
       db.query(
         `SELECT a.*, aj.provider, aj.external_job_id, aj.title, aj.company, aj.location, aj.contract_type,
@@ -102,14 +104,14 @@ async function buildUserDataExport(userId: number) {
          LEFT JOIN application_jobs aj ON aj.application_id = a.id
          WHERE a.user_id = $1
          ORDER BY a.updated_at DESC, a.id DESC`,
-        [userId]
+        [userId],
       ),
       db.query(
         `SELECT id, name, key_prefix, last_four, created_at, expires_at, last_used_at, revoked_at
          FROM api_keys
          WHERE user_id = $1
          ORDER BY created_at DESC`,
-        [userId]
+        [userId],
       ),
       db.query(
         `SELECT c.id, c.type, c.group_id, c.direct_user_a_id, c.direct_user_b_id, c.created_by_user_id,
@@ -118,7 +120,7 @@ async function buildUserDataExport(userId: number) {
          INNER JOIN conversations c ON c.id = cp.conversation_id
          WHERE cp.user_id = $1
          ORDER BY c.last_message_at DESC`,
-        [userId]
+        [userId],
       ),
     ]);
 
@@ -144,7 +146,7 @@ async function buildUserDataExport(userId: number) {
            FROM application_private_notes
            WHERE application_id = ANY($1::bigint[])
            ORDER BY updated_at DESC`,
-          [applicationIds]
+          [applicationIds],
         )
       : Promise.resolve({ rows: [] }),
     applicationIds.length
@@ -154,7 +156,7 @@ async function buildUserDataExport(userId: number) {
            INNER JOIN application_private_notes n ON n.id = c.private_note_id
            WHERE n.application_id = ANY($1::bigint[])
            ORDER BY c.added_at ASC`,
-          [applicationIds]
+          [applicationIds],
         )
       : Promise.resolve({ rows: [] }),
     applicationIds.length
@@ -163,7 +165,7 @@ async function buildUserDataExport(userId: number) {
            FROM application_shared_notes
            WHERE application_id = ANY($1::bigint[])
            ORDER BY updated_at DESC`,
-          [applicationIds]
+          [applicationIds],
         )
       : Promise.resolve({ rows: [] }),
     applicationIds.length
@@ -173,7 +175,7 @@ async function buildUserDataExport(userId: number) {
            INNER JOIN application_shared_notes n ON n.id = c.shared_note_id
            WHERE n.application_id = ANY($1::bigint[])
            ORDER BY c.added_at ASC`,
-          [applicationIds]
+          [applicationIds],
         )
       : Promise.resolve({ rows: [] }),
     conversationIds.length
@@ -185,7 +187,7 @@ async function buildUserDataExport(userId: number) {
            FROM conversation_participants
            WHERE conversation_id = ANY($1::bigint[])
            ORDER BY joined_at ASC`,
-          [conversationIds, userId]
+          [conversationIds, userId],
         )
       : Promise.resolve({ rows: [] }),
     conversationIds.length
@@ -197,7 +199,7 @@ async function buildUserDataExport(userId: number) {
            FROM conversation_messages
            WHERE conversation_id = ANY($1::bigint[])
            ORDER BY created_at ASC, id ASC`,
-          [conversationIds, userId]
+          [conversationIds, userId],
         )
       : Promise.resolve({ rows: [] }),
     conversationIds.length
@@ -206,7 +208,7 @@ async function buildUserDataExport(userId: number) {
            FROM conversation_reads
            WHERE conversation_id = ANY($1::bigint[])
              AND user_id = $2`,
-          [conversationIds, userId]
+          [conversationIds, userId],
         )
       : Promise.resolve({ rows: [] }),
   ]);

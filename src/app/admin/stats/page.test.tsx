@@ -60,9 +60,6 @@ describe("admin stats page", () => {
     expect(screen.getByText(/offres sans coordonnées/i)).toBeVisible();
     expect(screen.getByText(/couverture et instantané/i)).toBeVisible();
     expect(screen.getByRole("button", { name: /recalculer/i })).toBeVisible();
-    expect(screen.getByRole("link", { name: /page publique/i })).toHaveAttribute(
-      "href",
-      "/stats"
-    );
+    expect(screen.getByRole("link", { name: /page publique/i })).toHaveAttribute("href", "/stats");
   });
 });

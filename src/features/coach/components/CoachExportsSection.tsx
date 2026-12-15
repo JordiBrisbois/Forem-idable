@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SectionHeader } from "@/components/section-header";
+import { downloadBlob } from "@/lib/download";
 import type { CoachGroupSummary } from "@/types/coach";
 
 export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] }) {
@@ -35,17 +36,10 @@ export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] })
         return;
       }
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download =
-        response.headers
-          .get("Content-Disposition")
-          ?.match(/filename="([^"]+)"/)?.[1] ?? `export.${format}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      const filename =
+        response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ??
+        `export.${format}`;
+      downloadBlob(blob, filename);
       toast.success("Export généré.");
     } catch {
       toast.error("Export impossible.");
@@ -69,8 +63,8 @@ export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] })
             Classeur de suivi
           </CardTitle>
           <CardDescription>
-            Le fichier reprend les mêmes participants que la vue coach, avec les feuilles
-            Synthèse, Participants, Candidatures et Suivi.
+            Le fichier reprend les mêmes participants que la vue coach, avec les feuilles Synthèse,
+            Participants, Candidatures et Suivi.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -124,8 +118,8 @@ export function CoachExportsSection({ groups }: { groups: CoachGroupSummary[] })
         <CardHeader>
           <CardTitle className="text-base">API et intégrations</CardTitle>
           <CardDescription>
-            Les mêmes données peuvent être lues par API avec une clé dédiée, pour un CRM,
-            un tableur connecté ou un script d&apos;import.
+            Les mêmes données peuvent être lues par API avec une clé dédiée, pour un CRM, un tableur
+            connecté ou un script d&apos;import.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">

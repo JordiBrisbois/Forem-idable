@@ -4,12 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import {
@@ -54,11 +49,11 @@ export function CoachParticipantsTable({
 
   const cohortOptions = useMemo(
     () => Array.from(new Set(users.flatMap((user) => user.groupNames))).sort(),
-    [users]
+    [users],
   );
   const stageOptions = useMemo(
     () => Array.from(new Set(users.map((user) => user.beneficiaryStage))).sort(),
-    [users]
+    [users],
   );
 
   const filtered = useMemo(() => {
@@ -76,7 +71,9 @@ export function CoachParticipantsTable({
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
-  const visible = compact ? filtered.slice(0, 8) : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const visible = compact
+    ? filtered.slice(0, 8)
+    : filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   if (users.length === 0) {
     return (
@@ -108,18 +105,32 @@ export function CoachParticipantsTable({
               aria-label="Rechercher un participant"
             />
           </div>
-          <Select value={cohort} onValueChange={(value) => { setCohort(value); setPage(1); }}>
+          <Select
+            value={cohort}
+            onValueChange={(value) => {
+              setCohort(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-48" aria-label="Filtrer par cohorte">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Toutes les cohortes</SelectItem>
               {cohortOptions.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Select value={stage} onValueChange={(value) => { setStage(value); setPage(1); }}>
+          <Select
+            value={stage}
+            onValueChange={(value) => {
+              setStage(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-44" aria-label="Filtrer par étape">
               <SelectValue />
             </SelectTrigger>
@@ -127,7 +138,9 @@ export function CoachParticipantsTable({
               <SelectItem value="all">Toutes les étapes</SelectItem>
               {stageOptions.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {stageLabels?.[value] ?? BENEFICIARY_STAGE_LABELS[value as BeneficiaryStage] ?? value}
+                  {stageLabels?.[value] ??
+                    BENEFICIARY_STAGE_LABELS[value as BeneficiaryStage] ??
+                    value}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -172,7 +185,9 @@ export function CoachParticipantsTable({
                     {user.groupNames.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {user.groupNames.map((name) => (
-                          <Badge key={name} variant="outline">{name}</Badge>
+                          <Badge key={name} variant="outline">
+                            {name}
+                          </Badge>
                         ))}
                       </div>
                     ) : (
@@ -188,7 +203,9 @@ export function CoachParticipantsTable({
                   <TableCell className="hidden lg:table-cell">
                     {user.applicationCount}
                     {user.dueCount > 0 ? (
-                      <Badge variant="warning" className="ml-2">{user.dueCount} à relancer</Badge>
+                      <Badge variant="warning" className="ml-2">
+                        {user.dueCount} à relancer
+                      </Badge>
                     ) : null}
                   </TableCell>
                   <TableCell className="hidden xl:table-cell text-xs text-muted-foreground">

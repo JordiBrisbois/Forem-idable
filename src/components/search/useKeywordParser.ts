@@ -27,9 +27,7 @@ function splitKeywords(value: string): string[] {
 }
 
 function appendKeywords(currentKeywords: string[], rawValue: string): string[] {
-  const nextKeywords = splitKeywords(rawValue).filter(
-    (item) => !currentKeywords.includes(item)
-  );
+  const nextKeywords = splitKeywords(rawValue).filter((item) => !currentKeywords.includes(item));
   if (nextKeywords.length === 0) return currentKeywords;
   return [...currentKeywords, ...nextKeywords];
 }
@@ -56,9 +54,7 @@ function extractCommittedKeywords(value: string): { committed: string[]; remaind
   };
 }
 
-export function useKeywordParser(
-  initialKeywords: string[] = []
-): UseKeywordParserReturn {
+export function useKeywordParser(initialKeywords: string[] = []): UseKeywordParserReturn {
   const [keywords, setKeywords] = useState<string[]>(initialKeywords);
   const [inputValue, setInputValue] = useState("");
 
@@ -76,10 +72,7 @@ export function useKeywordParser(
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (
-        (event.key === "Enter" || event.key === " " || event.key === ",") &&
-        inputValue.trim()
-      ) {
+      if ((event.key === "Enter" || event.key === " " || event.key === ",") && inputValue.trim()) {
         event.preventDefault();
         const next = appendKeywords(keywords, inputValue);
         setKeywords(next);
@@ -88,7 +81,7 @@ export function useKeywordParser(
         setKeywords((current) => current.slice(0, -1));
       }
     },
-    [inputValue, keywords]
+    [inputValue, keywords],
   );
 
   const addKeyword = useCallback((kw: string) => {
@@ -106,12 +99,9 @@ export function useKeywordParser(
       setInputValue("");
       return [...keywords];
     }
-    const pendingKeywords = splitKeywords(pendingText).filter(
-      (item) => !keywords.includes(item)
-    );
-    const finalKeywords = pendingKeywords.length > 0
-      ? [...keywords, ...pendingKeywords]
-      : [...keywords];
+    const pendingKeywords = splitKeywords(pendingText).filter((item) => !keywords.includes(item));
+    const finalKeywords =
+      pendingKeywords.length > 0 ? [...keywords, ...pendingKeywords] : [...keywords];
     setKeywords(finalKeywords);
     setInputValue("");
     return finalKeywords;

@@ -32,7 +32,7 @@ describe("AdminAiQuotasSection", () => {
 
   it("renders plans, groups and hard caps", async () => {
     vi.spyOn(global, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(payload), { status: 200 })
+      new Response(JSON.stringify(payload), { status: 200 }),
     );
 
     const queryClient = new QueryClient({
@@ -42,7 +42,7 @@ describe("AdminAiQuotasSection", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <AdminAiQuotasSection />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await waitFor(() => expect(screen.getByText("Limites du conseil CV")).toBeVisible());

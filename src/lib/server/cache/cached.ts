@@ -8,9 +8,7 @@ export type LoaderFailure = {
   budgetRemaining?: number;
 };
 
-export type LoaderResult<T> =
-  | { ok: true; value: T; budgetRemaining?: number }
-  | LoaderFailure;
+export type LoaderResult<T> = { ok: true; value: T; budgetRemaining?: number } | LoaderFailure;
 
 export type CachedResult<T> =
   | {
@@ -43,7 +41,7 @@ export async function cachedResource<T>(
   store: CacheStore,
   key: string,
   options: CachedResourceOptions,
-  loader: () => Promise<LoaderResult<T>>
+  loader: () => Promise<LoaderResult<T>>,
 ): Promise<CachedResult<T>> {
   const lookup = await store.get<T>(key);
 

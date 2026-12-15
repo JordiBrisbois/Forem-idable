@@ -44,7 +44,10 @@ const snapshot = {
     {
       region: "Wallonie",
       total: 12000,
-      languages: [{ key: "francais", count: 11000 }, { key: "neerlandais", count: 3000 }],
+      languages: [
+        { key: "francais", count: 11000 },
+        { key: "neerlandais", count: 3000 },
+      ],
     },
   ],
   detailsCached: 180,
@@ -59,7 +62,7 @@ describe("stats page", () => {
         observe() {}
         unobserve() {}
         disconnect() {}
-      }
+      },
     );
   });
 
@@ -73,7 +76,7 @@ describe("stats page", () => {
     render(await StatsPage({ searchParams: Promise.resolve({}) }));
 
     expect(
-      screen.getByRole("heading", { name: /le marché du travail en chiffres/i })
+      screen.getByRole("heading", { name: /le marché du travail en chiffres/i }),
     ).toBeVisible();
     expect(screen.getByText("Offres ouvertes")).toBeVisible();
     expect(screen.getByText("Types de contrat")).toBeVisible();

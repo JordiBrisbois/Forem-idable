@@ -38,7 +38,7 @@ async function database() {
 
 async function groupCount(
   db: Awaited<ReturnType<typeof database>>,
-  query: ReturnType<typeof sql>
+  query: ReturnType<typeof sql>,
 ): Promise<Record<string, number>> {
   const result = await db.execute<{ key: string | null; count: number }>(query);
   const record: Record<string, number> = {};
@@ -54,7 +54,7 @@ async function groupCount(
 
 async function scalar(
   db: Awaited<ReturnType<typeof database>>,
-  query: ReturnType<typeof sql>
+  query: ReturnType<typeof sql>,
 ): Promise<number> {
   const result = await db.execute<{ value: number }>(query);
   return Number(result.rows[0]?.value ?? 0);
@@ -71,7 +71,7 @@ async function scalar(
  */
 async function computeJobFamilies(
   db: Awaited<ReturnType<typeof database>>,
-  where: SQL
+  where: SQL,
 ): Promise<Record<string, number>> {
   const result = await db.execute<{ title: string; metier: string | null; count: number }>(sql`
     select title, metier, count(*)::int as count
@@ -114,7 +114,7 @@ const REGION_LABEL_PATTERN = /wallonie|flandre|vlaanderen|bruxelles|belgique|r[�
 
 function filterRegionLabels(record: Record<string, number>): Record<string, number> {
   return Object.fromEntries(
-    Object.entries(record).filter(([key]) => !REGION_LABEL_PATTERN.test(key))
+    Object.entries(record).filter(([key]) => !REGION_LABEL_PATTERN.test(key)),
   );
 }
 
@@ -125,12 +125,12 @@ function filtersWhere(filters: OfferStatsFilters): SQL {
   if (filters.contracts.length > 0) {
     const values = sql.join(
       filters.contracts.map((contract) => sql`${contract}`),
-      sql`, `
+      sql`, `,
     );
     clauses.push(
       filters.excludeContracts
         ? sql`contract_type not in (${values})`
-        : sql`contract_type in (${values})`
+        : sql`contract_type in (${values})`,
     );
   }
 
@@ -143,7 +143,7 @@ function filtersWhere(filters: OfferStatsFilters): SQL {
 
 async function computeLanguagesByRegion(
   db: Awaited<ReturnType<typeof database>>,
-  where: SQL
+  where: SQL,
 ): Promise<RegionalLanguages[]> {
   const result = await db.execute<{
     region: string;
@@ -183,7 +183,7 @@ async function computeLanguagesByRegion(
 
 export async function computeTodaySnapshot(
   now = new Date(),
-  filters: OfferStatsFilters = EMPTY_STATS_FILTERS
+  filters: OfferStatsFilters = EMPTY_STATS_FILTERS,
 ): Promise<OfferStatsSnapshot> {
   const db = await database();
   // The day is computed once, from the caller, and used for every "today"
@@ -196,42 +196,45 @@ export async function computeTodaySnapshot(
     scalar(db, sql`select count(*)::int as value from forem_offers where true ${where}`),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where first_seen_at::date = ${day}::date ${where}`
+      sql`select count(*)::int as value from forem_offers where first_seen_at::date = ${day}::date ${where}`,
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where publication_date::date = ${day}::date ${where}`
+      sql`select count(*)::int as value from forem_offers where publication_date::date = ${day}::date ${where}`,
     ),
-    scalar(db, sql`select count(*)::int as value from forem_offers where ${expiringCondition(day)} ${where}`),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`
+      sql`select count(*)::int as value from forem_offers where ${expiringCondition(day)} ${where}`,
+    ),
+    scalar(
+      db,
+      sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`,
     ),
   ]);
 
   const [byContract, byRegime, byRegion, bySector, byJobFamily, byLanguage, rawByCommune] =
     await Promise.all([
-    groupCount(
-      db,
-      sql`select contract_type as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc limit ${TOP_SECTORS}`
-    ),
-    groupCount(
-      db,
-      sql`select coalesce(nullif(trim(regime), ''), 'Non précisé') as key, count(*)::int as count
-          from forem_offers where true ${where} group by 1 order by 2 desc`
-    ),
-    groupCount(
-      db,
-      sql`select ${regionExpression()} as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc`
-    ),
-    groupCount(
-      db,
-      // Sectors are stored accent- and case-stripped by the sync but the legacy
-      // backfill only lower-cased them, so the same sector can exist twice
-      // ("Autres services personnels" / "autres services personnels"). Grouping
-      // on a normalised key merges those variants, and counting distinct offers
-      // per key stops one offer with duplicated labels from being counted twice.
-      sql`select key, count(*)::int as count
+      groupCount(
+        db,
+        sql`select contract_type as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc limit ${TOP_SECTORS}`,
+      ),
+      groupCount(
+        db,
+        sql`select coalesce(nullif(trim(regime), ''), 'Non précisé') as key, count(*)::int as count
+          from forem_offers where true ${where} group by 1 order by 2 desc`,
+      ),
+      groupCount(
+        db,
+        sql`select ${regionExpression()} as key, count(*)::int as count from forem_offers where true ${where} group by 1 order by 2 desc`,
+      ),
+      groupCount(
+        db,
+        // Sectors are stored accent- and case-stripped by the sync but the legacy
+        // backfill only lower-cased them, so the same sector can exist twice
+        // ("Autres services personnels" / "autres services personnels"). Grouping
+        // on a normalised key merges those variants, and counting distinct offers
+        // per key stops one offer with duplicated labels from being counted twice.
+        sql`select key, count(*)::int as count
           from (
             select distinct offer_id,
               trim(regexp_replace(
@@ -242,22 +245,22 @@ export async function computeTodaySnapshot(
             where length(trim(sector)) > 0 ${where}
           ) normalized
           where length(key) > 0
-          group by 1 order by 2 desc limit ${TOP_SECTORS}`
-    ),
-    computeJobFamilies(db, where),
-    groupCount(
-      db,
-      sql`select lang as key, count(*)::int as count
+          group by 1 order by 2 desc limit ${TOP_SECTORS}`,
+      ),
+      computeJobFamilies(db, where),
+      groupCount(
+        db,
+        sql`select lang as key, count(*)::int as count
           from forem_offers, unnest(languages) as lang
           where length(trim(lang)) > 0 ${where}
-          group by 1 order by 2 desc limit ${TOP_SECTORS}`
-    ),
-    groupCount(
-      db,
-      // `location_label` sometimes holds a region ("Wallonie") rather than a
-      // commune; preferring the first locality and excluding region names keeps
-      // the chart honest.
-      sql`select initcap(coalesce(nullif(trim(localities[1]), ''), nullif(trim(location_label), ''))) as key,
+          group by 1 order by 2 desc limit ${TOP_SECTORS}`,
+      ),
+      groupCount(
+        db,
+        // `location_label` sometimes holds a region ("Wallonie") rather than a
+        // commune; preferring the first locality and excluding region names keeps
+        // the chart honest.
+        sql`select initcap(coalesce(nullif(trim(localities[1]), ''), nullif(trim(location_label), ''))) as key,
                  count(*)::int as count
           from forem_offers
           where coalesce(localities[1], location_label) not ilike any (
@@ -265,9 +268,9 @@ export async function computeTodaySnapshot(
                 )
             and length(trim(coalesce(nullif(trim(localities[1]), ''), nullif(trim(location_label), '')))) > 0
             ${where}
-          group by 1 order by 2 desc limit ${TOP_COMMUNES}`
-    ),
-  ]);
+          group by 1 order by 2 desc limit ${TOP_COMMUNES}`,
+      ),
+    ]);
 
   // Belt and braces: the SQL already excludes region labels, but a locality
   // literally named after a region must never appear in the communes ranking.
@@ -479,33 +482,30 @@ export async function getAdminQualityStats(): Promise<AdminQualityStats> {
     scalar(db, sql`select count(*)::int as value from forem_offers`),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`
+      sql`select count(*)::int as value from forem_offer_details where detail ->> 'source' = 'forem-detail-api'`,
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where latitude is null or longitude is null`
+      sql`select count(*)::int as value from forem_offers where latitude is null or longitude is null`,
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where company is null or length(trim(company)) = 0`
+      sql`select count(*)::int as value from forem_offers where company is null or length(trim(company)) = 0`,
+    ),
+    scalar(db, sql`select count(*)::int as value from forem_offers where publication_date is null`),
+    scalar(
+      db,
+      sql`select count(*)::int as value from forem_offers where length(trim(location_label)) = 0`,
     ),
     scalar(
       db,
-      sql`select count(*)::int as value from forem_offers where publication_date is null`
-    ),
-    scalar(
-      db,
-      sql`select count(*)::int as value from forem_offers where length(trim(location_label)) = 0`
-    ),
-    scalar(
-      db,
-      sql`select count(*)::int as value from forem_offers where source_synced_at < now() - interval '36 hours'`
+      sql`select count(*)::int as value from forem_offers where source_synced_at < now() - interval '36 hours'`,
     ),
     scalar(
       db,
       sql`select count(*)::int as value from forem_offers where ${expiringCondition(
-        new Date().toISOString().slice(0, 10)
-      )}`
+        new Date().toISOString().slice(0, 10),
+      )}`,
     ),
   ]);
 
@@ -534,7 +534,7 @@ async function computeFilteredHistory(
   db: Awaited<ReturnType<typeof database>>,
   filters: OfferStatsFilters,
   now: Date,
-  days = HISTORY_DAYS
+  days = HISTORY_DAYS,
 ): Promise<DailyPoint[]> {
   const end = now.toISOString().slice(0, 10);
   const where = filtersWhere(filters);
@@ -550,7 +550,7 @@ async function computeFilteredHistory(
   `);
 
   const counts = new Map(
-    result.rows.map((row) => [String(row.day).slice(0, 10), Number(row.count)])
+    result.rows.map((row) => [String(row.day).slice(0, 10), Number(row.count)]),
   );
   const endDate = new Date(`${end}T12:00:00Z`);
   const points: DailyPoint[] = [];
@@ -631,7 +631,7 @@ async function computeStats(filters: OfferStatsFilters): Promise<OfferStats> {
 
 export async function getOfferStatsCached(
   filters: OfferStatsFilters = EMPTY_STATS_FILTERS,
-  ttlMs = STATS_MEMORY_TTL_MS
+  ttlMs = STATS_MEMORY_TTL_MS,
 ): Promise<OfferStats> {
   const key = statsFiltersKey(filters);
   const memory = statsMemoryCache.get(key);

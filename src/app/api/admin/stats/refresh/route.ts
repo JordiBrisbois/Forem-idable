@@ -22,5 +22,5 @@ export const POST = withSessionHandler(
       totalOffers: snapshot.totalOffers,
       computedAt: snapshot.computedAt,
     });
-  }
+  },
 );

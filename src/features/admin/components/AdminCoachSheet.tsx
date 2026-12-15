@@ -26,9 +26,7 @@ export function AdminCoachSheet({ coach, groups, onOpenChange, onDemote }: Admin
   const coachedCohorts = coach
     ? groups.filter((group) => group.coaches.some((entry) => entry.id === coach.id))
     : [];
-  const managedCohorts = coach
-    ? groups.filter((group) => group.managerCoachId === coach.id)
-    : [];
+  const managedCohorts = coach ? groups.filter((group) => group.managerCoachId === coach.id) : [];
 
   return (
     <Sheet open={Boolean(coach)} onOpenChange={onOpenChange}>

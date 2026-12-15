@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { resetSeenOffersForTests, useSeenOffers } from "./useSeenOffers";
 
-const STORAGE_KEY = "forem_idable_seen_offers";
+const STORAGE_KEY = STORAGE_KEYS.seenOffers;
 
 describe("useSeenOffers", () => {
   beforeEach(() => {

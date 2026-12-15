@@ -26,16 +26,9 @@ import {
 import { CoachUserPrivateNoteSection } from "@/features/coach/components/CoachUserPrivateNoteSection";
 import { CoachUserSharedNotesSection } from "@/features/coach/components/CoachUserSharedNotesSection";
 import { getDisplayApplicationStatus, isManualApplication } from "@/features/applications/utils";
-import {
-  coachStatusLabel,
-  formatCoachDate,
-  isApplicationDue,
-} from "@/features/coach/utils";
+import { coachStatusLabel, formatCoachDate, isApplicationDue } from "@/features/coach/utils";
 import { getJobExternalUrl, getJobPdfUrl } from "@/features/jobs/utils/jobLinks";
-import {
-  getApplicationStatusBadgeVariant,
-  getStatusCardClasses,
-} from "@/lib/cardColors";
+import { getApplicationStatusBadgeVariant, getStatusCardClasses } from "@/lib/cardColors";
 import { CoachUserSummary } from "@/types/coach";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +48,7 @@ interface CoachUserApplicationCardProps {
   onOpenEditor: () => void;
   onDeleteApplication: () => void;
   onApplicationDraftChange: (
-    updater: (draft: CoachApplicationEditDraft) => CoachApplicationEditDraft
+    updater: (draft: CoachApplicationEditDraft) => CoachApplicationEditDraft,
   ) => void;
   onCancelEdit: () => void;
   onSaveApplication: () => void;
@@ -106,7 +99,13 @@ export function CoachUserApplicationCard({
 
   return (
     <Collapsible open={isOpen} onOpenChange={onToggleOpen}>
-      <div ref={targetRef} className={cn("rounded-xl border transition-colors", getStatusCardClasses(application.status, isDue, false))}>
+      <div
+        ref={targetRef}
+        className={cn(
+          "rounded-xl border transition-colors",
+          getStatusCardClasses(application.status, isDue, false),
+        )}
+      >
         <div className="flex items-start gap-3 p-4">
           <CollapsibleTrigger asChild>
             <button
@@ -124,7 +123,9 @@ export function CoachUserApplicationCard({
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Badge variant={getApplicationStatusBadgeVariant(application.status, isDue, false)}>
+                  <Badge
+                    variant={getApplicationStatusBadgeVariant(application.status, isDue, false)}
+                  >
                     {coachStatusLabel(displayStatus)}
                   </Badge>
                   <Badge variant="outline">{isManual ? "Manuelle" : "Importée"}</Badge>
@@ -150,7 +151,10 @@ export function CoachUserApplicationCard({
                 <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium text-foreground/80">
                   <span>{isOpen ? "Masquer le détail" : "Cliquer pour voir le détail"}</span>
                   <ChevronDown
-                    className={cn("h-3.5 w-3.5 shrink-0 transition-transform", isOpen && "rotate-180")}
+                    className={cn(
+                      "h-3.5 w-3.5 shrink-0 transition-transform",
+                      isOpen && "rotate-180",
+                    )}
                   />
                 </div>
               </div>
@@ -295,5 +299,3 @@ export function CoachUserApplicationCard({
     </Collapsible>
   );
 }
-
-

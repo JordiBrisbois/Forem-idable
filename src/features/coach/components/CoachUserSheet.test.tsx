@@ -34,13 +34,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
   DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  DropdownMenuItem: ({
-    children,
-    onClick,
-  }: {
-    children: ReactNode;
-    onClick?: () => void;
-  }) => (
+  DropdownMenuItem: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
     <button type="button" onClick={onClick}>
       {children}
     </button>
@@ -126,7 +120,10 @@ function buildUser(application: JobApplication): CoachUserSummary {
   };
 }
 
-function renderSheet(user: CoachUserSummary, overrides: Partial<ComponentProps<typeof CoachUserSheet>> = {}) {
+function renderSheet(
+  user: CoachUserSummary,
+  overrides: Partial<ComponentProps<typeof CoachUserSheet>> = {},
+) {
   const props: ComponentProps<typeof CoachUserSheet> = {
     currentUserId: 1,
     isAdmin: true,
@@ -185,10 +182,9 @@ describe("CoachUserSheet", () => {
     const user = buildUser(application);
     const props = renderSheet(user);
 
-    fireEvent.change(
-      screen.getByPlaceholderText("Note privée commune pour l'équipe coach..."),
-      { target: { value: "Note mise à jour" } }
-    );
+    fireEvent.change(screen.getByPlaceholderText("Note privée commune pour l'équipe coach..."), {
+      target: { value: "Note mise à jour" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
 
     await waitFor(() => {
@@ -198,12 +194,16 @@ describe("CoachUserSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ajouter une note partagée/i }));
     fireEvent.change(
       screen.getByPlaceholderText("Message ou consigne visible par le bénéficiaire..."),
-      { target: { value: "Informer sur le suivi" } }
+      { target: { value: "Informer sur le suivi" } },
     );
     fireEvent.click(screen.getByRole("button", { name: /^Ajouter$/i }));
 
     await waitFor(() => {
-      expect(props.onCreateSharedCoachNote).toHaveBeenCalledWith(42, "job-1", "Informer sur le suivi");
+      expect(props.onCreateSharedCoachNote).toHaveBeenCalledWith(
+        42,
+        "job-1",
+        "Informer sur le suivi",
+      );
     });
   });
 
@@ -238,7 +238,7 @@ describe("CoachUserSheet", () => {
           job: expect.objectContaining({
             title: "Candidature spontanée senior",
           }),
-        })
+        }),
       );
     });
 

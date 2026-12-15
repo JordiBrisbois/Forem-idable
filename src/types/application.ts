@@ -2,12 +2,7 @@ import { Job } from "@/types/job";
 import { UserRole } from "@/types/auth";
 import type { ApplicationSourceType } from "@/lib/applications/sourceType";
 
-export type ApplicationStatus =
-  | "in_progress"
-  | "follow_up"
-  | "interview"
-  | "accepted"
-  | "rejected";
+export type ApplicationStatus = "in_progress" | "follow_up" | "interview" | "accepted" | "rejected";
 
 export type ContractType =
   | "STAGE"

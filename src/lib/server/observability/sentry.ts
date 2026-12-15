@@ -1,8 +1,5 @@
 import { runtimeConfig } from "@/config/runtime";
-import {
-  getCurrentRequestContext,
-  getHashedUserId,
-} from "@/lib/server/observability";
+import { getCurrentRequestContext, getHashedUserId } from "@/lib/server/observability";
 
 type CaptureContext = {
   category: string;
@@ -17,7 +14,7 @@ type CaptureContext = {
  */
 export async function captureServerException(
   error: unknown,
-  context: CaptureContext
+  context: CaptureContext,
 ): Promise<void> {
   if (!runtimeConfig.observability.enabled) {
     return;

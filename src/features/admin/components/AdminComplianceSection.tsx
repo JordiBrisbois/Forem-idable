@@ -82,20 +82,17 @@ export function AdminComplianceSection({
 
   const visibleLegalHolds = useMemo(
     () =>
-      legalHolds.slice(
-        (legalHoldPage - 1) * legalHoldPageSize,
-        legalHoldPage * legalHoldPageSize
-      ),
-    [legalHoldPage, legalHolds]
+      legalHolds.slice((legalHoldPage - 1) * legalHoldPageSize, legalHoldPage * legalHoldPageSize),
+    [legalHoldPage, legalHolds],
   );
 
   const visibleDisclosureLogs = useMemo(
     () =>
       disclosureLogs.slice(
         (disclosurePage - 1) * disclosurePageSize,
-        disclosurePage * disclosurePageSize
+        disclosurePage * disclosurePageSize,
       ),
-    [disclosureLogs, disclosurePage]
+    [disclosureLogs, disclosurePage],
   );
 
   return (
@@ -130,13 +127,14 @@ export function AdminComplianceSection({
                     Legal Holds
                   </CardTitle>
                   <CardDescription>
-                    Geler une suppression ou une purge ciblée tant qu&apos;une contrainte s&apos;applique.
+                    Geler une suppression ou une purge ciblée tant qu&apos;une contrainte
+                    s&apos;applique.
                   </CardDescription>
                 </div>
-                  <Button type="button" onClick={() => onLegalHoldDialogOpenChange(true)}>
-                    <ShieldAlert data-icon="inline-start" />
-                    Ajouter
-                  </Button>
+                <Button type="button" onClick={() => onLegalHoldDialogOpenChange(true)}>
+                  <ShieldAlert data-icon="inline-start" />
+                  Ajouter
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 px-5 py-5">
@@ -163,7 +161,9 @@ export function AdminComplianceSection({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">{formatLegalHoldTarget(hold.targetType)}</Badge>
+                            <Badge variant="secondary">
+                              {formatLegalHoldTarget(hold.targetType)}
+                            </Badge>
                             <Badge variant="outline">ID {hold.targetId}</Badge>
                           </div>
                           <Button

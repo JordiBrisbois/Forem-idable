@@ -43,7 +43,10 @@ export function SharedJobCard({ job, isTracked, onTrack }: SharedJobCardProps) {
             {format(new Date(job.publicationDate), "dd MMM yyyy", { locale: fr })}
           </Badge>
           {isTracked ? (
-            <Badge variant="success" className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            <Badge
+              variant="success"
+              className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+            >
               Déjà suivi
             </Badge>
           ) : null}

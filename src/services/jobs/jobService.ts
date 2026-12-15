@@ -1,10 +1,10 @@
 import { runtimeConfig } from "@/config/runtime";
 import { JobSearchParams } from "./searchParams";
-import { Job } from '@/types/job';
-import { adzunaProvider } from './providers/adzunaProvider';
-import { foremProvider } from './providers/foremProvider';
-import { JobProvider } from './providers/types';
-import { mergeUniqueJobs } from './utils/mergeJobs';
+import { Job } from "@/types/job";
+import { adzunaProvider } from "./providers/adzunaProvider";
+import { foremProvider } from "./providers/foremProvider";
+import { JobProvider } from "./providers/types";
+import { mergeUniqueJobs } from "./utils/mergeJobs";
 
 /**
  * Register the enabled job providers. The job-search module can be turned off
@@ -30,34 +30,36 @@ const SECONDARY_PAGE_SIZE = 20;
  * re-applied here: the server is the single source of truth.
  */
 export const jobService = {
-    searchJobs: async (params: JobSearchParams): Promise<{ jobs: Job[]; total: number; suggestions?: string[]; fuzzy?: boolean }> => {
-        if (providers.length === 0) {
-            return { jobs: [], total: 0 };
-        }
-
-        const primary = await foremProvider.search(params);
-        const isFirstPage = (params.offset ?? 0) === 0;
-
-        let jobs = primary.jobs;
-
-        if (isFirstPage) {
-            try {
-                const secondary = await adzunaProvider.search({
-                    ...params,
-                    limit: SECONDARY_PAGE_SIZE,
-                    offset: 0,
-                });
-                jobs = mergeUniqueJobs([...primary.jobs, ...secondary.jobs]);
-            } catch {
-                // A bonus source must never break the primary one.
-            }
-        }
-
-        return {
-            jobs,
-            total: primary.total,
-            suggestions: primary.suggestions,
-            fuzzy: primary.fuzzy,
-        };
+  searchJobs: async (
+    params: JobSearchParams,
+  ): Promise<{ jobs: Job[]; total: number; suggestions?: string[]; fuzzy?: boolean }> => {
+    if (providers.length === 0) {
+      return { jobs: [], total: 0 };
     }
+
+    const primary = await foremProvider.search(params);
+    const isFirstPage = (params.offset ?? 0) === 0;
+
+    let jobs = primary.jobs;
+
+    if (isFirstPage) {
+      try {
+        const secondary = await adzunaProvider.search({
+          ...params,
+          limit: SECONDARY_PAGE_SIZE,
+          offset: 0,
+        });
+        jobs = mergeUniqueJobs([...primary.jobs, ...secondary.jobs]);
+      } catch {
+        // A bonus source must never break the primary one.
+      }
+    }
+
+    return {
+      jobs,
+      total: primary.total,
+      suggestions: primary.suggestions,
+      fuzzy: primary.fuzzy,
+    };
+  },
 };

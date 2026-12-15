@@ -16,9 +16,9 @@ export const POST = withSessionHandler(
     const conversation = await findOrCreateDirectConversation(user, body.targetUserId);
     await publishMessageEvent(
       conversation.participants.map((participant) => participant.userId),
-      { type: "conversation.created", conversationId: conversation.id }
+      { type: "conversation.created", conversationId: conversation.id },
     );
 
     return NextResponse.json({ conversation });
-  }
+  },
 );

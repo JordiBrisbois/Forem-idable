@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  foremDetailUrl,
-  htmlToText,
-  normalizeForemDetail,
-  normalizeMirrorDetail,
-} from "./detail";
+import { foremDetailUrl, htmlToText, normalizeForemDetail, normalizeMirrorDetail } from "./detail";
 
 const foremPayload = {
   idOffreEmploi: 2164057,
@@ -33,7 +28,7 @@ const foremPayload = {
 describe("foremDetailUrl", () => {
   it("targets the endpoint the Forem front-end itself uses", () => {
     expect(foremDetailUrl("2164057")).toBe(
-      "https://www.leforem.be/recherche-offres/api/Diffusion/DetailOffre/2164057"
+      "https://www.leforem.be/recherche-offres/api/Diffusion/DetailOffre/2164057",
     );
   });
 });
@@ -54,7 +49,7 @@ describe("htmlToText", () => {
 
   it("decodes named and numeric entities", () => {
     expect(htmlToText("<p>Beaucoup d&#39;offres &amp; d&eacute;tails</p>")).toBe(
-      "Beaucoup d'offres & détails"
+      "Beaucoup d'offres & détails",
     );
   });
 
@@ -80,7 +75,7 @@ describe("normalizeForemDetail", () => {
         { label: "Études", value: "Secondaire" },
         { label: "Lieu de travail", value: "Namur" },
         { label: "Référence Forem", value: "2164057" },
-      ])
+      ]),
     );
   });
 
@@ -94,10 +89,7 @@ describe("normalizeForemDetail", () => {
   });
 
   it("falls back to the employer comment when there is no task list", () => {
-    const detail = normalizeForemDetail(
-      { ...foremPayload, descriptionJob: undefined },
-      "2164057"
-    );
+    const detail = normalizeForemDetail({ ...foremPayload, descriptionJob: undefined }, "2164057");
 
     expect(detail.description).toContain("carrosserie");
   });
@@ -114,7 +106,7 @@ describe("normalizeMirrorDetail", () => {
         secteurs: "Activités liées à l'emploi",
         nombrepostes: 1,
       },
-      "2164057"
+      "2164057",
     );
 
     expect(detail.source).toBe("mirror");
@@ -125,7 +117,7 @@ describe("normalizeMirrorDetail", () => {
         { label: "Régime de travail", value: "Temps plein" },
         { label: "Langues", value: "français" },
         { label: "Secteurs", value: "Activités liées à l'emploi" },
-      ])
+      ]),
     );
   });
 });

@@ -51,7 +51,7 @@ function parseRow(row: Record<string, unknown>): CachedCompany {
 export async function getCachedCompany(osmId: number): Promise<CachedCompany | null> {
   const result = await db.query<Record<string, unknown>>(
     `SELECT * FROM company_cache WHERE osm_id = $1`,
-    [osmId]
+    [osmId],
   );
   if (result.rows.length === 0) return null;
 
@@ -63,10 +63,13 @@ export async function getCachedCompany(osmId: number): Promise<CachedCompany | n
 }
 
 export async function getCachedCompanyByWebsite(website: string): Promise<CachedCompany | null> {
-  const normalized = website.replace(/^https?:\/\//, "").replace(/\/$/, "").toLowerCase();
+  const normalized = website
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "")
+    .toLowerCase();
   const result = await db.query<Record<string, unknown>>(
     `SELECT * FROM company_cache WHERE LOWER(REPLACE(REPLACE(website, 'https://', ''), 'http://', '')) = $1`,
-    [normalized]
+    [normalized],
   );
   if (result.rows.length === 0) return null;
 
@@ -125,7 +128,7 @@ export async function upsertCachedCompany(data: {
       data.emailSource ?? "",
       JSON.stringify(data.allEmails ?? []),
       data.scrapedAt ?? new Date(),
-    ]
+    ],
   );
 }
 
@@ -144,7 +147,7 @@ export async function cacheScoutResult(
     emailSource?: string;
     allEmails?: string[];
   },
-  scrapedAt?: Date
+  scrapedAt?: Date,
 ): Promise<void> {
   if (!result.osmId) return;
   await upsertCachedCompany({

@@ -254,9 +254,7 @@ export function createUserEventBus<T>(options: UserEventBusOptions) {
   }
 
   async function publish(userIds: number[], event: T): Promise<void> {
-    const targetUserIds = [...new Set(userIds)].filter((userId) =>
-      Number.isFinite(userId)
-    );
+    const targetUserIds = [...new Set(userIds)].filter((userId) => Number.isFinite(userId));
 
     const clients = await getRedisClients();
 
@@ -264,8 +262,8 @@ export function createUserEventBus<T>(options: UserEventBusOptions) {
       try {
         await Promise.all(
           targetUserIds.map((userId) =>
-            clients.publisher.publish(buildChannel(userId), JSON.stringify(event))
-          )
+            clients.publisher.publish(buildChannel(userId), JSON.stringify(event)),
+          ),
         );
         return;
       } catch (error) {

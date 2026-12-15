@@ -37,11 +37,9 @@ export function ApplicationsNextActions({
       (entry) =>
         entry.followUpEnabled &&
         isFollowUpPending(entry.status) &&
-        new Date(entry.followUpDueAt).getTime() <= now.getTime()
+        new Date(entry.followUpDueAt).getTime() <= now.getTime(),
     )
-    .sort(
-      (a, b) => new Date(a.followUpDueAt).getTime() - new Date(b.followUpDueAt).getTime()
-    )
+    .sort((a, b) => new Date(a.followUpDueAt).getTime() - new Date(b.followUpDueAt).getTime())
     .slice(0, 3);
 
   const interviews = applications

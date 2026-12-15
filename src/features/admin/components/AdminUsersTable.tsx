@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  MoreHorizontal,
-  Trash2,
-  UserPen,
-} from "lucide-react";
+import { MoreHorizontal, Trash2, UserPen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,12 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -29,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCoachDate, getCoachUserDisplayName } from "@/features/coach/utils";
+import { isAdmin, isCoach } from "@/lib/authz";
 import type { UserRole } from "@/types/auth";
 import type { CoachUserSummary } from "@/types/coach";
 
@@ -98,11 +90,7 @@ export function AdminUsersTable({
             </TableRow>
           ) : (
             visibleUsers.map((entry) => (
-              <TableRow
-                key={entry.id}
-                className="cursor-pointer"
-                onClick={() => onOpenUser(entry)}
-              >
+              <TableRow key={entry.id} className="cursor-pointer" onClick={() => onOpenUser(entry)}>
                 <TableCell>
                   <div className="flex flex-col">
                     <span className="font-medium">{getCoachUserDisplayName(entry)}</span>
@@ -112,9 +100,9 @@ export function AdminUsersTable({
                 <TableCell>
                   <Badge
                     variant={
-                      entry.role === "admin"
+                      isAdmin(entry.role)
                         ? "default"
-                        : entry.role === "coach"
+                        : isCoach(entry.role)
                           ? "secondary"
                           : "outline"
                     }

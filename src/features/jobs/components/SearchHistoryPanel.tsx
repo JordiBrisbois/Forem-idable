@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, History } from "lucide-react";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchQuery } from "@/types/search";
@@ -102,9 +98,9 @@ function HistoryChip({
       title={new Date(entry.createdAt).toLocaleString("fr-BE")}
     >
       <span className="max-w-[320px] truncate">
-        {entry.state.keywords.slice(0, 3).join(
-          ` ${entry.state.booleanMode === "AND" ? "ET" : "OU"} `
-        ) || "Sans mot-clé"}
+        {entry.state.keywords
+          .slice(0, 3)
+          .join(` ${entry.state.booleanMode === "AND" ? "ET" : "OU"} `) || "Sans mot-clé"}
         {entry.state.locations.length > 0 ? ` • ${entry.state.locations.length} lieu(x)` : ""}
         {" • "}
         {new Date(entry.createdAt).toLocaleDateString("fr-BE")}{" "}

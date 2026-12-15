@@ -5,7 +5,7 @@ import { cvAiConfig } from "./config";
 export class CvValidationError extends Error {
   constructor(
     message: string,
-    readonly code: "invalid_type" | "too_large" | "too_many_pages" | "no_text" | "unreadable"
+    readonly code: "invalid_type" | "too_large" | "too_many_pages" | "no_text" | "unreadable",
   ) {
     super(message);
     this.name = "CvValidationError";
@@ -53,7 +53,7 @@ export async function extractCvFromPdf(buffer: Uint8Array): Promise<ExtractedCv>
     if (pdf.numPages > cvAiConfig.maxPdfPages) {
       throw new CvValidationError(
         `Le CV dépasse ${cvAiConfig.maxPdfPages} pages.`,
-        "too_many_pages"
+        "too_many_pages",
       );
     }
 
@@ -63,7 +63,7 @@ export async function extractCvFromPdf(buffer: Uint8Array): Promise<ExtractedCv>
     if (normalized.length < 80) {
       throw new CvValidationError(
         "Aucun texte exploitable. Les PDF scannés (image) ne sont pas pris en charge.",
-        "no_text"
+        "no_text",
       );
     }
 

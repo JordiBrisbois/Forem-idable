@@ -39,7 +39,7 @@ export function detectCoachImportFieldMapping(headers: string[]) {
 
   const headerFor = (patterns: string[]) =>
     normalizedHeaders.find((header) =>
-      patterns.some((pattern) => header.normalized.includes(normalizeCoachImportHeader(pattern)))
+      patterns.some((pattern) => header.normalized.includes(normalizeCoachImportHeader(pattern))),
     )?.original ?? "";
 
   return {
@@ -54,14 +54,17 @@ export function detectCoachImportFieldMapping(headers: string[]) {
 }
 
 export function normalizeCoachImportedStatus(value?: string): JobApplication["status"] | undefined;
-export function normalizeCoachImportedStatus(value: string | undefined, fallback: ""): JobApplication["status"] | "";
 export function normalizeCoachImportedStatus(
   value: string | undefined,
-  fallback: JobApplication["status"]
+  fallback: "",
+): JobApplication["status"] | "";
+export function normalizeCoachImportedStatus(
+  value: string | undefined,
+  fallback: JobApplication["status"],
 ): JobApplication["status"];
 export function normalizeCoachImportedStatus(
   value?: string,
-  fallback?: JobApplication["status"] | ""
+  fallback?: JobApplication["status"] | "",
 ) {
   const normalized = value?.trim().toLowerCase();
 

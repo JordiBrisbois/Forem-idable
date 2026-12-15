@@ -15,7 +15,7 @@ describe("detectCoachImportFieldMapping", () => {
         "Date d'envoi",
         "Statut",
         "Remarque",
-      ])
+      ]),
     ).toEqual({
       company: "Entreprise",
       contractType: "Type de contrat",

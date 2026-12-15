@@ -16,7 +16,7 @@ function post(body: unknown) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   );
 }
 
@@ -38,7 +38,7 @@ describe("POST /api/offers/search", () => {
       fuzzy: false,
     });
     expect(searchOffers).toHaveBeenCalledWith(
-      expect.objectContaining({ keywords: ["react"], limit: 20, offset: 0 })
+      expect.objectContaining({ keywords: ["react"], limit: 20, offset: 0 }),
     );
   });
 
@@ -52,18 +52,13 @@ describe("POST /api/offers/search", () => {
 
     expect(body.fuzzy).toBe(true);
     expect(body.jobs.map((job) => job.id)).toEqual(["fuzzy"]);
-    expect(searchOffers).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ fuzzy: true })
-    );
+    expect(searchOffers).toHaveBeenNthCalledWith(2, expect.objectContaining({ fuzzy: true }));
   });
 
   it("applies safe defaults for limit and offset", async () => {
     await post({});
 
-    expect(searchOffers).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 100, offset: 0 })
-    );
+    expect(searchOffers).toHaveBeenCalledWith(expect.objectContaining({ limit: 100, offset: 0 }));
   });
 
   it("rejects invalid criteria", async () => {

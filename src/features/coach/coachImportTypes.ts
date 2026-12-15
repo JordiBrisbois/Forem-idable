@@ -1,3 +1,4 @@
+import { APPLICATION_STATUS_OPTIONS } from "@/lib/applicationStatus";
 import { CoachImportFieldKey } from "@/features/coach/importUtils";
 
 export type ImportDateFormat = "dmy" | "mdy";
@@ -23,10 +24,4 @@ export type CoachImportSummary = {
   ignoredCount: number;
 };
 
-export const IMPORT_STATUS_OPTIONS = [
-  { value: "in_progress", label: "En cours" },
-  { value: "follow_up", label: "Relance à faire" },
-  { value: "interview", label: "Entretien" },
-  { value: "accepted", label: "Acceptée" },
-  { value: "rejected", label: "Refusée" },
-] as const;
+export const IMPORT_STATUS_OPTIONS = APPLICATION_STATUS_OPTIONS;

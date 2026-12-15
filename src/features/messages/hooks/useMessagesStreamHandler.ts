@@ -16,11 +16,11 @@ type UseMessagesStreamHandlerInput = {
   selectedConversationRef: MutableRefObject<ConversationDetail | null>;
   loadConversations: (
     preferredConversationId?: number | null,
-    options?: { silent?: boolean }
+    options?: { silent?: boolean },
   ) => Promise<number | null | undefined>;
   loadConversationDetail: (
     conversationId: number,
-    options?: { markAsRead?: boolean; silent?: boolean }
+    options?: { markAsRead?: boolean; silent?: boolean },
   ) => Promise<void>;
   syncConversationListPreview: (message: {
     conversationId: number;
@@ -62,9 +62,7 @@ export function useMessagesStreamHandler({
         selectedConversationRef.current?.id ?? selectedConversationIdRef.current;
 
       if (event.type === "conversation.closed") {
-        setConversations((current) =>
-          current.filter((entry) => entry.id !== event.conversationId)
-        );
+        setConversations((current) => current.filter((entry) => entry.id !== event.conversationId));
         if (openConversationId === event.conversationId) {
           setSelectedConversation(null);
           setSelectedConversationId(null);
@@ -77,7 +75,7 @@ export function useMessagesStreamHandler({
         const isOwnMessage =
           userId && authorUserId !== null ? authorUserId === userId : event.message.isOwnMessage;
         const conversationExists = conversationsRef.current.some(
-          (entry) => entry.id === event.conversationId
+          (entry) => entry.id === event.conversationId,
         );
 
         syncConversationListPreview({
@@ -106,7 +104,7 @@ export function useMessagesStreamHandler({
         const preferredConversationId =
           openConversationId === event.conversationId
             ? openConversationId
-            : openConversationId ?? event.conversationId;
+            : (openConversationId ?? event.conversationId);
 
         await loadConversations(preferredConversationId, { silent: true });
 
@@ -136,6 +134,6 @@ export function useMessagesStreamHandler({
       setSelectedConversationId,
       syncConversationListPreview,
       userId,
-    ]
+    ],
   );
 }

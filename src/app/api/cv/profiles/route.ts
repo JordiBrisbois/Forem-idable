@@ -10,10 +10,10 @@ export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Impossible de charger vos CV." },
   async ({ user }) => {
     return NextResponse.json(await getAdviceStatus(user.id));
-  }
+  },
 );
 
 export const POST = withSessionHandler(
   { access: "user", fallbackMessage: "Impossible d'enregistrer votre CV." },
-  async ({ user, request }) => handleCvUpload(request, user.id, "Mon CV")
+  async ({ user, request }) => handleCvUpload(request, user.id, "Mon CV"),
 );

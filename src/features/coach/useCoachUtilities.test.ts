@@ -69,7 +69,7 @@ describe("useCoachUtilities", () => {
         },
         setCalendarRegenerationTarget,
         setFeedback,
-      })
+      }),
     );
 
     result.current.exportUserApplications();

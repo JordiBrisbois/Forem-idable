@@ -60,7 +60,7 @@ describe("useScrollToResults", () => {
   it("honours prefers-reduced-motion", () => {
     vi.stubGlobal(
       "matchMedia",
-      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     const element = elementAt(-400);
     const ref = refTo(element);

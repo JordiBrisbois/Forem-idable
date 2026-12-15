@@ -27,7 +27,7 @@ const adviceSchema = z.object({
 export class CvAiError extends Error {
   constructor(
     message: string,
-    readonly code: "not_configured" | "provider_error" | "invalid_response" | "timeout"
+    readonly code: "not_configured" | "provider_error" | "invalid_response" | "timeout",
   ) {
     super(message);
     this.name = "CvAiError";
@@ -52,9 +52,7 @@ function cleanJson(content: string): string {
   const start = withoutFence.indexOf("{");
   const end = withoutFence.lastIndexOf("}");
   if (start >= 0 && end > start) {
-    return withoutFence
-      .slice(start, end + 1)
-      .replace(/,\s*([}\]])/g, "$1");
+    return withoutFence.slice(start, end + 1).replace(/,\s*([}\]])/g, "$1");
   }
 
   return withoutFence;
@@ -69,7 +67,7 @@ function messageContent(payload: unknown): string {
       .map((part) =>
         typeof part === "object" && part && "text" in part
           ? String((part as { text?: unknown }).text ?? "")
-          : ""
+          : "",
       )
       .join("");
   }
@@ -91,7 +89,7 @@ export interface CvAiOutcome {
 
 async function requestCompletion(
   body: Record<string, unknown>,
-  withJsonMode: boolean
+  withJsonMode: boolean,
 ): Promise<Completion> {
   const payload = {
     ...body,
@@ -122,12 +120,10 @@ async function requestCompletion(
     throw new CvAiError("Le fournisseur IA a refusé la requête.", "provider_error");
   }
 
-  const json = (await response.json().catch(() => null)) as
-    | {
-        choices?: Array<{ finish_reason?: string }>;
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      }
-    | null;
+  const json = (await response.json().catch(() => null)) as {
+    choices?: Array<{ finish_reason?: string }>;
+    usage?: { prompt_tokens?: number; completion_tokens?: number };
+  } | null;
   if (!json) throw new CvAiError("Réponse du fournisseur illisible.", "invalid_response");
 
   return {
@@ -202,7 +198,7 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
       temperature: 0.2,
       max_tokens: 4096,
     },
-    true
+    true,
   );
 
   let parsed: unknown;
@@ -222,7 +218,7 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
       completion.finishReason === "length"
         ? "La réponse de l'IA est tronquée. Réessayez avec un CV plus court."
         : "La réponse de l'IA n'est pas un JSON valide.",
-      "invalid_response"
+      "invalid_response",
     );
   }
 
@@ -245,7 +241,10 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
         issues: result.error.issues.map((issue) => issue.path.join(".")).slice(0, 8),
       },
     });
-    throw new CvAiError("La réponse de l'IA ne respecte pas le format attendu.", "invalid_response");
+    throw new CvAiError(
+      "La réponse de l'IA ne respecte pas le format attendu.",
+      "invalid_response",
+    );
   }
 
   if (!input.includeLetter) {

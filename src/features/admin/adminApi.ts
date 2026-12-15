@@ -93,16 +93,15 @@ export type AdminLegalHoldTargetOption = {
 
 export function updateAdminUser(
   userId: number,
-  payload: { firstName: string; lastName: string; password?: string }
+  payload: { firstName: string; lastName: string; password?: string },
 ) {
   return patch<{ error?: string; ok?: boolean }>(`/api/admin/users/${userId}`, payload);
 }
 
 export function updateAdminUserPlan(userId: number, plan: "standard" | "premium") {
-  return patch<{ error?: string; ok?: boolean; plan?: string }>(
-    `/api/admin/users/${userId}/plan`,
-    { plan }
-  );
+  return patch<{ error?: string; ok?: boolean; plan?: string }>(`/api/admin/users/${userId}/plan`, {
+    plan,
+  });
 }
 
 export function deleteAdminUser(userId: number) {
@@ -155,21 +154,21 @@ export function revokeAdminApiKey(keyId: number) {
 export function fetchAdminFeaturedSearches() {
   return get<{ error?: string; featuredSearches?: FeaturedSearch[] }>(
     "/api/admin/featured-searches",
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
 }
 
 export function createAdminFeaturedSearch(payload: FeaturedSearchPayload) {
   return post<{ error?: string; featuredSearch?: FeaturedSearch }>(
     "/api/admin/featured-searches",
-    payload
+    payload,
   );
 }
 
 export function updateAdminFeaturedSearch(id: number, payload: FeaturedSearchPayload) {
   return patch<{ error?: string; featuredSearch?: FeaturedSearch }>(
     `/api/admin/featured-searches/${id}`,
-    payload
+    payload,
   );
 }
 
@@ -180,13 +179,13 @@ export function deleteAdminFeaturedSearch(id: number) {
 export function fetchAdminAccountDeletionRequests() {
   return get<{ error?: string; requests?: AdminAccountDeletionRequest[] }>(
     "/api/admin/account-deletion-requests",
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
 }
 
 export function reviewAdminAccountDeletionRequest(
   id: number,
-  payload: { action: "approve" | "reject" | "complete"; reviewNote?: string }
+  payload: { action: "approve" | "reject" | "complete"; reviewNote?: string },
 ) {
   return patch<{
     error?: string;
@@ -203,7 +202,7 @@ export function fetchAdminLegalHolds() {
 
 export function fetchAdminLegalHoldTargetOptions(
   targetType: "conversation" | "application",
-  search?: string
+  search?: string,
 ) {
   const params = new URLSearchParams({ targetType });
   if (search?.trim()) {
@@ -212,7 +211,7 @@ export function fetchAdminLegalHoldTargetOptions(
 
   return get<{ error?: string; options?: AdminLegalHoldTargetOption[] }>(
     `/api/admin/legal-hold-targets?${params.toString()}`,
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
 }
 
@@ -237,7 +236,7 @@ export function fetchAdminDisclosureLogs() {
 export function fetchAdminAuditLogs(limit = 200) {
   return get<{ error?: string; logs?: AdminAuditLog[] }>(
     `/api/admin/audit-logs?limit=${encodeURIComponent(String(limit))}`,
-    { cache: "no-store" }
+    { cache: "no-store" },
   );
 }
 

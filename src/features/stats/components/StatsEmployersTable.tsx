@@ -24,9 +24,8 @@ export function StatsEmployersTable({
           Qui publie le plus d&apos;offres
         </CardTitle>
         <CardDescription>
-          Volume publié, pas attractivité : les agences d&apos;intérim et les
-          portails d&apos;emploi dominent mécaniquement. Les noms sont regroupés sans tenir compte
-          de la casse.
+          Volume publié, pas attractivité : les agences d&apos;intérim et les portails d&apos;emploi
+          dominent mécaniquement. Les noms sont regroupés sans tenir compte de la casse.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -46,7 +45,7 @@ export function StatsEmployersTable({
                   <div
                     className="h-full rounded-full bg-[var(--chart-1)]"
                     style={{
-                      width: `${Math.max(2, ((employer.count / (employers[0]?.count || 1)) * 100))}%`,
+                      width: `${Math.max(2, (employer.count / (employers[0]?.count || 1)) * 100)}%`,
                     }}
                   />
                 </div>

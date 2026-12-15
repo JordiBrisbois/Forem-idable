@@ -537,7 +537,8 @@ export const JOB_FAMILIES: JobConcept[] = [
       "boucher",
       "pizzaiolo",
     ],
-  },  {
+  },
+  {
     id: "tourisme",
     label: "Tourisme et loisirs",
     triggers: ["tourisme", "voyage", "loisirs", "animation"],
@@ -559,7 +560,15 @@ export const ROLE_CONCEPTS: JobConcept[] = [
   {
     id: "developpement",
     label: "Développement logiciel",
-    triggers: ["developpeur", "developpeuse", "developpement", "programmeur", "programmeuse", "dev", "software"],
+    triggers: [
+      "developpeur",
+      "developpeuse",
+      "developpement",
+      "programmeur",
+      "programmeuse",
+      "dev",
+      "software",
+    ],
     terms: [
       "developpeur",
       "developpeuse",
@@ -730,12 +739,12 @@ const FAMILY_MATCHERS: FamilyMatcher[] = CLASSIFIABLE_FAMILIES.map((family) => (
 
 /** Readable label for a family id, used by the statistics page. */
 export const JOB_FAMILY_LABEL_BY_ID = new Map(
-  JOB_FAMILIES.map((family) => [family.id, family.label])
+  JOB_FAMILIES.map((family) => [family.id, family.label]),
 );
 
 /** First trigger of a family, used as a search keyword link. */
 export const JOB_FAMILY_TRIGGER_BY_ID = new Map(
-  JOB_FAMILIES.map((family) => [family.id, family.triggers[0] ?? family.id])
+  JOB_FAMILIES.map((family) => [family.id, family.triggers[0] ?? family.id]),
 );
 
 function termMatches(term: string, tokens: Set<string>, padded: string): boolean {
@@ -766,7 +775,7 @@ export function classifyJobFamilies(text: string, metier?: string | null): strin
   const padded = ` ${normalized} `;
 
   return FAMILY_MATCHERS.filter((family) =>
-    family.terms.some((term) => termMatches(term, tokens, padded))
+    family.terms.some((term) => termMatches(term, tokens, padded)),
   ).map((family) => family.id);
 }
 
@@ -917,7 +926,7 @@ function levenshtein(a: string, b: string): number {
       previous[j] = Math.min(
         (previous[j] ?? 0) + 1,
         (previous[j - 1] ?? 0) + 1,
-        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1)
+        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
       diagonal = saved;
     }

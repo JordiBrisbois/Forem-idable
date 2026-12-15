@@ -59,10 +59,15 @@ describeWithDatabase("offers mirror (integration)", () => {
   it("indexes offers and reads them back from the database", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", title: "Développeur React", localities: ["Namur"], postalCodes: ["5000"] }),
+        offer({
+          id: "1",
+          title: "Développeur React",
+          localities: ["Namur"],
+          postalCodes: ["5000"],
+        }),
         offer({ id: "2", title: "Data analyst", localities: ["Liège"], postalCodes: ["4000"] }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     expect(await countOffers()).toBe(2);
@@ -86,11 +91,29 @@ describeWithDatabase("offers mirror (integration)", () => {
   it("filters on keywords, contract type and place", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", title: "Développeur React", contractType: "Durée indéterminée", localities: ["Namur"], postalCodes: ["5000"] }),
-        offer({ id: "2", title: "Développeur Java", contractType: "Durée déterminée", localities: ["Liège"], postalCodes: ["4000"] }),
-        offer({ id: "3", title: "Boulanger", contractType: "Durée indéterminée", localities: ["Namur"], postalCodes: ["5000"] }),
+        offer({
+          id: "1",
+          title: "Développeur React",
+          contractType: "Durée indéterminée",
+          localities: ["Namur"],
+          postalCodes: ["5000"],
+        }),
+        offer({
+          id: "2",
+          title: "Développeur Java",
+          contractType: "Durée déterminée",
+          localities: ["Liège"],
+          postalCodes: ["4000"],
+        }),
+        offer({
+          id: "3",
+          title: "Boulanger",
+          contractType: "Durée indéterminée",
+          localities: ["Namur"],
+          postalCodes: ["5000"],
+        }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const byKeyword = await searchOffers({ keywords: ["développeur"], limit: 10, offset: 0 });
@@ -125,13 +148,18 @@ describeWithDatabase("offers mirror (integration)", () => {
   it("widens a family keyword while keeping AND semantics", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", title: "Développeur React", metier: "Informatique", localities: ["Namur"] }),
+        offer({
+          id: "1",
+          title: "Développeur React",
+          metier: "Informatique",
+          localities: ["Namur"],
+        }),
         offer({ id: "2", title: "Technicien réseau", metier: "Réseaux" }),
         offer({ id: "3", title: "Data analyst", metier: "Data" }),
         offer({ id: "4", title: "Infirmier", metier: "Santé" }),
         offer({ id: "5", title: "Commercial", metier: "Vente" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const informatique = await searchOffers({ keywords: ["informatique"], limit: 10, offset: 0 });
@@ -151,17 +179,14 @@ describeWithDatabase("offers mirror (integration)", () => {
 
   it("uses learned neighbours for a trade outside the curated lexicon", async () => {
     await upsertOffers(
-      [
-        offer({ id: "1", title: "Maçon" }),
-        offer({ id: "2", title: "Infirmier" }),
-      ],
-      syncedAt
+      [offer({ id: "1", title: "Maçon" }), offer({ id: "2", title: "Infirmier" })],
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
       `INSERT INTO offer_search_neighbors (term, neighbor, score)
-       VALUES ('btp', 'macon', 5), ('btp', 'maconnerie', 4)`
+       VALUES ('btp', 'macon', 5), ('btp', 'maconnerie', 4)`,
     );
 
     const result = await searchOffers({ keywords: ["btp"], limit: 10, offset: 0 });
@@ -176,13 +201,13 @@ describeWithDatabase("offers mirror (integration)", () => {
         offer({ id: "3", title: "Maçon briqueteur" }),
         offer({ id: "4", title: "Chauffeur" }),
       ],
-      syncedAt
+      syncedAt,
     );
     await rebuildOfferSearchNeighbors();
 
     const db = (await import("@/lib/server/db")).db;
     const rows = await db.query<{ neighbor: string }>(
-      `SELECT neighbor FROM offer_search_neighbors WHERE term = 'macon' ORDER BY score DESC`
+      `SELECT neighbor FROM offer_search_neighbors WHERE term = 'macon' ORDER BY score DESC`,
     );
     expect(rows.rows.map((row) => row.neighbor)).toContain("briqueteur");
   });
@@ -190,11 +215,21 @@ describeWithDatabase("offers mirror (integration)", () => {
   it("keeps one canonical row per duplicate group", async () => {
     await upsertOffers(
       [
-        offer({ id: "1", title: "Développeur React (H/F/X)", metier: "Informatique", localities: ["Namur"] }),
-        offer({ id: "2", title: "Développeur React (H/F/X)", metier: "Informatique", localities: ["Namur"] }),
+        offer({
+          id: "1",
+          title: "Développeur React (H/F/X)",
+          metier: "Informatique",
+          localities: ["Namur"],
+        }),
+        offer({
+          id: "2",
+          title: "Développeur React (H/F/X)",
+          metier: "Informatique",
+          localities: ["Namur"],
+        }),
         offer({ id: "3", title: "Chauffeur", metier: "Transport", localities: ["Namur"] }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const result = await searchOffers({ limit: 10, offset: 0 });
@@ -211,7 +246,7 @@ describeWithDatabase("offers mirror (integration)", () => {
   it("upserts one relevance verdict per user and offer", async () => {
     const db = (await import("@/lib/server/db")).db;
     const user = await db.query<{ id: number }>(
-      `INSERT INTO users (email, first_name, last_name, role) VALUES ('feedback@forem.test','Feed','Back','user') RETURNING id`
+      `INSERT INTO users (email, first_name, last_name, role) VALUES ('feedback@forem.test','Feed','Back','user') RETURNING id`,
     );
     const userId = Number(user.rows[0]?.id);
 
@@ -222,7 +257,7 @@ describeWithDatabase("offers mirror (integration)", () => {
 
     const rows = await db.query<{ verdict: string; count: string }>(
       `SELECT verdict, count(*)::text AS count FROM offer_search_feedback WHERE user_id = $1 AND offer_id = '1' GROUP BY verdict`,
-      [userId]
+      [userId],
     );
 
     expect(rows.rows).toEqual([{ verdict: "irrelevant", count: "1" }]);
@@ -261,12 +296,18 @@ describeWithDatabase("offers mirror (integration)", () => {
 
     await upsertOffers([remote, office], syncedAt);
 
-    expect((await searchOffers({ remote: true, limit: 10, offset: 0 })).jobs.map((job) => job.id)).toEqual(["1"]);
     expect(
-      (await searchOffers({ experience: ["2 ans"], limit: 10, offset: 0 })).jobs.map((job) => job.id)
+      (await searchOffers({ remote: true, limit: 10, offset: 0 })).jobs.map((job) => job.id),
     ).toEqual(["1"]);
     expect(
-      (await searchOffers({ education: ["bachelier"], limit: 10, offset: 0 })).jobs.map((job) => job.id)
+      (await searchOffers({ experience: ["2 ans"], limit: 10, offset: 0 })).jobs.map(
+        (job) => job.id,
+      ),
+    ).toEqual(["1"]);
+    expect(
+      (await searchOffers({ education: ["bachelier"], limit: 10, offset: 0 })).jobs.map(
+        (job) => job.id,
+      ),
     ).toEqual(["1"]);
   });
 
@@ -277,22 +318,32 @@ describeWithDatabase("offers mirror (integration)", () => {
         offer({ id: "2", title: "Développeur Java", metier: "Informatique" }),
         offer({ id: "3", title: "React designer", metier: "Design" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
-    const or = await searchOffers({ keywords: ["react", "java"], booleanMode: "OR", limit: 10, offset: 0 });
+    const or = await searchOffers({
+      keywords: ["react", "java"],
+      booleanMode: "OR",
+      limit: 10,
+      offset: 0,
+    });
     expect(or.jobs.map((job) => job.id).sort()).toEqual(["1", "2", "3"]);
 
-    const and = await searchOffers({ keywords: ["react", "java"], booleanMode: "AND", limit: 10, offset: 0 });
+    const and = await searchOffers({
+      keywords: ["react", "java"],
+      booleanMode: "AND",
+      limit: 10,
+      offset: 0,
+    });
     expect(and.jobs).toHaveLength(0);
   });
 
   it("paginates without losing the total", async () => {
     await upsertOffers(
       Array.from({ length: 5 }, (_, index) =>
-        offer({ id: String(index + 1), publication: `2026-10-0${index + 1}T09:00:00+00:00` })
+        offer({ id: String(index + 1), publication: `2026-10-0${index + 1}T09:00:00+00:00` }),
       ),
-      syncedAt
+      syncedAt,
     );
 
     const page = await searchOffers({ limit: 2, offset: 2 });
@@ -309,7 +360,7 @@ describeWithDatabase("offers mirror (integration)", () => {
         offer({ id: "dated", publication: "2026-10-01T09:00:00+00:00" }),
         offer({ id: "undated", publication: "" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const result = await searchOffers({ limit: 10, offset: 0 });
@@ -318,7 +369,10 @@ describeWithDatabase("offers mirror (integration)", () => {
   });
 
   it("exposes the raw payload for the detail view and shared messages", async () => {
-    await upsertOffers([offer({ id: "1", title: "Développeur React", metier: "Informatique" })], syncedAt);
+    await upsertOffers(
+      [offer({ id: "1", title: "Développeur React", metier: "Informatique" })],
+      syncedAt,
+    );
 
     const payload = await getOfferPayload("1");
     expect(payload?.titreoffre).toBe("Développeur React");
@@ -337,7 +391,7 @@ describeWithDatabase("offers mirror (integration)", () => {
         offer({ id: "3", contractType: "Stage" }),
         offer({ id: "4", contractType: "Type inconnu" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const counts = await countOffersByContractType();
@@ -384,29 +438,45 @@ describeWithDatabase("offers search refinements (integration)", () => {
         offer({ id: "1", title: "Développeur", localities: ["Namur"] }),
         offer({ id: "2", title: "Vendeur", localities: ["Liège"] }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
-      `UPDATE forem_offers SET regime = 'Temps plein', sectors = ARRAY['informatique'], languages = ARRAY['francais'] WHERE offer_id = '1'`
+      `UPDATE forem_offers SET regime = 'Temps plein', sectors = ARRAY['informatique'], languages = ARRAY['francais'] WHERE offer_id = '1'`,
     );
     await db.query(
-      `UPDATE forem_offers SET regime = 'Temps partiel', sectors = ARRAY['commerce'], languages = ARRAY['neerlandais'] WHERE offer_id = '2'`
+      `UPDATE forem_offers SET regime = 'Temps partiel', sectors = ARRAY['commerce'], languages = ARRAY['neerlandais'] WHERE offer_id = '2'`,
     );
 
-    expect((await searchOffers({ regimes: ["Temps plein"], limit: 10, offset: 0 })).jobs.map((job) => job.id)).toEqual(["1"]);
-    expect((await searchOffers({ sectors: ["commerce"], limit: 10, offset: 0 })).jobs.map((job) => job.id)).toEqual(["2"]);
-    expect((await searchOffers({ languages: ["francais"], limit: 10, offset: 0 })).jobs.map((job) => job.id)).toEqual(["1"]);
+    expect(
+      (await searchOffers({ regimes: ["Temps plein"], limit: 10, offset: 0 })).jobs.map(
+        (job) => job.id,
+      ),
+    ).toEqual(["1"]);
+    expect(
+      (await searchOffers({ sectors: ["commerce"], limit: 10, offset: 0 })).jobs.map(
+        (job) => job.id,
+      ),
+    ).toEqual(["2"]);
+    expect(
+      (await searchOffers({ languages: ["francais"], limit: 10, offset: 0 })).jobs.map(
+        (job) => job.id,
+      ),
+    ).toEqual(["1"]);
   });
 
   it("puts internships first for an internship goal, without hiding jobs", async () => {
     await upsertOffers(
       [
-        offer({ id: "job", contractType: "Durée indéterminée", publication: "2026-10-02T09:00:00+00:00" }),
+        offer({
+          id: "job",
+          contractType: "Durée indéterminée",
+          publication: "2026-10-02T09:00:00+00:00",
+        }),
         offer({ id: "stage", contractType: "Stage", publication: "2026-10-01T09:00:00+00:00" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const result = await searchOffers({ goal: "internship", limit: 10, offset: 0 });
@@ -420,12 +490,12 @@ describeWithDatabase("offers search refinements (integration)", () => {
         offer({ id: "1", contractType: "Durée indéterminée" }),
         offer({ id: "2", contractType: "Stage" }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
-      `UPDATE forem_offers SET regime = 'Temps plein', sectors = ARRAY['informatique'], languages = ARRAY['francais']`
+      `UPDATE forem_offers SET regime = 'Temps plein', sectors = ARRAY['informatique'], languages = ARRAY['francais']`,
     );
 
     const facets = await getOfferFacets();
@@ -448,18 +518,18 @@ describeWithDatabase("location centroid (integration)", () => {
         offer({ id: "2", title: "Namur 2", localities: ["Namur"], postalCodes: ["5000"] }),
         offer({ id: "3", title: "Liège", localities: ["Liège"], postalCodes: ["4000"] }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
-      `UPDATE forem_offers SET latitude = 50.46, longitude = 4.86 WHERE offer_id = '1'`
+      `UPDATE forem_offers SET latitude = 50.46, longitude = 4.86 WHERE offer_id = '1'`,
     );
     await db.query(
-      `UPDATE forem_offers SET latitude = 50.48, longitude = 4.88 WHERE offer_id = '2'`
+      `UPDATE forem_offers SET latitude = 50.48, longitude = 4.88 WHERE offer_id = '2'`,
     );
     await db.query(
-      `UPDATE forem_offers SET latitude = 50.63, longitude = 5.57 WHERE offer_id = '3'`
+      `UPDATE forem_offers SET latitude = 50.63, longitude = 5.57 WHERE offer_id = '3'`,
     );
 
     const centroid = await getLocationCentroid({ postalCode: "5000" });
@@ -475,12 +545,12 @@ describeWithDatabase("location centroid (integration)", () => {
         offer({ id: "1", title: "Namur", localities: ["Namur"], postalCodes: ["5000"] }),
         offer({ id: "2", title: "Namur sans geo", localities: ["Namur"], postalCodes: ["5001"] }),
       ],
-      syncedAt
+      syncedAt,
     );
 
     const db = (await import("@/lib/server/db")).db;
     await db.query(
-      `UPDATE forem_offers SET latitude = 50.46, longitude = 4.86 WHERE offer_id = '1'`
+      `UPDATE forem_offers SET latitude = 50.46, longitude = 4.86 WHERE offer_id = '1'`,
     );
 
     const centroid = await getLocationCentroid({ name: "Namur" });
@@ -490,7 +560,10 @@ describeWithDatabase("location centroid (integration)", () => {
   });
 
   it("returns null when no offer matches", async () => {
-    await upsertOffers([offer({ id: "1", localities: ["Namur"], postalCodes: ["5000"] })], syncedAt);
+    await upsertOffers(
+      [offer({ id: "1", localities: ["Namur"], postalCodes: ["5000"] })],
+      syncedAt,
+    );
 
     expect(await getLocationCentroid({ postalCode: "9999" })).toBeNull();
   });
@@ -536,7 +609,7 @@ describeWithDatabase("similar offers (integration)", () => {
           publication: "2026-10-04T09:00:00+00:00",
         }),
       ],
-      new Date("2026-10-05T10:00:00Z")
+      new Date("2026-10-05T10:00:00Z"),
     );
 
     const similar = await getSimilarOffers("1", 3);
@@ -563,7 +636,7 @@ describeWithDatabase("similar offers (integration)", () => {
           region: "Belgique, Province de Namur, RÉGION WALLONNE",
         }),
       ],
-      new Date("2026-10-05T10:00:00Z")
+      new Date("2026-10-05T10:00:00Z"),
     );
 
     await expect(getSimilarOffers("1", 3)).resolves.toEqual([]);

@@ -9,10 +9,7 @@ interface FeaturedSearchesPanelProps {
   onRunSearch: (item: FeaturedSearch) => void;
 }
 
-export function FeaturedSearchesPanel({
-  items,
-  onRunSearch,
-}: FeaturedSearchesPanelProps) {
+export function FeaturedSearchesPanel({ items, onRunSearch }: FeaturedSearchesPanelProps) {
   if (items.length === 0) return null;
 
   return (

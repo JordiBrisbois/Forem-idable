@@ -9,7 +9,7 @@ const scrypt = promisify(scryptCallback);
 /** Reproduces the pre-Better-Auth hash so the compatibility path stays covered. */
 async function legacyHash(
   password: string,
-  salt = "0123456789abcdef0123456789abcdef"
+  salt = "0123456789abcdef0123456789abcdef",
 ): Promise<string> {
   const derived = (await scrypt(password, salt, 64)) as Buffer;
   return `${salt}:${derived.toString("hex")}`;
@@ -20,7 +20,7 @@ describe("password compatibility", () => {
     const hash = await hashPassword("correct horse battery staple");
 
     await expect(
-      verifyPasswordCompat({ hash, password: "correct horse battery staple" })
+      verifyPasswordCompat({ hash, password: "correct horse battery staple" }),
     ).resolves.toBe(true);
     await expect(verifyPasswordCompat({ hash, password: "wrong" })).resolves.toBe(false);
   });

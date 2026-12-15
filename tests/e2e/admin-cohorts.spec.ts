@@ -14,7 +14,7 @@ test("an admin supervises cohorts from the admin console", async ({ page }) => {
         lastName: "Admin",
         role: "admin",
       },
-    })
+    }),
   );
 
   await page.route("**/api/coach/dashboard", (route) =>
@@ -58,7 +58,7 @@ test("an admin supervises cohorts from the admin console", async ({ page }) => {
         ],
         availableCoaches: [],
       },
-    })
+    }),
   );
 
   // Other admin endpoints are not needed for this flow.
@@ -73,7 +73,7 @@ test("an admin supervises cohorts from the admin console", async ({ page }) => {
   await expect(page.getByText("Promo 2026", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Gérer Promo 2026" })).toHaveAttribute(
     "href",
-    "/coach/cohorts/10"
+    "/coach/cohorts/10",
   );
   await expect(page.getByRole("button", { name: "Créer une cohorte" })).toHaveCount(0);
 });

@@ -2,20 +2,21 @@ import { format } from "date-fns";
 import { isAfter } from "date-fns";
 import { fr } from "date-fns/locale";
 import { isManualApplication as hasManualSourceType } from "@/lib/applications/sourceType";
+import { APPLICATION_STATUS_OPTIONS } from "@/lib/applicationStatus";
+import { isApplicationFollowUpDue } from "@/lib/applications/followUp";
 import { ApplicationStatus, JobApplication } from "@/types/application";
+
+export { APPLICATION_STATUS_OPTIONS, applicationStatusLabel } from "@/lib/applicationStatus";
+export {
+  isApplicationFollowUpDue,
+  isFollowUpEnabled,
+  isFollowUpPending,
+} from "@/lib/applications/followUp";
 
 export type ApplicationModeFilter = "all" | "due" | "interviews" | "manual" | "coach_updates";
 
-export const APPLICATION_STATUS_OPTIONS: Array<{ value: ApplicationStatus; label: string }> = [
-  { value: "in_progress", label: "En cours" },
-  { value: "follow_up", label: "Relance à faire" },
-  { value: "interview", label: "Entretien" },
-  { value: "accepted", label: "Acceptée" },
-  { value: "rejected", label: "Refusée" },
-];
-
 export const BULK_APPLICATION_STATUS_OPTIONS = APPLICATION_STATUS_OPTIONS.filter(
-  (option) => option.value !== "interview"
+  (option) => option.value !== "interview",
 );
 
 export function getApplicationsDueSummary(applications: JobApplication[]) {
@@ -43,9 +44,8 @@ export function countUpcomingInterviews(applications: JobApplication[], now: Dat
 }
 
 export function countClosedApplications(applications: JobApplication[]) {
-  return applications.filter(
-    (entry) => entry.status === "accepted" || entry.status === "rejected"
-  ).length;
+  return applications.filter((entry) => entry.status === "accepted" || entry.status === "rejected")
+    .length;
 }
 
 export function filterApplications(
@@ -54,7 +54,7 @@ export function filterApplications(
     search: string;
     modeFilter: ApplicationModeFilter;
     hasUnreadCoachUpdate: (application: JobApplication) => boolean;
-  }
+  },
 ) {
   const normalizedSearch = options.search.trim().toLowerCase();
 
@@ -78,7 +78,7 @@ export function filterApplications(
         .join(" ")
         .toLowerCase()
         .includes(normalizedSearch);
-    })
+    }),
   );
 }
 
@@ -95,30 +95,9 @@ export function formatApplicationDateTime(value?: string) {
   return format(date, "dd MMM yyyy 'a' HH:mm", { locale: fr });
 }
 
-export function isFollowUpPending(status: ApplicationStatus) {
-  return status === "in_progress" || status === "follow_up";
-}
-
-export function isFollowUpEnabled(application: Pick<JobApplication, "followUpEnabled">) {
-  return application.followUpEnabled !== false;
-}
-
-export function isApplicationFollowUpDue(
-  application: Pick<JobApplication, "status" | "followUpDueAt" | "followUpEnabled">,
-  now: Date = new Date()
-) {
-  const due = new Date(application.followUpDueAt);
-  return (
-    isFollowUpPending(application.status) &&
-    isFollowUpEnabled(application) &&
-    !Number.isNaN(due.getTime()) &&
-    !isAfter(due, now)
-  );
-}
-
 export function getDisplayApplicationStatus(
   application: Pick<JobApplication, "status" | "followUpDueAt" | "followUpEnabled">,
-  now: Date = new Date()
+  now: Date = new Date(),
 ) {
   return isApplicationFollowUpDue(application, now) ? "follow_up" : application.status;
 }
@@ -129,22 +108,6 @@ export function shouldShowFollowUpDetails(status: ApplicationStatus) {
 
 export function isManualApplication(entry: JobApplication) {
   return hasManualSourceType(entry);
-}
-
-export function applicationStatusLabel(status: ApplicationStatus) {
-  switch (status) {
-    case "accepted":
-      return "Acceptée";
-    case "rejected":
-      return "Refusée";
-    case "interview":
-      return "Entretien";
-    case "follow_up":
-      return "Relance à faire";
-    case "in_progress":
-    default:
-      return "En cours";
-  }
 }
 
 function parseTime(value?: string | null) {
@@ -171,10 +134,15 @@ export function sortApplicationsByMostRecent(applications: JobApplication[]) {
     const primaryDiff = getApplicationSortTime(right) - getApplicationSortTime(left);
     if (primaryDiff !== 0) return primaryDiff;
 
-    const updatedDiff = (parseTime(right.updatedAt) ?? Number.NEGATIVE_INFINITY) - (parseTime(left.updatedAt) ?? Number.NEGATIVE_INFINITY);
+    const updatedDiff =
+      (parseTime(right.updatedAt) ?? Number.NEGATIVE_INFINITY) -
+      (parseTime(left.updatedAt) ?? Number.NEGATIVE_INFINITY);
     if (updatedDiff !== 0) return updatedDiff;
 
-    return (parseTime(right.job.publicationDate) ?? Number.NEGATIVE_INFINITY) - (parseTime(left.job.publicationDate) ?? Number.NEGATIVE_INFINITY);
+    return (
+      (parseTime(right.job.publicationDate) ?? Number.NEGATIVE_INFINITY) -
+      (parseTime(left.job.publicationDate) ?? Number.NEGATIVE_INFINITY)
+    );
   });
 }
 

@@ -43,9 +43,7 @@ export function buildJobPostingJsonLd(input: {
   description: string;
 }): Record<string, unknown> {
   const { job, details, url, description } = input;
-  const validThrough = parseForemDate(
-    findHighlight(details, "Date de fin de diffusion")
-  );
+  const validThrough = parseForemDate(findHighlight(details, "Date de fin de diffusion"));
   const employmentType = EMPLOYMENT_TYPE[job.contractType] ?? "OTHER";
 
   return {

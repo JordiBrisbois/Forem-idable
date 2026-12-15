@@ -1,19 +1,19 @@
 import { randomUUID } from "crypto";
-import {
-  toCoachNoteAuthor,
-} from "@/lib/coachNotes";
-import {
-  getRelationalApplicationRecordById,
-} from "@/lib/server/applicationStore";
+import { toCoachNoteAuthor } from "@/lib/coachNotes";
+import { getRelationalApplicationRecordById } from "@/lib/server/applicationStore";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/server/errors";
 import { ExternalApiActor, ExternalApiMutationResponse } from "@/types/externalApi";
 import { JobApplication } from "@/types/application";
-import { persistApplicationRecord, requireScopedUser, getExternalApplicationDetail } from "./applications";
+import {
+  persistApplicationRecord,
+  requireScopedUser,
+  getExternalApplicationDetail,
+} from "./applications";
 
 export async function saveExternalPrivateNote(
   actor: ExternalApiActor,
   applicationId: number,
-  content: string
+  content: string,
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
@@ -31,7 +31,7 @@ export async function saveExternalPrivateNote(
           updatedAt: now,
           createdBy: record.application.privateCoachNote?.createdBy ?? author,
           contributors: record.application.privateCoachNote?.contributors?.some(
-            (entry) => entry.id === author.id
+            (entry) => entry.id === author.id,
           )
             ? (record.application.privateCoachNote?.contributors ?? [])
             : [...(record.application.privateCoachNote?.contributors ?? []), author],
@@ -50,7 +50,7 @@ export async function saveExternalPrivateNote(
 export async function createExternalSharedNote(
   actor: ExternalApiActor,
   applicationId: number,
-  content: string
+  content: string,
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
@@ -87,7 +87,7 @@ export async function updateExternalSharedNote(
   actor: ExternalApiActor,
   applicationId: number,
   noteId: string,
-  content: string
+  content: string,
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
@@ -109,7 +109,7 @@ export async function updateExternalSharedNote(
                 ? note.contributors
                 : [...note.contributors, author],
             }
-          : note
+          : note,
       )
       .filter((note) => note.content.trim()),
     updatedAt: now,
@@ -125,7 +125,7 @@ export async function updateExternalSharedNote(
 export async function deleteExternalSharedNote(
   actor: ExternalApiActor,
   applicationId: number,
-  noteId: string
+  noteId: string,
 ): Promise<ExternalApiMutationResponse> {
   const record = await getRelationalApplicationRecordById(applicationId);
   if (!record) throw new NotFoundError("Candidature introuvable.");
@@ -134,7 +134,9 @@ export async function deleteExternalSharedNote(
   if (!allowed) throw new ForbiddenError();
   const nextApplication: JobApplication = {
     ...record.application,
-    sharedCoachNotes: (record.application.sharedCoachNotes ?? []).filter((note) => note.id !== noteId),
+    sharedCoachNotes: (record.application.sharedCoachNotes ?? []).filter(
+      (note) => note.id !== noteId,
+    ),
     updatedAt: new Date().toISOString(),
   };
   await persistApplicationRecord(record, nextApplication);

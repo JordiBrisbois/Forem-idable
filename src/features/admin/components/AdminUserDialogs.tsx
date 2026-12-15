@@ -159,7 +159,7 @@ interface AdminUserEditDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdate: (
     userId: number,
-    payload: { firstName: string; lastName: string; password?: string }
+    payload: { firstName: string; lastName: string; password?: string },
   ) => Promise<boolean>;
 }
 
@@ -197,7 +197,7 @@ function AdminUserEditForm({
   onCancel: () => void;
   onUpdate: (
     userId: number,
-    payload: { firstName: string; lastName: string; password?: string }
+    payload: { firstName: string; lastName: string; password?: string },
   ) => Promise<boolean>;
 }) {
   const [form, setForm] = useState<AdminUserFormState>({
@@ -212,9 +212,7 @@ function AdminUserEditForm({
     <>
       <DialogHeader>
         <DialogTitle>Modifier l&apos;utilisateur</DialogTitle>
-        <DialogDescription>
-          Les changements sont journalisés dans l&apos;audit.
-        </DialogDescription>
+        <DialogDescription>Les changements sont journalisés dans l&apos;audit.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

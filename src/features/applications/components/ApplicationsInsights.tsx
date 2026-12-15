@@ -1,13 +1,7 @@
 "use client";
 
 import { Filter, Search } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ApplicationModeFilter } from "@/features/applications/utils";
@@ -87,7 +81,9 @@ export function ApplicationsInsights({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-4 pt-0">
-          <div className={`grid gap-3 sm:grid-cols-2 ${visibleStats.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+          <div
+            className={`grid gap-3 sm:grid-cols-2 ${visibleStats.length === 5 ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}
+          >
             {visibleStats.map((stat) => (
               <StatCell key={stat.label} stat={stat} />
             ))}
@@ -131,7 +127,7 @@ export function ApplicationsInsights({
                     className={cn(
                       "w-full justify-center rounded-md border shadow-none data-[spacing=0]:rounded-md data-[spacing=0]:border data-[spacing=0]:first:rounded-md data-[spacing=0]:last:rounded-md",
                       "data-[spacing=0]:data-[variant=outline]:border-l data-[spacing=0]:data-[variant=outline]:first:border-l",
-                      isLastOddItem && "col-span-2"
+                      isLastOddItem && "col-span-2",
                     )}
                   >
                     {filter.value === "all" ? <Filter data-icon="inline-start" /> : null}

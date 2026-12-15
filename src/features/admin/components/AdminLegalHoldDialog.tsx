@@ -115,11 +115,13 @@ function AdminLegalHoldTargetCombobox({
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
         <Command shouldFilter={shouldFilter ?? true}>
-          <CommandInput placeholder={searchPlaceholder} value={searchValue} onValueChange={onSearchValueChange} />
+          <CommandInput
+            placeholder={searchPlaceholder}
+            value={searchValue}
+            onValueChange={onSearchValueChange}
+          />
           <CommandList>
-            <CommandEmpty>
-              {isLoading ? "Chargement..." : emptyLabel}
-            </CommandEmpty>
+            <CommandEmpty>{isLoading ? "Chargement..." : emptyLabel}</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
@@ -154,7 +156,7 @@ function AdminLegalHoldTargetCombobox({
 function useAdminLegalHoldAsyncOptions(
   targetType: "application" | "conversation",
   enabled: boolean,
-  search: string
+  search: string,
 ) {
   const deferredSearch = useDeferredValue(search);
   const [options, setOptions] = useState<AdminLegalHoldTargetOption[]>([]);
@@ -235,14 +237,22 @@ export function AdminLegalHoldDialog({
         label: getUserTargetLabel(entry),
         description: `${entry.email} · ${entry.role}`,
       })),
-    [userTargets]
+    [userTargets],
   );
 
   const { options: applicationOptions, isLoading: isApplicationOptionsLoading } =
-    useAdminLegalHoldAsyncOptions("application", open && targetType === "application", applicationSearch);
+    useAdminLegalHoldAsyncOptions(
+      "application",
+      open && targetType === "application",
+      applicationSearch,
+    );
 
   const { options: conversationOptions, isLoading: isConversationOptionsLoading } =
-    useAdminLegalHoldAsyncOptions("conversation", open && targetType === "conversation", conversationSearch);
+    useAdminLegalHoldAsyncOptions(
+      "conversation",
+      open && targetType === "conversation",
+      conversationSearch,
+    );
 
   const onSubmit = form.handleSubmit(async (values) => {
     const success = await onCreateLegalHold({

@@ -49,7 +49,12 @@ export function ZeroResults({ query, suggestions, onSuggestion, onRelax }: ZeroR
 
       <div className="flex flex-wrap justify-center gap-2">
         {hasLocations ? (
-          <Button type="button" variant="outline" size="sm" onClick={() => onRelax({ locations: [] })}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onRelax({ locations: [] })}
+          >
             Retirer le filtre lieu
           </Button>
         ) : null}

@@ -1,4 +1,14 @@
-import { boolean, bigint, bigserial, index, integer, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  bigint,
+  bigserial,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { UserRole } from "@/types/auth";
 import { SearchGoal } from "@/types/preferences";
 import { BeneficiaryStage } from "@/types/beneficiaryStage";
@@ -48,7 +58,7 @@ export const authAccounts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => ({ userIdx: index("auth_accounts_user_id_idx").on(table.userId) })
+  (table) => ({ userIdx: index("auth_accounts_user_id_idx").on(table.userId) }),
 );
 
 /** Better Auth sessions: token is hashed by the library, one row per device. */
@@ -71,7 +81,7 @@ export const authSessions = pgTable(
   (table) => ({
     userIdx: index("auth_sessions_user_id_idx").on(table.userId),
     expiresIdx: index("auth_sessions_expires_at_idx").on(table.expiresAt),
-  })
+  }),
 );
 
 /** Short-lived tokens: password reset, email OTP, email verification. */
@@ -87,7 +97,7 @@ export const authVerifications = pgTable(
   },
   (table) => ({
     identifierIdx: index("auth_verifications_identifier_idx").on(table.identifier),
-  })
+  }),
 );
 
 /** TOTP secret, backup codes and lockout counters for one user. */
@@ -106,7 +116,7 @@ export const authTwoFactor = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => ({ userIdx: index("auth_two_factor_user_id_idx").on(table.userId) })
+  (table) => ({ userIdx: index("auth_two_factor_user_id_idx").on(table.userId) }),
 );
 /** WebAuthn credentials registered through the Better Auth passkey plugin. */
 export const authPasskeys = pgTable(
@@ -129,5 +139,5 @@ export const authPasskeys = pgTable(
   (table) => ({
     userIdx: index("auth_passkeys_user_id_idx").on(table.userId),
     credentialIdx: uniqueIndex("auth_passkeys_credential_id_idx").on(table.credentialID),
-  })
+  }),
 );

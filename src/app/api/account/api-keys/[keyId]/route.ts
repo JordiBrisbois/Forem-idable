@@ -13,5 +13,5 @@ export const DELETE = withSessionHandler(
 
     await revokeApiKey(user.id, keyId);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

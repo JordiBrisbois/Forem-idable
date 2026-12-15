@@ -39,8 +39,7 @@ export function getSentryOrigin(): string | null {
   try {
     const url = new URL(raw);
     const isHttps = url.protocol === "https:";
-    const isDevHttp =
-      url.protocol === "http:" && process.env.NODE_ENV !== "production";
+    const isDevHttp = url.protocol === "http:" && process.env.NODE_ENV !== "production";
     return isHttps || isDevHttp ? url.origin : null;
   } catch {
     return null;
@@ -57,7 +56,7 @@ export function buildCsp(
     dev?: boolean;
     analyticsOrigin?: string | null;
     sentryOrigin?: string | null;
-  } = {}
+  } = {},
 ): string {
   const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   if (options.dev) {

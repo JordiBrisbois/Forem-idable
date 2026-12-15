@@ -57,12 +57,14 @@ describe("similar offers route", () => {
     expect(response.status).toBe(429);
   });
 
-  it("degrades to an empty list when the mirror fails", async () => {
+  it("returns 503 when the mirror fails", async () => {
     getSimilarOffers.mockRejectedValueOnce(new Error("db down"));
 
     const response = await request("1");
 
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toEqual({ jobs: [] });
+    await expect(response.json()).resolves.toEqual({
+      error: "Offres similaires indisponibles.",
+    });
   });
 });

@@ -8,27 +8,21 @@ function emptyToUndefined(value: unknown): unknown {
 
 const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
 
-const optionalNumber = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") return value;
-    const trimmed = value.trim();
-    if (trimmed.length === 0) return undefined;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : value;
-  },
-  z.number().int().positive().optional()
-);
+const optionalNumber = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : value;
+}, z.number().int().positive().optional());
 
-const optionalSampleRate = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") return value;
-    const trimmed = value.trim();
-    if (trimmed.length === 0) return undefined;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : value;
-  },
-  z.number().min(0).max(1).optional()
-);
+const optionalSampleRate = z.preprocess((value) => {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return undefined;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : value;
+}, z.number().min(0).max(1).optional());
 
 const booleanFlag = z.preprocess((value) => {
   if (typeof value !== "string") return value;
@@ -136,10 +130,7 @@ export const serverEnvSchema = baseServerEnvSchema.superRefine((env, ctx) => {
     });
   }
 
-  if (
-    !env.BETTER_AUTH_SECRET ||
-    env.BETTER_AUTH_SECRET.length < BETTER_AUTH_SECRET_MIN_LENGTH
-  ) {
+  if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < BETTER_AUTH_SECRET_MIN_LENGTH) {
     ctx.addIssue({
       code: "custom",
       path: ["BETTER_AUTH_SECRET"],

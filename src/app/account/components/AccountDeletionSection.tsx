@@ -40,7 +40,7 @@ export function AccountDeletionSection({
   const [confirmation, setConfirmation] = useState("");
   const pendingRequest = useMemo(
     () => requests.find((entry) => entry.status === "pending"),
-    [requests]
+    [requests],
   );
   const canConfirmDeletion = confirmation.trim().toUpperCase() === "SUPPRIMER";
 
@@ -64,7 +64,12 @@ export function AccountDeletionSection({
               </AlertDescription>
             </Alert>
             <div className="flex flex-wrap gap-3">
-              <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => void onCancel()}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => void onCancel()}
+              >
                 Annuler la demande
               </Button>
             </div>
@@ -72,7 +77,10 @@ export function AccountDeletionSection({
         ) : (
           <>
             <div className="grid gap-3">
-              <label className="text-sm font-medium text-foreground" htmlFor="account-deletion-reason">
+              <label
+                className="text-sm font-medium text-foreground"
+                htmlFor="account-deletion-reason"
+              >
                 Motif facultatif
               </label>
               <Textarea
@@ -82,7 +90,10 @@ export function AccountDeletionSection({
                 onChange={(event) => setReason(event.target.value)}
                 maxLength={2000}
               />
-              <label className="text-sm font-medium text-foreground" htmlFor="account-deletion-confirmation">
+              <label
+                className="text-sm font-medium text-foreground"
+                htmlFor="account-deletion-confirmation"
+              >
                 Tapez SUPPRIMER pour confirmer
               </label>
               <input
@@ -96,7 +107,11 @@ export function AccountDeletionSection({
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button type="button" variant="destructive" disabled={!canConfirmDeletion || isSubmitting}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={!canConfirmDeletion || isSubmitting}
+                >
                   <Trash2 data-icon="inline-start" />
                   Demander la suppression
                 </Button>
@@ -105,8 +120,8 @@ export function AccountDeletionSection({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Confirmer la demande de suppression</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Cette demande n&apos;efface pas immédiatement le compte. Elle déclenche une revue
-                    manuelle et peut être bloquée par une conservation légale.
+                    Cette demande n&apos;efface pas immédiatement le compte. Elle déclenche une
+                    revue manuelle et peut être bloquée par une conservation légale.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

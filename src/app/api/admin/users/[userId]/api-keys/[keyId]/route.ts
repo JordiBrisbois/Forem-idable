@@ -16,5 +16,5 @@ export const DELETE = withSessionHandler(
     await revokeApiKey(userId, keyId);
     await markCoachAction(user.id);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

@@ -7,21 +7,13 @@ import {
   resolveGroupStaffIds,
   resolveStaffIds,
 } from "@/lib/server/realtimeRecipients";
-import type {
-  AdminResource,
-  DashboardChangeReason,
-  RealtimeEvent,
-} from "@/types/realtime";
+import type { AdminResource, DashboardChangeReason, RealtimeEvent } from "@/types/realtime";
 
 /**
  * Publication is always best effort: a broken bus must never turn a successful
  * database mutation into an HTTP error. Callers use `void notifyX(...)`.
  */
-async function safePublish(
-  userIds: number[],
-  event: RealtimeEvent,
-  label: string
-): Promise<void> {
+async function safePublish(userIds: number[], event: RealtimeEvent, label: string): Promise<void> {
   if (userIds.length === 0) {
     return;
   }
@@ -44,16 +36,14 @@ async function safePublish(
 
 export async function notifyDashboardChanged(
   userIds: number[],
-  reason: DashboardChangeReason
+  reason: DashboardChangeReason,
 ): Promise<void> {
   await safePublish(userIds, { type: "dashboard.changed", reason }, "dashboard.changed");
 }
 
 /** Coaches do not see self-registered learners until a cohort assignment, but
  * admins do, so a public sign-up still refreshes the admin dashboard. */
-export async function notifyAdminsDashboardChanged(
-  reason: DashboardChangeReason
-): Promise<void> {
+export async function notifyAdminsDashboardChanged(reason: DashboardChangeReason): Promise<void> {
   try {
     const adminIds = await resolveAdminIds();
     await safePublish(adminIds, { type: "dashboard.changed", reason }, "dashboard.changed");
@@ -73,14 +63,14 @@ export async function notifyAdminsDashboardChanged(
 export async function notifyGroupChanged(
   groupId: number,
   reason: DashboardChangeReason,
-  extraUserIds: number[] = []
+  extraUserIds: number[] = [],
 ): Promise<void> {
   try {
     const staffIds = await resolveGroupStaffIds(groupId);
     await safePublish(
       [...staffIds, ...extraUserIds],
       { type: "dashboard.changed", reason },
-      "dashboard.changed"
+      "dashboard.changed",
     );
   } catch (error) {
     logServerEvent({
@@ -98,7 +88,7 @@ export async function notifyGroupChanged(
 
 export async function notifyBeneficiaryChanged(
   userId: number,
-  reason: DashboardChangeReason
+  reason: DashboardChangeReason,
 ): Promise<void> {
   try {
     const staffIds = await resolveBeneficiaryStaffIds(userId);
@@ -143,7 +133,7 @@ export async function notifyAdminResourceChanged(resource: AdminResource): Promi
     await safePublish(
       adminIds,
       { type: "admin.resources.changed", resource },
-      "admin.resources.changed"
+      "admin.resources.changed",
     );
   } catch (error) {
     logServerEvent({

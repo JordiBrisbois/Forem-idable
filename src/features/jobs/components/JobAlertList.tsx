@@ -36,8 +36,8 @@ export function JobAlertList({
   if (!alerts || alerts.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Aucune alerte pour l&apos;instant. Enregistrez cette recherche pour recevoir ses
-        nouveautés par email.
+        Aucune alerte pour l&apos;instant. Enregistrez cette recherche pour recevoir ses nouveautés
+        par email.
       </p>
     );
   }
@@ -45,7 +45,10 @@ export function JobAlertList({
   return (
     <ul className="flex flex-col divide-y divide-border/60">
       {alerts.map((alert) => (
-        <li key={alert.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+        <li
+          key={alert.id}
+          className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+        >
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               {alert.isActive ? (
@@ -54,9 +57,7 @@ export function JobAlertList({
                 <BellOff className="size-3.5 text-muted-foreground" aria-hidden />
               )}
               <p className="truncate text-sm font-medium text-foreground">{alert.name}</p>
-              <Badge variant="secondary">
-                {alert.isActive ? "Active" : "Désinscrite"}
-              </Badge>
+              <Badge variant="secondary">{alert.isActive ? "Active" : "Désinscrite"}</Badge>
               <Badge variant="outline">1 email/jour</Badge>
             </div>
             <p className="truncate text-xs text-muted-foreground">{criteriaSummary(alert)}</p>

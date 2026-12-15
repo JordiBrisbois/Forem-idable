@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { withSessionHandler } from "@/lib/server/apiHandler";
-import {
-  deleteCoachManagedApplication,
-  updateCoachManagedApplication,
-} from "@/lib/server/coach";
+import { deleteCoachManagedApplication, updateCoachManagedApplication } from "@/lib/server/coach";
 import { patchEnvelopeSchema } from "@/lib/server/requestSchemas";
 import { parseRouteId } from "@/lib/server/routeParams";
 
@@ -28,7 +25,7 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json({ application });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -46,5 +43,5 @@ export const DELETE = withSessionHandler(
     });
 
     return NextResponse.json({ success: true });
-  }
+  },
 );

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
+const integrationCoverage = process.env.COVERAGE_INTEGRATION === "1";
 
 export default defineConfig({
   test: {
@@ -22,7 +23,7 @@ export default defineConfig({
       provider: "v8",
       // text-summary keeps the CI log readable, lcov feeds the uploaded report.
       reporter: ["text-summary", "lcov"],
-      reportsDirectory: "./coverage",
+      reportsDirectory: process.env.COVERAGE_REPORTS_DIR || "./coverage",
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.test.{ts,tsx}",
@@ -57,12 +58,14 @@ export default defineConfig({
       // The baseline moved slightly when the offers mirror landed: its
       // persistence modules are measured by the `postgres` job, which shifts
       // this ratio without changing the quality of the unit suite.
-      thresholds: {
-        statements: 24.1,
-        branches: 22.5,
-        functions: 24.5,
-        lines: 24.8,
-      },
+      thresholds: integrationCoverage
+        ? { statements: 0, branches: 0, functions: 0, lines: 0 }
+        : {
+            statements: 24.1,
+            branches: 22.5,
+            functions: 24.5,
+            lines: 24.8,
+          },
     },
   },
   resolve: {

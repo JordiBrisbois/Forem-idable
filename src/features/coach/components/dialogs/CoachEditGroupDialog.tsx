@@ -46,7 +46,7 @@ function EditGroupForm({
   const { programs } = useCoachingPrograms(true);
   const [name, setName] = useState(target.name);
   const [programId, setProgramId] = useState(
-    target.programId ? String(target.programId) : NO_PROGRAM
+    target.programId ? String(target.programId) : NO_PROGRAM,
   );
 
   const selectedProgram = programs.find((program) => String(program.id) === programId) ?? null;

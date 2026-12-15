@@ -3,19 +3,8 @@
 import { Crown, GraduationCap, UserMinus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { getCoachUserDisplayName } from "@/features/coach/utils";
 import type { CoachGroupSummary } from "@/types/coach";
 
@@ -40,8 +29,8 @@ export function CoachCohortCoachesCard({
         <div>
           <CardTitle>Coachs</CardTitle>
           <CardDescription>
-            {group.coaches.length} coach{group.coaches.length > 1 ? "s" : ""} · un seul
-            responsable, sans droit exclusif.
+            {group.coaches.length} coach{group.coaches.length > 1 ? "s" : ""} · un seul responsable,
+            sans droit exclusif.
           </CardDescription>
         </div>
         {canManage ? (
@@ -71,9 +60,7 @@ export function CoachCohortCoachesCard({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {getCoachUserDisplayName(coach)}
-                    </p>
+                    <p className="truncate text-sm font-medium">{getCoachUserDisplayName(coach)}</p>
                     <p className="truncate text-xs text-muted-foreground">{coach.email}</p>
                   </div>
                   <div className="flex items-center gap-2">

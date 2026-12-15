@@ -18,8 +18,8 @@ export function TwoFactorRequiredCard() {
           Ajoutez une passkey ou activez la 2FA
         </h1>
         <p className="text-muted-foreground">
-          Les espaces coach et administration demandent un second facteur. Reconnectez-vous
-          avec votre clé d&apos;accès, ou activez la 2FA depuis vos réglages de sécurité.
+          Les espaces coach et administration demandent un second facteur. Reconnectez-vous avec
+          votre clé d&apos;accès, ou activez la 2FA depuis vos réglages de sécurité.
         </p>
         <Button asChild className="w-fit">
           <Link href="/account#securite">Ouvrir mes réglages de sécurité</Link>

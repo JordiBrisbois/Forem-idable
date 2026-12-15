@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { del, get, patch, post } from "@/lib/api/client";
 import type { SearchQuery, SearchFilters } from "@/types/search";
 
 export interface JobAlertSummary {
@@ -27,13 +28,8 @@ export interface JobAlertDraft {
 
 type CreateResult = { ok: true } | { ok: false; error: string };
 
-async function readError(response: Response, fallback: string): Promise<string> {
-  try {
-    const payload = (await response.json()) as { error?: string };
-    return payload.error ?? fallback;
-  } catch {
-    return fallback;
-  }
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 /**
@@ -55,13 +51,10 @@ export function useJobAlerts({ enabled }: { enabled: boolean }) {
 
     setIsLoading(true);
     try {
-      const response = await fetch("/api/alerts", { headers: { Accept: "application/json" } });
-      if (!response.ok) {
-        setAlerts(null);
-        return;
-      }
-      const payload = (await response.json()) as { alerts?: JobAlertSummary[] };
-      setAlerts(Array.isArray(payload.alerts) ? payload.alerts : []);
+      const { data } = await get<{ alerts?: JobAlertSummary[] }>("/api/alerts", {
+        headers: { Accept: "application/json" },
+      });
+      setAlerts(Array.isArray(data.alerts) ? data.alerts : []);
     } catch {
       setAlerts(null);
     } finally {
@@ -80,58 +73,47 @@ export function useJobAlerts({ enabled }: { enabled: boolean }) {
       const { query, filters } = draft;
 
       try {
-        const response = await fetch("/api/alerts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: draft.name?.trim() || undefined,
-            keywords: query.keywords,
-            locations: query.locations,
-            booleanMode: query.booleanMode,
-            goal: query.goal,
-            contractTypes: query.contractTypes ?? [],
-            regimes: filters.regimes,
-            sectors: filters.sectors,
-            languages: filters.languages,
-            consent: true,
-          }),
+        await post("/api/alerts", {
+          name: draft.name?.trim() || undefined,
+          keywords: query.keywords,
+          locations: query.locations,
+          booleanMode: query.booleanMode,
+          goal: query.goal,
+          contractTypes: query.contractTypes ?? [],
+          regimes: filters.regimes,
+          sectors: filters.sectors,
+          languages: filters.languages,
+          consent: true,
         });
-
-        if (!response.ok) {
-          return { ok: false, error: await readError(response, "Création impossible.") };
-        }
 
         await refresh();
         return { ok: true };
-      } catch {
-        return { ok: false, error: "Création impossible pour le moment." };
+      } catch (error) {
+        return {
+          ok: false,
+          error: errorMessage(error, "Création impossible pour le moment."),
+        };
       }
     },
-    [refresh]
+    [refresh],
   );
 
   const setActive = useCallback(
     async (alertId: number, isActive: boolean): Promise<boolean> => {
       try {
-        const response = await fetch(`/api/alerts/${alertId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isActive }),
-        });
-        if (!response.ok) return false;
+        await patch(`/api/alerts/${alertId}`, { isActive });
         await refresh();
         return true;
       } catch {
         return false;
       }
     },
-    [refresh]
+    [refresh],
   );
 
   const removeAll = useCallback(async (): Promise<boolean> => {
     try {
-      const response = await fetch("/api/alerts", { method: "DELETE" });
-      if (!response.ok) return false;
+      await del("/api/alerts");
       await refresh();
       return true;
     } catch {
@@ -143,8 +125,7 @@ export function useJobAlerts({ enabled }: { enabled: boolean }) {
     async (alertId: number): Promise<boolean> => {
       setDeletingId(alertId);
       try {
-        const response = await fetch(`/api/alerts/${alertId}`, { method: "DELETE" });
-        if (!response.ok) return false;
+        await del(`/api/alerts/${alertId}`);
         await refresh();
         return true;
       } catch {
@@ -153,7 +134,7 @@ export function useJobAlerts({ enabled }: { enabled: boolean }) {
         setDeletingId(null);
       }
     },
-    [refresh]
+    [refresh],
   );
 
   return {

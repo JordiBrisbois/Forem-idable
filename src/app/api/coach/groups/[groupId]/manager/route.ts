@@ -18,5 +18,5 @@ export const PUT = withSessionHandler(
 
     await setCoachGroupManager(groupId, body.userId, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

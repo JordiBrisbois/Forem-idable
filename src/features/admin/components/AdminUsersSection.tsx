@@ -19,7 +19,7 @@ import {
   AdminUserCreateDialog,
   AdminUserEditDialog,
 } from "@/features/admin/components/AdminUserDialogs";
-import { useAdminUsersDirectory } from "@/features/admin/components/useAdminUsersDirectory";
+import { useAdminUsersDirectory } from "@/features/admin/hooks/useAdminUsersDirectory";
 import type { AdminCreatedAccountResponse } from "@/features/admin/adminApi";
 import type { UserRole } from "@/types/auth";
 import type { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
@@ -35,7 +35,7 @@ interface AdminUsersSectionProps {
   onDemoteCoach: (userId: number) => Promise<boolean>;
   onUpdateUser: (
     userId: number,
-    payload: { firstName: string; lastName: string; password?: string }
+    payload: { firstName: string; lastName: string; password?: string },
   ) => Promise<boolean>;
   onDeleteUser: (userId: number) => Promise<boolean>;
   onSetPlan: (userId: number, plan: "standard" | "premium") => Promise<boolean>;
@@ -84,7 +84,7 @@ export function AdminUsersSection({
 
   const submitEdit = async (
     userId: number,
-    payload: { firstName: string; lastName: string; password?: string }
+    payload: { firstName: string; lastName: string; password?: string },
   ) => {
     setIsSaving(true);
     try {

@@ -24,7 +24,9 @@ export function useCoachDashboardDialogs() {
   const [coachPickerGroupId, setCoachPickerGroupId] = useState<number | null>(null);
   const [managerPickerGroupId, setManagerPickerGroupId] = useState<number | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-  const [removeMembership, setRemoveMembership] = useState<CoachRemoveMembershipTarget | null>(null);
+  const [removeMembership, setRemoveMembership] = useState<CoachRemoveMembershipTarget | null>(
+    null,
+  );
   const [removeCoach, setRemoveCoach] = useState<CoachRemoveCoachTarget | null>(null);
   const [removeGroup, setRemoveGroup] = useState<CoachRemoveGroupTarget | null>(null);
   const [apiKeysTarget, setApiKeysTarget] = useState<CoachApiKeysTarget | null>(null);
@@ -32,7 +34,9 @@ export function useCoachDashboardDialogs() {
   const [managedApiKeys, setManagedApiKeys] = useState<ApiKeySummary[]>([]);
   const [apiKeysFeedback, setApiKeysFeedback] = useState<string | null>(null);
   const [isApiKeysLoading, setIsApiKeysLoading] = useState(false);
-  const [revokeApiKeyTarget, setRevokeApiKeyTarget] = useState<CoachRevokeApiKeyTarget | null>(null);
+  const [revokeApiKeyTarget, setRevokeApiKeyTarget] = useState<CoachRevokeApiKeyTarget | null>(
+    null,
+  );
   const [deleteUserTarget, setDeleteUserTarget] = useState<CoachDeleteUserTarget | null>(null);
   const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [calendarRegenerationTarget, setCalendarRegenerationTarget] =

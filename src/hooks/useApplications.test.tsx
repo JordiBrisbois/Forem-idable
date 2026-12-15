@@ -114,7 +114,7 @@ describe("useApplications", () => {
     });
 
     vi.spyOn(global, "fetch").mockResolvedValueOnce(
-      new Response(JSON.stringify({ applications }), { status: 200 })
+      new Response(JSON.stringify({ applications }), { status: 200 }),
     );
 
     renderWithQuery(<TestHarness />);
@@ -152,8 +152,8 @@ describe("useApplications", () => {
               },
             },
           }),
-          { status: 200 }
-        )
+          { status: 200 },
+        ),
       );
 
     renderWithQuery(<ManualEditHarness />);

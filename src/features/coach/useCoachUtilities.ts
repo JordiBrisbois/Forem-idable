@@ -9,10 +9,7 @@ import { requestCalendarSubscription as requestCalendarSubscriptionApi } from "@
 import { CalendarSubscriptionSummary } from "@/types/calendar";
 import { CoachCalendarRegenerationTarget } from "@/features/coach/types";
 import { CoachUserSummary } from "@/types/coach";
-import {
-  buildGroupExportRows,
-  buildUserExportRows,
-} from "@/features/coach/utils";
+import { buildGroupExportRows, buildUserExportRows } from "@/features/coach/utils";
 
 export function useCoachUtilities(input: {
   calendarRegenerationTarget: CoachCalendarRegenerationTarget | null;
@@ -48,7 +45,7 @@ export function useCoachUtilities(input: {
         return false;
       }
     },
-    [buildAbsoluteCalendarUrl, input]
+    [buildAbsoluteCalendarUrl, input],
   );
 
   const requestCalendarSubscription = useCallback(
@@ -74,11 +71,11 @@ export function useCoachUtilities(input: {
         params.label,
         params.regenerate
           ? "Nouvelle URL calendrier régénérée et copiée"
-          : "Nouvelle URL calendrier copiée"
+          : "Nouvelle URL calendrier copiée",
       );
       return true;
     },
-    [input, writeCalendarUrl]
+    [input, writeCalendarUrl],
   );
 
   const exportUserApplications = useCallback(() => {
@@ -87,11 +84,13 @@ export function useCoachUtilities(input: {
     const rows = buildUserExportRows(input.selectedUser);
     exportRows(
       `candidatures-${input.selectedUser.email.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`,
-      rows
+      rows,
     );
 
     if (input.selectedUser.applications.length === 0) {
-      input.setFeedback("Export généré avec une ligne vide: aucune candidature pour cet utilisateur.");
+      input.setFeedback(
+        "Export généré avec une ligne vide: aucune candidature pour cet utilisateur.",
+      );
     }
   }, [exportRows, input]);
 
@@ -101,10 +100,12 @@ export function useCoachUtilities(input: {
       exportRows(`cohorte-${groupName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, rows);
 
       if (members.every((entry) => entry.applications.length === 0)) {
-        input.setFeedback("Export généré avec des lignes vides: aucune candidature dans cette cohorte.");
+        input.setFeedback(
+          "Export généré avec des lignes vides: aucune candidature dans cette cohorte.",
+        );
       }
     },
-    [exportRows, input]
+    [exportRows, input],
   );
 
   const copyGroupCalendarUrl = useCallback(
@@ -114,7 +115,7 @@ export function useCoachUtilities(input: {
         groupId,
         label: `cohorte ${groupName}`,
       }),
-    [requestCalendarSubscription]
+    [requestCalendarSubscription],
   );
 
   const copyAllGroupsCalendarUrl = useCallback(
@@ -123,7 +124,7 @@ export function useCoachUtilities(input: {
         scope: "all_groups",
         label: "toutes les cohortes bénéficiaires",
       }),
-    [requestCalendarSubscription]
+    [requestCalendarSubscription],
   );
 
   const regenerateCalendarUrl = useCallback(async () => {

@@ -14,9 +14,7 @@ import {
 // import here means the public landing never downloads the validator (~105 KB
 // raw) for a request it will not make.
 async function parseHistory(value: unknown): Promise<SearchHistoryEntry[]> {
-  const { searchHistoryArraySchema } = await import(
-    "@/features/jobs/types/searchHistory.schemas"
-  );
+  const { searchHistoryArraySchema } = await import("@/features/jobs/types/searchHistory.schemas");
   const parsed = searchHistoryArraySchema.safeParse(value);
   return parsed.success ? parsed.data : [];
 }

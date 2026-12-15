@@ -5,10 +5,7 @@ import {
   loadApplicationFromRelationalStore,
   saveApplicationToRelationalStore,
 } from "@/lib/server/applicationStore";
-import {
-  normalizeApplicationCoachNotes,
-  toCoachNoteAuthor,
-} from "@/lib/coachNotes";
+import { normalizeApplicationCoachNotes, toCoachNoteAuthor } from "@/lib/coachNotes";
 import { recordAuditEvent } from "@/lib/server/auditLog";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { NotFoundError, ValidationError } from "@/lib/server/errors";
@@ -31,7 +28,7 @@ import { Job } from "@/types/job";
 
 function withContributor<T extends { contributors: CoachNoteAuthor[] }>(
   note: T,
-  actor: CoachNoteAuthor
+  actor: CoachNoteAuthor,
 ) {
   const alreadyContributor = note.contributors.some((entry) => entry.id === actor.id);
   return {
@@ -50,7 +47,8 @@ export async function updateCoachApplicationNotes(input: {
   createSharedNote?: boolean;
   deleteSharedNote?: boolean;
 }) {
-  await ensureDatabase();  await assertCanAccessCoachUser(input.actor, input.userId);
+  await ensureDatabase();
+  await assertCanAccessCoachUser(input.actor, input.userId);
   const actor = toCoachNoteAuthor(input.actor);
   const relational = await loadApplicationFromRelationalStore(input.userId, input.jobId);
   const existing = relational;
@@ -77,7 +75,7 @@ export async function updateCoachApplicationNotes(input: {
             createdBy: normalizedExisting.privateCoachNote?.createdBy ?? actor,
             contributors: normalizedExisting.privateCoachNote?.contributors ?? [actor],
           },
-          actor
+          actor,
         )
       : undefined;
   }
@@ -97,13 +95,14 @@ export async function updateCoachApplicationNotes(input: {
       contributors: [actor],
     };
 
-    nextApplication.sharedCoachNotes = [
-      ...(normalizedExisting.sharedCoachNotes ?? []),
-      sharedNote,
-    ];
+    nextApplication.sharedCoachNotes = [...(normalizedExisting.sharedCoachNotes ?? []), sharedNote];
   }
 
-  if (input.sharedNoteId && typeof input.sharedNoteContent === "string" && !input.createSharedNote) {
+  if (
+    input.sharedNoteId &&
+    typeof input.sharedNoteContent === "string" &&
+    !input.createSharedNote
+  ) {
     const trimmedShared = input.sharedNoteContent.trim();
     nextApplication.sharedCoachNotes = (normalizedExisting.sharedCoachNotes ?? [])
       .map((note) =>
@@ -114,16 +113,16 @@ export async function updateCoachApplicationNotes(input: {
                 content: trimmedShared,
                 updatedAt: now,
               },
-              actor
+              actor,
             )
-          : note
+          : note,
       )
       .filter((note) => note.content.trim());
   }
 
   if (input.sharedNoteId && input.deleteSharedNote) {
     nextApplication.sharedCoachNotes = (normalizedExisting.sharedCoachNotes ?? []).filter(
-      (note) => note.id !== input.sharedNoteId
+      (note) => note.id !== input.sharedNoteId,
     );
   }
 
@@ -132,7 +131,7 @@ export async function updateCoachApplicationNotes(input: {
      FROM applications
      WHERE user_id = $1 AND job_id = $2
      LIMIT 1`,
-    [input.userId, input.jobId]
+    [input.userId, input.jobId],
   );
   const position = positionResult.rows[0]?.position ?? 0;
   const client = await db.connect();
@@ -195,7 +194,7 @@ function normalizeImportedDate(value?: string, dateFormat: CoachImportDateFormat
 
 function buildImportedManualJob(
   input: CoachImportedApplicationInput,
-  dateFormat: CoachImportDateFormat
+  dateFormat: CoachImportDateFormat,
 ): Job {
   const appliedAt = normalizeImportedDate(input.appliedAt, dateFormat) ?? new Date().toISOString();
   const fingerprint = `${input.company}|${input.title}|${appliedAt}`
@@ -222,7 +221,8 @@ export async function importCoachApplicationsForUser(input: {
   rows: CoachImportedApplicationInput[];
   dateFormat?: CoachImportDateFormat;
 }) {
-  await ensureDatabase();  await assertCanAccessCoachUser(input.actor, input.userId);
+  await ensureDatabase();
+  await assertCanAccessCoachUser(input.actor, input.userId);
 
   const importedApplications: JobApplication[] = [];
   let createdCount = 0;

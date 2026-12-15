@@ -26,10 +26,10 @@ const details = {
 async function mockSearch(
   page: Page,
   jobs: (typeof job)[] = [job],
-  detailsById: Record<string, typeof details> = { [offerId]: details }
+  detailsById: Record<string, typeof details> = { [offerId]: details },
 ) {
   await page.route("**/api/offers/facets", (route) =>
-    route.fulfill({ json: { regimes: [], sectors: [], languages: [] } })
+    route.fulfill({ json: { regimes: [], sectors: [], languages: [] } }),
   );
   await page.route("**/api/offers/status*", (route) =>
     route.fulfill({
@@ -41,10 +41,10 @@ async function mockSearch(
         stale: false,
         newOffers: null,
       },
-    })
+    }),
   );
   await page.route("**/api/offers/search", (route) =>
-    route.fulfill({ json: { jobs, total: jobs.length } })
+    route.fulfill({ json: { jobs, total: jobs.length } }),
   );
   for (const [id, payload] of Object.entries(detailsById)) {
     await page.route(`**/api/offers/${id}`, (route) => route.fulfill({ json: payload }));

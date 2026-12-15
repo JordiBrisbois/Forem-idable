@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { get } from "@/lib/api/client";
+import { queryKeys } from "@/lib/queryKeys";
 
 export interface OfferFacetValue {
   value: string;
@@ -24,20 +26,7 @@ const EMPTY: OfferFacets = {
   educationLevels: [],
   remoteCount: 0,
 };
-const TTL_MS = 5 * 60 * 1000;
-
-let cache: { at: number; facets: OfferFacets } | null = null;
-
-async function fetchFacets(): Promise<OfferFacets> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.facets;
-
-  const response = await fetch("/api/offers/facets", { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-  const facets = (await response.json()) as OfferFacets;
-  cache = { at: Date.now(), facets };
-  return facets;
-}
+const FACETS_STALE_TIME_MS = 5 * 60 * 1000;
 
 /**
  * Filter values available in the mirror. Fetched once per session (the values
@@ -45,30 +34,22 @@ async function fetchFacets(): Promise<OfferFacets> {
  * filters are an enhancement, never a blocker for searching.
  */
 export function useOfferFacets() {
-  const [facets, setFacets] = useState<OfferFacets>(cache?.facets ?? EMPTY);
-  const [isLoading, setIsLoading] = useState(!cache);
-
-  useEffect(() => {
-    let mounted = true;
-
-    void fetchFacets()
-      .then((value) => {
-        if (mounted) setFacets(value);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (mounted) setIsLoading(false);
+  const query = useQuery<OfferFacets>({
+    queryKey: queryKeys.offers.facets,
+    queryFn: async ({ signal }) => {
+      const { data } = await get<OfferFacets>("/api/offers/facets", {
+        signal,
+        headers: { Accept: "application/json" },
       });
+      return data;
+    },
+    staleTime: FACETS_STALE_TIME_MS,
+    gcTime: FACETS_STALE_TIME_MS,
+    retry: false,
+  });
 
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  return { facets, isLoading };
-}
-
-/** Test helper: drop the module cache. */
-export function resetOfferFacetsCacheForTests() {
-  cache = null;
+  return {
+    facets: query.data ?? EMPTY,
+    isLoading: query.isLoading,
+  };
 }

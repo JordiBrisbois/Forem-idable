@@ -67,7 +67,8 @@ test("opens a DM in a dedicated mobile thread and lands at the bottom", async ({
       title: "Camille Coach",
       subtitle: "coach@example.com",
       unreadCount: 4,
-      lastMessageAt: directMessages[directMessages.length - 1]?.createdAt ?? "2026-03-24T10:00:00.000Z",
+      lastMessageAt:
+        directMessages[directMessages.length - 1]?.createdAt ?? "2026-03-24T10:00:00.000Z",
       lastMessagePreview: directMessages[directMessages.length - 1]?.content ?? null,
     },
   ];
@@ -142,31 +143,25 @@ test("opens a DM in a dedicated mobile thread and lands at the bottom", async ({
 
   await expect(page.getByLabel("Retour aux conversations")).toHaveAttribute(
     "aria-label",
-    "Retour aux conversations"
+    "Retour aux conversations",
   );
   await expect(mobileThread.getByText("Message mobile 28").first()).toBeVisible();
 
   await expect
     .poll(async () =>
       mobileThread.evaluate((thread) => {
-        const viewport = thread.querySelector<HTMLElement>(
-          "[data-slot='scroll-area-viewport']"
-        );
+        const viewport = thread.querySelector<HTMLElement>("[data-slot='scroll-area-viewport']");
 
         if (!viewport) {
           return null;
         }
 
-        return Math.abs(
-          viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop
-        );
-      })
+        return Math.abs(viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop);
+      }),
     )
     .toBeLessThan(24);
 
-  await expect
-    .poll(async () => page.evaluate(() => document.body.style.overflow))
-    .toBe("hidden");
+  await expect.poll(async () => page.evaluate(() => document.body.style.overflow)).toBe("hidden");
 
   await page.getByLabel("Retour aux conversations").click();
   await expect(page.getByLabel("Retour aux conversations")).not.toBeVisible();

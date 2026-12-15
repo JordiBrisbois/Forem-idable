@@ -14,11 +14,7 @@ export const POST = withSessionHandler(
     fallbackMessage: "Partage privé impossible.",
   },
   async ({ user, body }) => {
-    const result = await shareTextInDirectConversation(
-      user,
-      body.targetUserId,
-      body.content
-    );
+    const result = await shareTextInDirectConversation(user, body.targetUserId, body.content);
 
     await publishMessageEvent([user.id, body.targetUserId], {
       type: "conversation.message_created",
@@ -28,5 +24,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json(result);
-  }
+  },
 );

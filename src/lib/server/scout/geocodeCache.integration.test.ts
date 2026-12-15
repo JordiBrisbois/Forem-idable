@@ -32,7 +32,7 @@ describeWithDatabase("Scout geocode cache (integration)", () => {
       provider: "photon",
     });
     await db.query(
-      `UPDATE scout_geocode_cache SET fetched_at = NOW() - INTERVAL '31 days' WHERE query = 'liège'`
+      `UPDATE scout_geocode_cache SET fetched_at = NOW() - INTERVAL '31 days' WHERE query = 'liège'`,
     );
 
     await expect(getCachedGeocode("Liège")).resolves.toBeNull();

@@ -4,13 +4,16 @@ import { contractBadgeLabel } from "./contractLabel";
 describe("contractBadgeLabel", () => {
   it("keeps the normalized bucket when it is meaningful", () => {
     expect(contractBadgeLabel({ contractType: "CDI", contractTypeRaw: "Durée indéterminée" })).toBe(
-      "CDI"
+      "CDI",
     );
   });
 
   it("shows the published label when the bucket is AUTRE", () => {
     expect(
-      contractBadgeLabel({ contractType: "AUTRE", contractTypeRaw: "Contrat de professionnalisation" })
+      contractBadgeLabel({
+        contractType: "AUTRE",
+        contractTypeRaw: "Contrat de professionnalisation",
+      }),
     ).toBe("Contrat de professionnalisation");
   });
 

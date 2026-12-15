@@ -45,7 +45,7 @@ export async function publishMessageEvent(userIds: number[], event: MessageStrea
 export async function publishConversationEvent(
   conversationId: number,
   event: MessageStreamEvent,
-  options?: { excludeUserIds?: number[] }
+  options?: { excludeUserIds?: number[] },
 ) {
   await ensureDatabase();
 
@@ -53,6 +53,6 @@ export async function publishConversationEvent(
   const excluded = new Set(options?.excludeUserIds ?? []);
   await bus.publish(
     participantIds.filter((userId) => !excluded.has(userId)),
-    event
+    event,
   );
 }

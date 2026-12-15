@@ -76,7 +76,7 @@ export function ContentSection({
       id={id}
       className={cn(
         "scroll-mt-24 border-t border-border/70 pt-8 first:border-t-0 first:pt-0",
-        className
+        className,
       )}
     >
       <div className="mb-4 flex items-start gap-3">
@@ -87,9 +87,7 @@ export function ContentSection({
         ) : null}
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-          {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          ) : null}
+          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
         </div>
       </div>
       {children}

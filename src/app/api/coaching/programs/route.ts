@@ -6,6 +6,8 @@ export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Programmes indisponibles." },
   async () => {
     const programs = await listPrograms();
-    return NextResponse.json({ programs: programs.filter((program) => program.status === "active") });
-  }
+    return NextResponse.json({
+      programs: programs.filter((program) => program.status === "active"),
+    });
+  },
 );

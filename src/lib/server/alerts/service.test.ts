@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listDueAlerts, markJobAlertsSent, searchOffers, sendAlertsDigestEmail, isResendConfigured } =
-  vi.hoisted(() => ({
-    listDueAlerts: vi.fn(async () => []),
-    markJobAlertsSent: vi.fn(async () => undefined),
-    searchOffers: vi.fn(async () => ({ jobs: [], total: 0 })),
-    sendAlertsDigestEmail: vi.fn(async () => undefined),
-    isResendConfigured: vi.fn(() => true),
-  }));
+const {
+  listDueAlerts,
+  markJobAlertsSent,
+  searchOffers,
+  sendAlertsDigestEmail,
+  isResendConfigured,
+} = vi.hoisted(() => ({
+  listDueAlerts: vi.fn(async () => []),
+  markJobAlertsSent: vi.fn(async () => undefined),
+  searchOffers: vi.fn(async () => ({ jobs: [], total: 0 })),
+  sendAlertsDigestEmail: vi.fn(async () => undefined),
+  isResendConfigured: vi.fn(() => true),
+}));
 
 vi.mock("./repository", () => ({ listDueAlerts, markJobAlertsSent }));
 vi.mock("@/lib/server/offers/repository", () => ({ searchOffers }));
@@ -85,7 +90,7 @@ describe("runAlertsDigest", () => {
           expect.objectContaining({ alertName: "Développeur à Namur", unsubscribeToken: "tok-1" }),
           expect.objectContaining({ alertName: "Stages data", unsubscribeToken: "tok-2" }),
         ],
-      })
+      }),
     );
     // Both alerts are marked sent by the same email.
     expect(markJobAlertsSent).toHaveBeenCalledWith([1, 2], expect.any(Date));
@@ -128,7 +133,7 @@ describe("runAlertsDigest", () => {
     expect(sendAlertsDigestEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         sections: [expect.objectContaining({ alertName: "Avec nouveautés" })],
-      })
+      }),
     );
     expect(markJobAlertsSent).toHaveBeenCalledWith([1], expect.any(Date));
   });
@@ -150,7 +155,7 @@ describe("runAlertsDigest", () => {
     await runAlertsDigest();
 
     expect(searchOffers).toHaveBeenCalledWith(
-      expect.objectContaining({ firstSeenAfter: lastSentAt })
+      expect.objectContaining({ firstSeenAfter: lastSentAt }),
     );
   });
 });

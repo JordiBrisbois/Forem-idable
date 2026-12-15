@@ -11,7 +11,7 @@ const bodySchema = z.object({
 
 export const GET = withSessionHandler(
   { access: "admin", permission: "admin:settings", fallbackMessage: "Programmes indisponibles." },
-  async () => NextResponse.json({ programs: await listPrograms() })
+  async () => NextResponse.json({ programs: await listPrograms() }),
 );
 
 export const POST = withSessionHandler(
@@ -34,5 +34,5 @@ export const POST = withSessionHandler(
       payload: { programId: program.id, name: program.name },
     });
     return NextResponse.json({ program }, { status: 201 });
-  }
+  },
 );

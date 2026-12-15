@@ -192,14 +192,10 @@ export default function ApplicationsPage() {
         }}
         onApplyStatus={page.applyStatus}
         onNotesDraftChange={(value) =>
-          selectedApplication
-            ? page.setNotesDraft(selectedApplication.job.id, value)
-            : undefined
+          selectedApplication ? page.setNotesDraft(selectedApplication.job.id, value) : undefined
         }
         onProofsDraftChange={(value) =>
-          selectedApplication
-            ? page.setProofsDraft(selectedApplication.job.id, value)
-            : undefined
+          selectedApplication ? page.setProofsDraft(selectedApplication.job.id, value) : undefined
         }
         onSaveNotes={page.saveSelectedNotes}
         onSaveProofs={page.saveSelectedProofs}
@@ -208,7 +204,7 @@ export default function ApplicationsPage() {
             ? page.updateManualApplicationDetails(
                 selectedApplication.job.id,
                 selectedApplication.job,
-                input
+                input,
               )
             : Promise.resolve(false)
         }

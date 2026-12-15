@@ -1,17 +1,19 @@
-import { differenceInCalendarDays, format, isAfter } from "date-fns";
-import { canCoach } from "@/lib/authz";
+import { differenceInCalendarDays, format } from "date-fns";
+import { canCoach, isBeneficiary } from "@/lib/authz";
+import { applicationStatusLabel } from "@/lib/applicationStatus";
+import { isApplicationFollowUpDue } from "@/lib/applications/followUp";
 import { fr } from "date-fns/locale";
 import { CoachNoteAuthor, JobApplication } from "@/types/application";
 import { CoachUserSummary } from "@/types/coach";
 
 export function getCoachUserDisplayName(
-  user: Pick<CoachUserSummary, "firstName" | "lastName" | "email">
+  user: Pick<CoachUserSummary, "firstName" | "lastName" | "email">,
 ) {
   return `${user.firstName} ${user.lastName}`.trim() || user.email;
 }
 
 export function formatCoachAuthorName(
-  author: Pick<CoachNoteAuthor, "firstName" | "lastName" | "email">
+  author: Pick<CoachNoteAuthor, "firstName" | "lastName" | "email">,
 ) {
   return `${author.firstName} ${author.lastName}`.trim() || author.email || "Historique";
 }
@@ -36,34 +38,16 @@ export function formatCoachDate(value?: string | null, withTime = false) {
 }
 
 export function coachStatusLabel(status: JobApplication["status"]) {
-  switch (status) {
-    case "accepted":
-      return "Acceptée";
-    case "rejected":
-      return "Refusée";
-    case "follow_up":
-      return "Relance à faire";
-    case "interview":
-      return "Entretien";
-    case "in_progress":
-    default:
-      return "En cours";
-  }
+  return applicationStatusLabel(status);
 }
 
 export function isApplicationDue(application: JobApplication) {
-  const due = new Date(application.followUpDueAt);
-  return (
-    (application.status === "in_progress" || application.status === "follow_up") &&
-    application.followUpEnabled !== false &&
-    !Number.isNaN(due.getTime()) &&
-    !isAfter(due, new Date())
-  );
+  return isApplicationFollowUpDue(application);
 }
 
 export function isTrackedCoachBeneficiary(user: CoachUserSummary) {
   if (canCoach(user.role)) return false;
-  return user.role === "user" || user.groupIds.length > 0;
+  return isBeneficiary(user.role) || user.groupIds.length > 0;
 }
 
 export function isCoachUserInactive(user: CoachUserSummary, now = new Date()) {

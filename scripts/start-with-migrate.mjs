@@ -48,11 +48,21 @@ async function main() {
 }
 
 main()
-  .then(startNext)
+  .then(() => {
+    try {
+      startNext();
+    } catch (error) {
+      console.error(
+        "[start] Next.js failed to start:",
+        error instanceof Error ? error.message : error,
+      );
+      process.exit(1);
+    }
+  })
   .catch((error) => {
     console.error(
       "[start] Migration failed, refusing to start:",
-      error instanceof Error ? error.message : error
+      error instanceof Error ? error.message : error,
     );
     process.exit(1);
   });

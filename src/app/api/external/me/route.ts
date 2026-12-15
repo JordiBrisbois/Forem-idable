@@ -77,5 +77,5 @@ export const GET = withExternalHandler(
             : "Accès limité aux groupes attribués au coach et aux bénéficiaires visibles dans ces groupes.",
         },
       },
-    })
+    }),
 );

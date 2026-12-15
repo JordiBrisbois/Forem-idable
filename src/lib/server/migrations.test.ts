@@ -100,7 +100,7 @@ describe("runDatabaseMigrations", () => {
 
     expect(statements.some((sql) => sql.includes("CREATE SCHEMA IF NOT EXISTS"))).toBe(false);
     expect(logServerEventMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "migration_lock_skipped" })
+      expect.objectContaining({ action: "migration_lock_skipped" }),
     );
   });
 
@@ -113,7 +113,7 @@ describe("runDatabaseMigrations", () => {
 
     expect(statements.some((sql) => sql.includes("DROP SCHEMA"))).toBe(false);
     expect(logServerEventMock).toHaveBeenCalledWith(
-      expect.objectContaining({ action: "reset_on_boot_blocked" })
+      expect.objectContaining({ action: "reset_on_boot_blocked" }),
     );
   });
 
@@ -143,9 +143,8 @@ describe("runDatabaseMigrations", () => {
 
     expect(
       statements.some(
-        (sql) =>
-          sql.includes("INSERT INTO") && sql.includes('"__drizzle_migrations"')
-      )
+        (sql) => sql.includes("INSERT INTO") && sql.includes('"__drizzle_migrations"'),
+      ),
     ).toBe(true);
   });
 

@@ -11,7 +11,7 @@ function ageDays(value: string | Date | null | undefined): number | null {
 /** A company is stale when its OSM profile is old or its latest contact is old. */
 export function isCompanyStale(
   lastSeenAt: string | Date | null,
-  lastContactAt: string | Date | null
+  lastContactAt: string | Date | null,
 ): boolean {
   const companyAge = ageDays(lastSeenAt);
   const contactAge = ageDays(lastContactAt);

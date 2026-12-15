@@ -10,6 +10,6 @@ test("reset-password page is reachable while logged out", async ({ page }) => {
   // Either the reset form (feature enabled) or the "unavailable" notice
   // (feature disabled) — never a blank/redirected page.
   await expect(
-    page.getByRole("heading", { name: /mot de passe|indisponible/i }).first()
+    page.getByRole("heading", { name: /mot de passe|indisponible/i }).first(),
   ).toBeVisible();
 });

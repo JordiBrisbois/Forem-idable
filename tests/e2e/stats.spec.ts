@@ -7,7 +7,7 @@ test.describe("public statistics", () => {
     await page.goto("/stats");
 
     await expect(
-      page.getByRole("heading", { name: /le marché du travail en chiffres/i })
+      page.getByRole("heading", { name: /le marché du travail en chiffres/i }),
     ).toBeVisible();
     await expect(page.getByText("Offres ouvertes").first()).toBeVisible();
     await expect(page.getByText("Rythme de publication")).toBeVisible();
@@ -21,7 +21,7 @@ test.describe("public statistics", () => {
 
     await expect(page).toHaveURL(/\/stats$/);
     await expect(
-      page.getByRole("heading", { name: /le marché du travail en chiffres/i })
+      page.getByRole("heading", { name: /le marché du travail en chiffres/i }),
     ).toBeVisible();
   });
 });

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CONTRACT_TYPE_LABELS, FILTERABLE_CONTRACT_TYPES, type ContractType } from "@/lib/contractType";
+import { get } from "@/lib/api/client";
+import {
+  CONTRACT_TYPE_LABELS,
+  FILTERABLE_CONTRACT_TYPES,
+  type ContractType,
+} from "@/lib/contractType";
 
 export interface ContractTypeOption {
   type: ContractType;
@@ -24,10 +29,13 @@ export function useContractTypeOptions(): ContractTypeOption[] {
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
 
-    fetch("/api/offers/contract-types", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : { types: [] }))
-      .then((data: { types?: ContractTypeOption[] }) => {
+    get<{ types?: ContractTypeOption[] }>("/api/offers/contract-types", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
         if (!cancelled && Array.isArray(data.types) && data.types.length > 0) {
           setOptions(data.types);
         }
@@ -38,6 +46,7 @@ export function useContractTypeOptions(): ContractTypeOption[] {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 

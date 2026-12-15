@@ -24,7 +24,7 @@ export const describeWithDatabase =
 export async function resetDatabase() {
   await ensureDatabase();
   await db.query(
-    "TRUNCATE TABLE users, coach_groups, conversations, forem_offers, forem_offers_sync_state, forem_offer_stats_daily, offer_search_neighbors RESTART IDENTITY CASCADE"
+    "TRUNCATE TABLE users, coach_groups, conversations, forem_offers, forem_offers_sync_state, forem_offer_stats_daily, offer_search_neighbors RESTART IDENTITY CASCADE",
   );
 }
 
@@ -37,7 +37,7 @@ function nextSequence() {
 }
 
 export async function createUser<R extends UserRole = "user">(
-  overrides: Partial<Pick<AuthUser, "firstName" | "lastName">> & { role?: R } = {}
+  overrides: Partial<Pick<AuthUser, "firstName" | "lastName">> & { role?: R } = {},
 ): Promise<AuthUser & { role: R }> {
   const suffix = nextSequence();
   const email = `integration-${suffix}@forem.test`;
@@ -49,7 +49,7 @@ export async function createUser<R extends UserRole = "user">(
     `INSERT INTO users (email, password_hash, first_name, last_name, role)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING id`,
-    [email, "integration-not-a-real-hash", firstName, lastName, role]
+    [email, "integration-not-a-real-hash", firstName, lastName, role],
   );
 
   return { id: Number(result.rows[0].id), email, firstName, lastName, role };
@@ -68,24 +68,24 @@ export async function createCoachGroup(options: {
       options.name ?? `Groupe ${nextSequence()}`,
       options.createdBy.id,
       options.managerCoachUserId ?? null,
-    ]
+    ],
   );
 
   return Number(result.rows[0].id);
 }
 
 export async function addGroupMember(groupId: number, userId: number) {
-  await db.query(
-    `INSERT INTO coach_group_members (group_id, user_id) VALUES ($1, $2)`,
-    [groupId, userId]
-  );
+  await db.query(`INSERT INTO coach_group_members (group_id, user_id) VALUES ($1, $2)`, [
+    groupId,
+    userId,
+  ]);
 }
 
 export async function addGroupCoach(groupId: number, userId: number) {
-  await db.query(
-    `INSERT INTO coach_group_coaches (group_id, user_id) VALUES ($1, $2)`,
-    [groupId, userId]
-  );
+  await db.query(`INSERT INTO coach_group_coaches (group_id, user_id) VALUES ($1, $2)`, [
+    groupId,
+    userId,
+  ]);
 }
 
 /** A coach group with one coach and one beneficiary, i.e. the smallest setup
@@ -106,14 +106,14 @@ export async function createDirectConversation(a: AuthUser, b: AuthUser) {
     `INSERT INTO conversations (type, direct_user_a_id, direct_user_b_id, created_by_user_id)
      VALUES ('direct', $1, $2, $3)
      RETURNING id`,
-    [userAId, userBId, a.id]
+    [userAId, userBId, a.id],
   );
 
   const conversationId = Number(result.rows[0].id);
   await db.query(
     `INSERT INTO conversation_participants (conversation_id, user_id, role_snapshot)
      VALUES ($1, $2, $3), ($1, $4, $5)`,
-    [conversationId, a.id, a.role, b.id, b.role]
+    [conversationId, a.id, a.role, b.id, b.role],
   );
 
   return conversationId;

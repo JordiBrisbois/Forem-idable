@@ -7,14 +7,11 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      // React Compiler rules shipped in eslint-plugin-react-hooks v7, pulled in
-      // by eslint-config-next 16.4. They flag pre-existing, working patterns in
-      // this codebase (client-only hydration from localStorage in effects,
-      // latest-value refs, derived state). Kept visible as warnings so CI stays
-      // green while those hooks are migrated incrementally.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/purity": "warn",
+      // React Compiler rules shipped in eslint-plugin-react-hooks v7. The
+      // remaining deliberate exceptions carry an explicit inline comment.
+      "react-hooks/set-state-in-effect": "error",
+      "react-hooks/refs": "error",
+      "react-hooks/purity": "error",
     },
   },
   // Server and API code must log through logServerEvent(), so every line carries
@@ -31,12 +28,7 @@ const eslintConfig = defineConfig([
   },
   // Tests may spy on or stub the console to assert warning/fallback behaviour.
   {
-    files: [
-      "src/**/*.test.ts",
-      "src/**/*.test.tsx",
-      "tests/**/*.ts",
-      "tests/**/*.tsx",
-    ],
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/**/*.ts", "tests/**/*.tsx"],
     rules: { "no-console": "off" },
   },
   // Override default ignores of eslint-config-next.

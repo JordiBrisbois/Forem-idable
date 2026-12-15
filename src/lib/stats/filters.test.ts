@@ -14,7 +14,9 @@ function params(values: Record<string, string>) {
 
 describe("statistics filters", () => {
   it("parses contracts, exclusion mode and a known region", () => {
-    const filters = parseStatsFilters(params({ contrat: "CDI, STAGE", mode: "exclude", region: "Wallonie" }));
+    const filters = parseStatsFilters(
+      params({ contrat: "CDI, STAGE", mode: "exclude", region: "Wallonie" }),
+    );
 
     expect(filters).toEqual({
       contracts: ["CDI", "STAGE"],

@@ -9,7 +9,9 @@ import { OfferFeedback } from "./OfferFeedback";
 
 describe("OfferFeedback", () => {
   it("posts the verdict and marks the button as pressed", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     render(<OfferFeedback offerId="42" />);
@@ -22,11 +24,11 @@ describe("OfferFeedback", () => {
         expect.objectContaining({
           method: "POST",
           body: JSON.stringify({ offerId: "42", verdict: "relevant" }),
-        })
+        }),
       );
       expect(screen.getByRole("button", { name: "Offre pertinente" })).toHaveAttribute(
         "aria-pressed",
-        "true"
+        "true",
       );
     });
   });
@@ -44,7 +46,10 @@ describe("OfferFeedback", () => {
   });
 
   it("does not mark the vote on a server error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
 
     render(<OfferFeedback offerId="42" />);
     fireEvent.click(screen.getByRole("button", { name: "Offre non pertinente" }));
@@ -52,7 +57,7 @@ describe("OfferFeedback", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Offre non pertinente" })).toHaveAttribute(
         "aria-pressed",
-        "false"
+        "false",
       );
     });
   });

@@ -70,7 +70,9 @@ export function InterviewDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="application-interview-details">Informations pratiques</FieldLabel>
+              <FieldLabel htmlFor="application-interview-details">
+                Informations pratiques
+              </FieldLabel>
               <Textarea
                 id="application-interview-details"
                 className="min-h-28"

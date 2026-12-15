@@ -84,11 +84,7 @@ function hashIdentifier(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function buildRateLimitKey(input: {
-  scope: string;
-  ip: string;
-  identifier?: string | null;
-}) {
+function buildRateLimitKey(input: { scope: string; ip: string; identifier?: string | null }) {
   const suffix = input.identifier ? `:${hashIdentifier(input.identifier)}` : "";
   return `rate-limit:${input.scope}:${input.ip}${suffix}`;
 }

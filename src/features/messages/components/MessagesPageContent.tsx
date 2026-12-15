@@ -21,16 +21,13 @@ export function MessagesPageContent() {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 animate-in fade-in duration-500">
         <div className="overflow-hidden rounded-xl border border-border/60 bg-card py-0 shadow-sm">
           <div className="border-b border-border/60 px-6 py-6">
-            <h1 className="text-2xl font-black tracking-tight">
-              Messagerie indisponible
-            </h1>
+            <h1 className="text-2xl font-black tracking-tight">Messagerie indisponible</h1>
           </div>
           <div className="flex flex-col gap-3 px-6 py-5 text-sm text-muted-foreground">
+            <p>La messagerie est réservée aux personnes rattachées à au moins une cohorte.</p>
             <p>
-              La messagerie est réservée aux personnes rattachées à au moins une cohorte.
-            </p>
-            <p>
-              Lorsqu&apos;une cohorte vous est attribuée, les conversations de cohorte et les messages privés apparaissent ici.
+              Lorsqu&apos;une cohorte vous est attribuée, les conversations de cohorte et les
+              messages privés apparaissent ici.
             </p>
           </div>
         </div>
@@ -38,7 +35,8 @@ export function MessagesPageContent() {
     );
   }
 
-  const isMobileConversationVisible = isMobileViewport && page.isMobileConversationOpen && page.selectedPreview;
+  const isMobileConversationVisible =
+    isMobileViewport && page.isMobileConversationOpen && page.selectedPreview;
 
   return (
     <>

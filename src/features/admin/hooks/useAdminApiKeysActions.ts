@@ -31,8 +31,8 @@ export function useAdminApiKeysActions(apiKeysState: ApiKeysState) {
                 ...entry,
                 revokedAt,
               }
-            : entry
-        )
+            : entry,
+        ),
       );
       apiKeysState.setFeedback(`Clé API révoquée: ${revokeTarget.name}.`);
       setRevokeTarget(null);
@@ -57,8 +57,7 @@ export function useAdminApiKeysActions(apiKeysState: ApiKeysState) {
       total: apiKeysState.items.length,
       active: apiKeysState.items.filter(
         (entry) =>
-          !entry.revokedAt &&
-          (!entry.expiresAt || new Date(entry.expiresAt).getTime() > now)
+          !entry.revokedAt && (!entry.expiresAt || new Date(entry.expiresAt).getTime() > now),
       ).length,
       revoked: apiKeysState.items.filter((entry) => Boolean(entry.revokedAt)).length,
       expiringSoon: apiKeysState.items.filter((entry) => {

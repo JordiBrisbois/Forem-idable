@@ -92,7 +92,12 @@ export async function runOffersSync(options: SyncOptions = {}): Promise<SyncResu
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown";
     await markSyncFailed(new Date(), message);
-    logServerEvent({ category: "offers", action: "sync_failed", level: "error", meta: { message } });
+    logServerEvent({
+      category: "offers",
+      action: "sync_failed",
+      level: "error",
+      meta: { message },
+    });
     throw error;
   }
 }

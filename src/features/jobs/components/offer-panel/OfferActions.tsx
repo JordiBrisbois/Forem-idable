@@ -67,10 +67,7 @@ export function OfferActions(props: OfferActionsProps) {
           onClick={() => void handleTrack()}
           disabled={!props.isApplicationsLoaded}
         >
-          <Send
-            data-icon="inline-start"
-            className={props.applied ? "fill-current" : undefined}
-          />
+          <Send data-icon="inline-start" className={props.applied ? "fill-current" : undefined} />
           {props.applied ? "Déjà dans le suivi" : "Ajouter au suivi"}
         </Button>
       )}
@@ -85,12 +82,7 @@ export function OfferActions(props: OfferActionsProps) {
 
         {pdfUrl ? (
           <Button variant="outline" className="h-10 flex-1 px-2 sm:px-3" asChild>
-            <a
-              href={pdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Ouvrir le PDF"
-            >
+            <a href={pdfUrl} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le PDF">
               <FileText data-icon="inline-start" />
               <span className="hidden sm:inline">PDF</span>
             </a>

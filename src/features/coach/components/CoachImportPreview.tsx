@@ -69,7 +69,10 @@ export function CoachImportPreview({
                   {previewRows.map((row, index) => (
                     <tr key={`${index}-${row[headers[0]] ?? "row"}`}>
                       {headers.map((header) => (
-                        <td key={header} className="border-b px-3 py-2 align-top text-muted-foreground">
+                        <td
+                          key={header}
+                          className="border-b px-3 py-2 align-top text-muted-foreground"
+                        >
                           {row[header] ?? ""}
                         </td>
                       ))}
@@ -88,7 +91,8 @@ export function CoachImportPreview({
             </EmptyMedia>
             <EmptyTitle>Aucun CSV chargé</EmptyTitle>
             <EmptyDescription>
-              Ajoute un fichier pour voir l&apos;aperçu, détecter les doublons et préparer le mapping.
+              Ajoute un fichier pour voir l&apos;aperçu, détecter les doublons et préparer le
+              mapping.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

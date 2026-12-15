@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { runtimeConfig } from "@/config/runtime";
 import { proxy } from "./proxy";
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function request(pathname: string, cookie?: string, headers?: Record<string, string>) {
   return new NextRequest(`https://app.example.test${pathname}`, {
@@ -41,6 +40,10 @@ describe("proxy session detection", () => {
     expect(proxy(request("/api/v1/openapi.json")).status).toBe(200);
     expect(proxy(request("/api/external/users")).status).toBe(200);
     expect(proxy(request("/api/alerts/unsubscribe?token=abc")).status).toBe(200);
+  });
+
+  it("does not treat a sibling path sharing a public prefix as public", () => {
+    expect(proxy(request("/api/pdfx")).status).toBe(403);
   });
 
   it("adds a per-request nonce to the CSP", () => {

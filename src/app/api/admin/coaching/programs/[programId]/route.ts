@@ -29,5 +29,5 @@ export const PATCH = withSessionHandler(
       payload: { programId, changes: body },
     });
     return NextResponse.json({ program });
-  }
+  },
 );

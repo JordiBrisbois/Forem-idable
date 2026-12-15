@@ -1,4 +1,16 @@
-import { boolean, bigint, bigserial, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  bigint,
+  bigserial,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { users } from "./identity";
 
 export const applications = pgTable(
@@ -31,7 +43,7 @@ export const applications = pgTable(
     followUpDueIdx: index("applications_follow_up_due_idx").on(table.followUpDueAt),
     updatedAtIdx: index("applications_updated_at_idx").on(table.updatedAt),
     userJobUnique: uniqueIndex("applications_user_job_unique").on(table.userId, table.jobId),
-  })
+  }),
 );
 
 /** Job metadata (title, company, URL, etc.) for each application. One-to-one with applications. */
@@ -56,11 +68,11 @@ export const applicationJobs = pgTable(
   (table) => ({
     providerExternalJobIdx: index("application_jobs_provider_external_job_idx").on(
       table.provider,
-      table.externalJobId
+      table.externalJobId,
     ),
     companyIdx: index("application_jobs_company_idx").on(table.company),
     titleIdx: index("application_jobs_title_idx").on(table.title),
-  })
+  }),
 );
 
 /** Coach-only private notes (one per application) with contributor tracking. */
@@ -86,9 +98,9 @@ export const applicationPrivateNotes = pgTable(
   (table) => ({
     applicationIdx: index("application_private_notes_application_idx").on(table.applicationId),
     applicationUnique: uniqueIndex("application_private_notes_application_unique").on(
-      table.applicationId
+      table.applicationId,
     ),
-  })
+  }),
 );
 
 export const applicationPrivateNoteContributors = pgTable(
@@ -110,7 +122,7 @@ export const applicationPrivateNoteContributors = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.privateNoteId, table.displayName, table.role] }),
     userIdIdx: index("application_private_note_contributors_user_id_idx").on(table.userId),
-  })
+  }),
 );
 
 /** Shared notes visible to multiple coaches on an application. */
@@ -137,9 +149,9 @@ export const applicationSharedNotes = pgTable(
   (table) => ({
     applicationUpdatedIdx: index("application_shared_notes_application_updated_idx").on(
       table.applicationId,
-      table.updatedAt
+      table.updatedAt,
     ),
-  })
+  }),
 );
 
 export const applicationSharedNoteContributors = pgTable(
@@ -161,7 +173,7 @@ export const applicationSharedNoteContributors = pgTable(
   (table) => ({
     pk: primaryKey({ columns: [table.sharedNoteId, table.displayName, table.role] }),
     userIdIdx: index("application_shared_note_contributors_user_id_idx").on(table.userId),
-  })
+  }),
 );
 
 /** Job search session history for autocomplete and recent searches. */

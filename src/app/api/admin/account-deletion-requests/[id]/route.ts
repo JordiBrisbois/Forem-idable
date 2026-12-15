@@ -25,5 +25,5 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json(result);
-  }
+  },
 );

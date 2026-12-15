@@ -38,14 +38,11 @@ export const cvProfiles = pgTable(
   },
   (table) => ({
     hashIdx: index("cv_profiles_hash_idx").on(table.contentHash),
-    userHashUnique: uniqueIndex("cv_profiles_user_hash_unique").on(
-      table.userId,
-      table.contentHash
-    ),
+    userHashUnique: uniqueIndex("cv_profiles_user_hash_unique").on(table.userId, table.contentHash),
     userDefaultUnique: uniqueIndex("cv_profiles_user_default_unique")
       .on(table.userId)
       .where(sql`${table.isDefault} = true`),
-  })
+  }),
 );
 
 export interface CvAdviceResult {
@@ -82,10 +79,10 @@ export const cvAdvices = pgTable(
       table.userId,
       table.offerId,
       table.profileHash,
-      table.includeLetter
+      table.includeLetter,
     ),
     userCreatedIdx: index("cv_advices_user_created_idx").on(table.userId, table.createdAt),
-  })
+  }),
 );
 
 /** One row per successful analysis; quotas are counted from this table. */
@@ -105,7 +102,7 @@ export const cvUsage = pgTable(
   },
   (table) => ({
     userCreatedIdx: index("cv_usage_user_created_idx").on(table.userId, table.createdAt),
-  })
+  }),
 );
 
 /** Admin-managed plan ceilings. Hard global caps remain in env. */

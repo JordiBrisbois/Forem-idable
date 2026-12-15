@@ -85,7 +85,9 @@ export function buildGroupsCsv(groups: ExternalApiGroupsResponse["groups"]) {
   return toCsv(headers, rows);
 }
 
-export function buildApplicationsCsv(applications: ExternalApiApplicationsResponse["applications"]) {
+export function buildApplicationsCsv(
+  applications: ExternalApiApplicationsResponse["applications"],
+) {
   const headers = [
     "Application ID",
     "User ID",

@@ -8,9 +8,7 @@ import { Button } from "@/components/ui/button";
 // The dialog holds the Better Auth client, the passkey plugin and the 2FA
 // challenge. Visitors who never sign in do not download any of it.
 const AuthRequiredDialog = dynamic(() =>
-  import("@/components/auth/AuthRequiredDialog").then(
-    (module) => module.AuthRequiredDialog
-  )
+  import("@/components/auth/AuthRequiredDialog").then((module) => module.AuthRequiredDialog),
 );
 
 /** Sign-in entry point of the public shell, for visitors without a session. */

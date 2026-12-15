@@ -1,11 +1,6 @@
 /** Belgian administrative division levels, ordered from broadest to narrowest. */
 export type LocationCategory =
-  | "Pays"
-  | "Régions"
-  | "Provinces"
-  | "Arrondissements"
-  | "Communes"
-  | "Localités";
+  "Pays" | "Régions" | "Provinces" | "Arrondissements" | "Communes" | "Localités";
 
 export interface LocationEntry {
   id: string;

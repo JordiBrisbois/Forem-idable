@@ -76,7 +76,9 @@ describe("scrubSentryEvent", () => {
     }
 
     expect(scrubbed.user.id).toBe("hmac-actor");
-    expect(scrubbed.request.url).toBe("https://app.example.test/api/calendar/subscriptions/[param]");
+    expect(scrubbed.request.url).toBe(
+      "https://app.example.test/api/calendar/subscriptions/[param]",
+    );
     expect(scrubbed.extra.nested.safe).toBe("kept");
     expect(scrubbed.tags.requestId).toBe("req-1");
     expect(raw).toContain("[email]");

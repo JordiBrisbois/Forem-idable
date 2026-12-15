@@ -56,8 +56,7 @@ export async function getCurrentUser(options: { touch?: boolean } = {}): Promise
       role: (user.role as UserRole) ?? "user",
       twoFactorEnabled: Boolean(user.twoFactorEnabled),
       hasPasskey: Number(passkeyCount?.count ?? "0") > 0,
-      mfaMethod:
-        (session.session as { mfaMethod?: string } | undefined)?.mfaMethod ?? "password",
+      mfaMethod: (session.session as { mfaMethod?: string } | undefined)?.mfaMethod ?? "password",
     };
 
     if (touch && orm) {
@@ -230,8 +229,6 @@ export async function setUserPassword(userId: number, password: string): Promise
     await tx.delete(authVerifications).where(eq(authVerifications.value, String(userId)));
   });
 }
-
-
 
 export async function updateUserProfile(userId: number, firstName: string, lastName: string) {
   await ensureDatabase();

@@ -22,9 +22,10 @@ export async function getCachedGeocode(query: string): Promise<CachedGeocode | n
       lon: string;
       provider: string;
       fetched_at: Date;
-    }>(`SELECT display_name, lat, lon, provider, fetched_at FROM scout_geocode_cache WHERE query = $1`, [
-      cacheKey(query),
-    ]);
+    }>(
+      `SELECT display_name, lat, lon, provider, fetched_at FROM scout_geocode_cache WHERE query = $1`,
+      [cacheKey(query)],
+    );
 
     const row = result.rows[0];
     if (!row) return null;
@@ -42,10 +43,7 @@ export async function getCachedGeocode(query: string): Promise<CachedGeocode | n
   }
 }
 
-export async function setCachedGeocode(
-  query: string,
-  value: CachedGeocode
-): Promise<void> {
+export async function setCachedGeocode(query: string, value: CachedGeocode): Promise<void> {
   try {
     await ensureDatabase();
     await db.query(
@@ -57,7 +55,7 @@ export async function setCachedGeocode(
          lon = EXCLUDED.lon,
          provider = EXCLUDED.provider,
          fetched_at = NOW()`,
-      [cacheKey(query), value.displayName, value.lat, value.lon, value.provider]
+      [cacheKey(query), value.displayName, value.lat, value.lon, value.provider],
     );
   } catch {
     // Non-fatal: geocoding still succeeded.

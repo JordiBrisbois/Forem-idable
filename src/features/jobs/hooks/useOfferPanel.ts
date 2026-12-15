@@ -14,8 +14,8 @@ import type { Job } from "@/types/job";
 export function useOfferPanel(options: { jobs: Job[]; offerId: string | null }) {
   const { jobs, offerId } = options;
   const fromList = useMemo(
-    () => (offerId ? jobs.find((job) => job.id === offerId) ?? null : null),
-    [jobs, offerId]
+    () => (offerId ? (jobs.find((job) => job.id === offerId) ?? null) : null),
+    [jobs, offerId],
   );
 
   const { details, status, error, prefetch } = useOfferDetails({

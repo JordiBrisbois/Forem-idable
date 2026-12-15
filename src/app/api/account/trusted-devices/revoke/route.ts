@@ -40,5 +40,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

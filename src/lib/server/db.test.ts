@@ -1,12 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { poolOnMock, poolQueryMock, logServerEventMock, captureServerExceptionMock } =
-  vi.hoisted(() => ({
+const { poolOnMock, poolQueryMock, logServerEventMock, captureServerExceptionMock } = vi.hoisted(
+  () => ({
     poolOnMock: vi.fn(),
     poolQueryMock: vi.fn(),
     logServerEventMock: vi.fn(),
     captureServerExceptionMock: vi.fn(),
-  }));
+  }),
+);
 
 vi.mock("pg", () => ({
   // A class, not an arrow function: `db.ts` calls `new Pool(...)`.
@@ -69,10 +70,9 @@ describe("database pool", () => {
   });
 
   it("downgrades an administrative shutdown to warn without reporting it", () => {
-    const error = Object.assign(
-      new Error("terminating connection due to administrator command"),
-      { code: "57P01" }
-    );
+    const error = Object.assign(new Error("terminating connection due to administrator command"), {
+      code: "57P01",
+    });
 
     errorHandler?.(error);
 
@@ -81,7 +81,7 @@ describe("database pool", () => {
         category: "db",
         action: "pool_error",
         level: "warn",
-      })
+      }),
     );
     expect(captureServerExceptionMock).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe("database pool", () => {
         category: "db",
         action: "pool_error",
         level: "error",
-      })
+      }),
     );
     expect(captureServerExceptionMock).toHaveBeenCalledWith(error, {
       category: "db",

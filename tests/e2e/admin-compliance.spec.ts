@@ -171,22 +171,22 @@ test("admin can create legal holds from deletion requests, applications, and con
     });
   });
 
-const aiLimits = {
-  plans: [
-    { plan: "standard", dailyLimit: 3, monthlyLimit: 15 },
-    { plan: "premium", dailyLimit: 10, monthlyLimit: 60 },
-  ],
-  groups: [],
-  usage: { daily: 0, monthly: 0, costUsd: 0 },
-  topUsers: [],
-  hardCaps: {
-    dailyPerUser: 50,
-    monthlyPerUser: 500,
-    globalDailyRequests: 1000,
-    globalMonthlyBudgetUsd: 100,
-    maxCvProfiles: 5,
-  },
-};
+  const aiLimits = {
+    plans: [
+      { plan: "standard", dailyLimit: 3, monthlyLimit: 15 },
+      { plan: "premium", dailyLimit: 10, monthlyLimit: 60 },
+    ],
+    groups: [],
+    usage: { daily: 0, monthly: 0, costUsd: 0 },
+    topUsers: [],
+    hardCaps: {
+      dailyPerUser: 50,
+      monthlyPerUser: 500,
+      globalDailyRequests: 1000,
+      globalMonthlyBudgetUsd: 100,
+      maxCvProfiles: 5,
+    },
+  };
   await page.route("**/api/admin/ai", (route) => route.fulfill({ json: aiLimits }));
 
   // Deep link rather than a tab click: sections are derived from the URL, so

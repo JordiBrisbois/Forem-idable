@@ -1,20 +1,15 @@
 import { normalizeContractType } from "@/lib/contractType";
 import { inferApplicationSourceType } from "@/lib/applications/sourceType";
 import { formatCoachAuthorName } from "@/lib/coachNotes";
-import {
-  splitDisplayName,
-  toIsoOrNow,
-  toIsoOrNull,
-  toNumericId,
-} from "@/lib/server/common";
-import type { CoachNoteAuthor, CoachPrivateNote, CoachSharedNote, JobApplication } from "@/types/application";
-import type { Job } from "@/types/job";
+import { splitDisplayName, toIsoOrNow, toIsoOrNull, toNumericId } from "@/lib/server/common";
 import type {
-  ApplicationRow,
-  ContributorRow,
-  PrivateNoteRow,
-  SharedNoteRow,
-} from "./types";
+  CoachNoteAuthor,
+  CoachPrivateNote,
+  CoachSharedNote,
+  JobApplication,
+} from "@/types/application";
+import type { Job } from "@/types/job";
+import type { ApplicationRow, ContributorRow, PrivateNoteRow, SharedNoteRow } from "./types";
 
 export function normalizeJobSource(value: string | null | undefined): Job["source"] {
   if (value === "forem" || value === "linkedin" || value === "indeed" || value === "adzuna") {

@@ -41,7 +41,7 @@ export function MessageComposer({
     <div
       className={cn(
         "border-t border-border/60 bg-background/90 px-4 py-3 backdrop-blur",
-        isMobile && "px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2.5"
+        isMobile && "px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2.5",
       )}
     >
       <FieldGroup>
@@ -61,7 +61,8 @@ export function MessageComposer({
           <div
             className={cn(
               !isMobile && "mt-2",
-              isMobile && "flex items-end gap-2 rounded-[1.4rem] border border-border/60 bg-background px-3 py-2 shadow-sm"
+              isMobile &&
+                "flex items-end gap-2 rounded-[1.4rem] border border-border/60 bg-background px-3 py-2 shadow-sm",
             )}
           >
             <textarea
@@ -83,7 +84,7 @@ export function MessageComposer({
                 "w-full resize-none bg-transparent outline-none",
                 isMobile
                   ? "min-h-0 px-0 py-1 text-[0.95rem] leading-6"
-                  : "min-h-[3.5rem] rounded-xl border border-input px-3 py-2 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring"
+                  : "min-h-[3.5rem] rounded-xl border border-input px-3 py-2 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring",
               )}
             />
             {isMobile ? (
@@ -95,11 +96,7 @@ export function MessageComposer({
                 onClick={onSend}
                 aria-label="Envoyer le message"
               >
-                {isSending ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : (
-                  <Send />
-                )}
+                {isSending ? <LoaderCircle className="animate-spin" /> : <Send />}
               </Button>
             ) : null}
           </div>
@@ -108,12 +105,7 @@ export function MessageComposer({
 
       {!isMobile ? (
         <div className="mt-3 flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            size="sm"
-            disabled={isSending || !draft.trim()}
-            onClick={onSend}
-          >
+          <Button type="button" size="sm" disabled={isSending || !draft.trim()} onClick={onSend}>
             {isSending ? (
               <LoaderCircle className="mr-1.5 size-3.5 animate-spin" />
             ) : (

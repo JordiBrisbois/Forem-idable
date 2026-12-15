@@ -63,17 +63,13 @@ function normalizeLabel(value: string): string {
  * locality name can never break out of the literal.
  */
 export function toPostgresArrayLiteral(values: string[]): string {
-  const escaped = values.map(
-    (value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`
-  );
+  const escaped = values.map((value) => `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`);
   return `{${escaped.join(",")}}`;
 }
 
 function likeAll(values: string[]): SQL {
   return or(
-    ...values.map((value) =>
-      ilike(foremOffers.searchText, `%${escapeLikePattern(value)}%`)
-    )
+    ...values.map((value) => ilike(foremOffers.searchText, `%${escapeLikePattern(value)}%`)),
   ) as SQL;
 }
 
@@ -152,7 +148,7 @@ function fuzzyKeywordCondition(keywords: string[], mode: "AND" | "OR"): SQL | un
       if (tokens.length === 0) return undefined;
       const conditions = tokens.map(
         (token) =>
-          sql`(\n            word_similarity(${token}, ${foremOffers.title}) > 0.45\n            OR word_similarity(${token}, coalesce(${foremOffers.metier}, '')) > 0.45\n          )` as SQL
+          sql`(\n            word_similarity(${token}, ${foremOffers.title}) > 0.45\n            OR word_similarity(${token}, coalesce(${foremOffers.metier}, '')) > 0.45\n          )` as SQL,
       );
       return and(...conditions) as SQL;
     })
@@ -166,7 +162,7 @@ function keywordCondition(
   keywords: string[],
   mode: "AND" | "OR",
   neighborTerms: NeighborTerms,
-  fuzzy: boolean
+  fuzzy: boolean,
 ): SQL | undefined {
   if (fuzzy) {
     const fuzzyCondition = fuzzyKeywordCondition(keywords, mode);
@@ -229,7 +225,7 @@ function locationCondition(location: LocationFilter): SQL | undefined {
       const regionLabel = datasetRegionLabel(label);
       return or(
         ilike(foremOffers.region, `%${escapeLikePattern(regionLabel)}%`),
-        likeAll([regionLabel])
+        likeAll([regionLabel]),
       ) as SQL;
     }
 
@@ -237,7 +233,7 @@ function locationCondition(location: LocationFilter): SQL | undefined {
       const withoutPrefix = label.replace(/^province\s+(de\s+|d')?/, "");
       return or(
         ilike(foremOffers.region, `%${escapeLikePattern(withoutPrefix)}%`),
-        likeAll([withoutPrefix])
+        likeAll([withoutPrefix]),
       ) as SQL;
     }
 
@@ -260,7 +256,7 @@ function locationCondition(location: LocationFilter): SQL | undefined {
 /** Builds the WHERE clause for a search. Undefined means "no restriction". */
 export function buildOfferFilters(
   criteria: OfferSearchCriteria,
-  neighborTerms: NeighborTerms = {}
+  neighborTerms: NeighborTerms = {},
 ): SQL | undefined {
   const clauses: SQL[] = [];
 
@@ -268,7 +264,7 @@ export function buildOfferFilters(
     criteria.keywords ?? [],
     criteria.booleanMode ?? "OR",
     neighborTerms,
-    Boolean(criteria.fuzzy)
+    Boolean(criteria.fuzzy),
   );
   if (keywords) clauses.push(keywords);
 
@@ -281,7 +277,7 @@ export function buildOfferFilters(
 
   if (criteria.sectors && criteria.sectors.length > 0) {
     clauses.push(
-      sql`${foremOffers.sectors} && ${toPostgresArrayLiteral(criteria.sectors)}::text[]`
+      sql`${foremOffers.sectors} && ${toPostgresArrayLiteral(criteria.sectors)}::text[]`,
     );
   }
 
@@ -295,7 +291,7 @@ export function buildOfferFilters(
 
   if (criteria.languages && criteria.languages.length > 0) {
     clauses.push(
-      sql`${foremOffers.languages} && ${toPostgresArrayLiteral(criteria.languages)}::text[]`
+      sql`${foremOffers.languages} && ${toPostgresArrayLiteral(criteria.languages)}::text[]`,
     );
   }
 
@@ -305,7 +301,7 @@ export function buildOfferFilters(
 
   if (criteria.education && criteria.education.length > 0) {
     clauses.push(
-      sql`${foremOffers.educationLevels} && ${toPostgresArrayLiteral(criteria.education)}::text[]`
+      sql`${foremOffers.educationLevels} && ${toPostgresArrayLiteral(criteria.education)}::text[]`,
     );
   }
 

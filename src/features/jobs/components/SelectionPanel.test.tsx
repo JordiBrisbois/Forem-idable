@@ -25,7 +25,7 @@ describe("SelectionPanel", () => {
         onReset={vi.fn()}
         onRemove={vi.fn()}
         onSendToApplications={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Développeur web")).toBeInTheDocument();

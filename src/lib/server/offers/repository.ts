@@ -2,7 +2,12 @@ import { and, asc, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm"
 import type { ContractType } from "@/lib/contractType";
 import type { OfferDetails } from "@/types/offerDetails";
 import { ensureDatabase, orm } from "@/lib/server/db";
-import { foremOfferDetails, foremOffers, foremOffersSyncState, offerSearchNeighbors } from "@/lib/server/schema";
+import {
+  foremOfferDetails,
+  foremOffers,
+  foremOffersSyncState,
+  offerSearchNeighbors,
+} from "@/lib/server/schema";
 import type { Job } from "@/types/job";
 import { buildOfferFilters, distanceKmSql, type OfferSearchCriteria } from "./filters";
 import { expandSearchToken } from "./taxonomy";
@@ -82,7 +87,6 @@ export async function searchOffers(criteria: OfferSearchCriteria): Promise<Offer
   const filters = buildOfferFilters(criteria, neighborTerms);
   const where = filters ? and(filters, canonicalOfferCondition()) : canonicalOfferCondition();
 
-
   const rows = await db
     .select({
       offerId: foremOffers.offerId,
@@ -132,7 +136,7 @@ export async function searchOffers(criteria: OfferSearchCriteria): Promise<Offer
         distanceKm: row.distanceKm === null ? null : Number(row.distanceKm),
       }),
       duplicateKey: row.duplicateKey ?? undefined,
-      duplicateCount: row.duplicateKey ? duplicateCounts.get(row.duplicateKey) ?? 1 : 1,
+      duplicateCount: row.duplicateKey ? (duplicateCounts.get(row.duplicateKey) ?? 1) : 1,
     })),
     total: countRow?.total ?? rows.length,
   };
@@ -172,7 +176,7 @@ function orderClauses(criteria: OfferSearchCriteria): SQL[] {
           setweight(to_tsvector('french', coalesce(${foremOffers.metier}, '')), 'B') ||
           setweight(to_tsvector('french', ${foremOffers.searchText}), 'C'),
           websearch_to_tsquery('french', ${query})
-        ) DESC`
+        ) DESC`,
       );
     }
   }
@@ -183,7 +187,7 @@ function orderClauses(criteria: OfferSearchCriteria): SQL[] {
 
   if (criteria.goal === "internship") {
     clauses.push(
-      sql`CASE WHEN ${foremOffers.contractType} IN ('STAGE', 'ALTERNANCE') THEN 0 ELSE 1 END`
+      sql`CASE WHEN ${foremOffers.contractType} IN ('STAGE', 'ALTERNANCE') THEN 0 ELSE 1 END`,
     );
   }
 
@@ -249,7 +253,9 @@ export async function getOfferJob(offerId: string): Promise<Job | null> {
 }
 
 /** Contract types present in the mirror, with counts — feeds the search filter. */
-export async function countOffersByContractType(): Promise<Array<{ type: ContractType; count: number }>> {
+export async function countOffersByContractType(): Promise<
+  Array<{ type: ContractType; count: number }>
+> {
   const db = await database();
   const rows = await db
     .select({ type: foremOffers.contractType, count: sql<number>`count(*)::int` })
@@ -290,48 +296,48 @@ export async function getOfferFacets(limit = 20): Promise<OfferFacets> {
 
   const [regimeRows, sectorResult, languageResult, experienceRows, educationResult, remoteRow] =
     await Promise.all([
-    db
-      .select({ value: foremOffers.regime, count: sql<number>`count(*)::int` })
-      .from(foremOffers)
-      .where(sql`${foremOffers.regime} IS NOT NULL AND ${foremOffers.regime} <> ''`)
-      .groupBy(foremOffers.regime)
-      .orderBy(desc(sql`count(*)`))
-      .limit(limit),
-    db.execute<{ value: string; count: number }>(
-      sql`SELECT unnest(${foremOffers.sectors}) AS value, count(*)::int AS count
+      db
+        .select({ value: foremOffers.regime, count: sql<number>`count(*)::int` })
+        .from(foremOffers)
+        .where(sql`${foremOffers.regime} IS NOT NULL AND ${foremOffers.regime} <> ''`)
+        .groupBy(foremOffers.regime)
+        .orderBy(desc(sql`count(*)`))
+        .limit(limit),
+      db.execute<{ value: string; count: number }>(
+        sql`SELECT unnest(${foremOffers.sectors}) AS value, count(*)::int AS count
           FROM ${foremOffers}
           GROUP BY 1
           ORDER BY 2 DESC
-          LIMIT ${limit}`
-    ),
-    db.execute<{ value: string; count: number }>(
-      sql`SELECT unnest(${foremOffers.languages}) AS value, count(*)::int AS count
+          LIMIT ${limit}`,
+      ),
+      db.execute<{ value: string; count: number }>(
+        sql`SELECT unnest(${foremOffers.languages}) AS value, count(*)::int AS count
           FROM ${foremOffers}
           GROUP BY 1
           ORDER BY 2 DESC
-          LIMIT ${limit}`
-    ),
-    db
-      .select({ value: foremOffers.experienceRequired, count: sql<number>`count(*)::int` })
-      .from(foremOffers)
-      .where(
-        sql`${foremOffers.experienceRequired} IS NOT NULL AND ${foremOffers.experienceRequired} <> ''`
-      )
-      .groupBy(foremOffers.experienceRequired)
-      .orderBy(desc(sql`count(*)`))
-      .limit(limit),
-    db.execute<{ value: string; count: number }>(
-      sql`SELECT unnest(${foremOffers.educationLevels}) AS value, count(*)::int AS count
+          LIMIT ${limit}`,
+      ),
+      db
+        .select({ value: foremOffers.experienceRequired, count: sql<number>`count(*)::int` })
+        .from(foremOffers)
+        .where(
+          sql`${foremOffers.experienceRequired} IS NOT NULL AND ${foremOffers.experienceRequired} <> ''`,
+        )
+        .groupBy(foremOffers.experienceRequired)
+        .orderBy(desc(sql`count(*)`))
+        .limit(limit),
+      db.execute<{ value: string; count: number }>(
+        sql`SELECT unnest(${foremOffers.educationLevels}) AS value, count(*)::int AS count
           FROM ${foremOffers}
           GROUP BY 1
           ORDER BY 2 DESC
-          LIMIT ${limit}`
-    ),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(foremOffers)
-      .where(eq(foremOffers.remote, true)),
-  ]);
+          LIMIT ${limit}`,
+      ),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(foremOffers)
+        .where(eq(foremOffers.remote, true)),
+    ]);
 
   return {
     regimes: regimeRows
@@ -387,7 +393,7 @@ export async function upsertOffers(offers: NormalizedOffer[], syncedAt: Date): P
           payload: offer.payload,
           sourceSyncedAt: syncedAt,
           updatedAt: syncedAt,
-        }))
+        })),
       )
       .onConflictDoUpdate({
         target: foremOffers.offerId,
@@ -518,7 +524,6 @@ export async function isMirrorFresh(maxAgeMs: number): Promise<boolean> {
   return Number.isFinite(finishedMs) && Date.now() - finishedMs < maxAgeMs;
 }
 
-
 export interface MirrorStatus {
   offers: number;
   lastSyncAt: string | null;
@@ -594,8 +599,8 @@ export async function getLocationCentroid(input: {
       and(
         or(...conditions),
         sql`${foremOffers.latitude} IS NOT NULL`,
-        sql`${foremOffers.longitude} IS NOT NULL`
-      )
+        sql`${foremOffers.longitude} IS NOT NULL`,
+      ),
     );
 
   if (!row || !row.lat || !row.lon || row.offers === 0) return null;
@@ -604,7 +609,7 @@ export async function getLocationCentroid(input: {
 }
 /** Cached detail whatever its age, so the route can serve it and refresh later. */
 export async function getOfferDetailCache(
-  offerId: string
+  offerId: string,
 ): Promise<{ detail: OfferDetails; fetchedAt: Date } | null> {
   const db = await database();
   const [row] = await db
@@ -619,7 +624,7 @@ export async function getOfferDetailCache(
 /** Cached, normalised detail of one offer, if it is still fresh. */
 export async function getCachedOfferDetail(
   offerId: string,
-  maxAgeMs: number
+  maxAgeMs: number,
 ): Promise<OfferDetails | null> {
   const db = await database();
   const [row] = await db
@@ -650,7 +655,9 @@ export async function saveOfferDetail(offerId: string, detail: OfferDetails): Pr
  * The sitemap only lists those: publishing 24 000 pages would make crawlers
  * trigger 24 000 upstream fetches, so indexing grows with the cache instead.
  */
-export async function listSitemapOfferIds(limit = 5000): Promise<Array<{ id: string; updatedAt: Date }>> {
+export async function listSitemapOfferIds(
+  limit = 5000,
+): Promise<Array<{ id: string; updatedAt: Date }>> {
   const db = await database();
   const rows = await db
     .select({
@@ -740,7 +747,7 @@ export async function getSimilarOffers(offerId: string, limit = 3): Promise<Job[
       targetedConditions.length > 0
         ? sql`(case when ${or(...targetedConditions)} then 0 else 1 end)`
         : sql`0`,
-      sql`${foremOffers.publicationDate} desc nulls last`
+      sql`${foremOffers.publicationDate} desc nulls last`,
     )
     .limit(120);
 

@@ -21,11 +21,7 @@ export const odwbOfferRecordSchema = z
     lieuxtravailregion: stringList,
     /** `[{ lat, lon }]` — used for the "around me" sort. */
     lieuxtravailgeo: z
-      .array(
-        z
-          .object({ lat: z.number().nullish(), lon: z.number().nullish() })
-          .passthrough()
-      )
+      .array(z.object({ lat: z.number().nullish(), lon: z.number().nullish() }).passthrough())
       .nullish(),
     typecontrat: z.string().nullish(),
     datedebutdiffusion: z.string().nullish(),

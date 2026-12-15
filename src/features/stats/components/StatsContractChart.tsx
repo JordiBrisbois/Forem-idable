@@ -30,10 +30,7 @@ export function StatsContractChart({
   const data = rest > 0 ? [...entries, { name: "Autres", value: rest }] : entries;
 
   const config: ChartConfig = Object.fromEntries(
-    data.map((entry, index) => [
-      entry.name,
-      { label: entry.name, color: chartColor(index) },
-    ])
+    data.map((entry, index) => [entry.name, { label: entry.name, color: chartColor(index) }]),
   );
 
   if (data.length === 0) {
@@ -46,9 +43,7 @@ export function StatsContractChart({
       className="mx-auto aspect-square h-[240px] w-full min-w-0 max-w-[240px]"
     >
       <PieChart>
-        <ChartTooltip
-          content={<ChartTooltipContent nameKey="name" hideLabel />}
-        />
+        <ChartTooltip content={<ChartTooltipContent nameKey="name" hideLabel />} />
         <Pie
           data={data}
           dataKey="value"
@@ -62,7 +57,6 @@ export function StatsContractChart({
             <Cell key={entry.name} fill={chartColor(index)} />
           ))}
         </Pie>
-
       </PieChart>
     </ChartContainer>
   );

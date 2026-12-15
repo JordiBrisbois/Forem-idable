@@ -40,24 +40,27 @@ export function useAccountDeletion() {
     })();
   }, [user, load]);
 
-  const submit = useCallback(async (reason: string) => {
-    setIsSubmitting(true);
-    setFeedback(null);
+  const submit = useCallback(
+    async (reason: string) => {
+      setIsSubmitting(true);
+      setFeedback(null);
 
-    try {
-      const { data } = await submitDeletionRequest(reason);
-      if (!data.request) {
+      try {
+        const { data } = await submitDeletionRequest(reason);
+        if (!data.request) {
+          setFeedback({ type: "error", message: "Demande impossible." });
+          return;
+        }
+        await load();
+        setFeedback({ type: "success", message: "Demande de suppression enregistrée." });
+      } catch {
         setFeedback({ type: "error", message: "Demande impossible." });
-        return;
+      } finally {
+        setIsSubmitting(false);
       }
-      await load();
-      setFeedback({ type: "success", message: "Demande de suppression enregistrée." });
-    } catch {
-      setFeedback({ type: "error", message: "Demande impossible." });
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [load]);
+    },
+    [load],
+  );
 
   const cancel = useCallback(async () => {
     setIsSubmitting(true);

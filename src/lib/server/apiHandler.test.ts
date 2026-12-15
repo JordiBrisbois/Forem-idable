@@ -31,8 +31,20 @@ vi.mock("@/lib/server/externalApiRoute", () => ({
 }));
 
 const ORIGIN = "https://app.example.test";
-const adminUser = { id: 1, email: "admin@example.test", firstName: "Ada", lastName: "Admin", role: "admin" as const };
-const plainUser = { id: 2, email: "user@example.test", firstName: "Cam", lastName: "User", role: "user" as const };
+const adminUser = {
+  id: 1,
+  email: "admin@example.test",
+  firstName: "Ada",
+  lastName: "Admin",
+  role: "admin" as const,
+};
+const plainUser = {
+  id: 2,
+  email: "user@example.test",
+  firstName: "Cam",
+  lastName: "User",
+  role: "user" as const,
+};
 
 const FIXED_REQUEST_ID = "req-fixed-1";
 const ORIGINAL_AUDIT_SECRET = process.env.AUDIT_HASH_SECRET;
@@ -90,7 +102,7 @@ function loggedLines(logSpy: ReturnType<typeof vi.spyOn>) {
 
 function accessLines(logSpy: ReturnType<typeof vi.spyOn>) {
   return loggedLines(logSpy).filter(
-    (line: Record<string, unknown>) => line.action === "request_completed"
+    (line: Record<string, unknown>) => line.action === "request_completed",
   );
 }
 
@@ -135,7 +147,7 @@ describe("withSessionHandler", () => {
     mockRequireAdminAccess.mockResolvedValue(adminUser);
     const route = withSessionHandler(
       { access: "admin", body: coachGroupCreateSchema, fallbackMessage: "boom" },
-      async ({ user, body }) => NextResponse.json({ role: user.role, name: body.name })
+      async ({ user, body }) => NextResponse.json({ role: user.role, name: body.name }),
     );
 
     const response = await route(jsonRequest("/api/coach/groups", { name: "Promo 2026" }));
@@ -157,7 +169,7 @@ describe("withSessionHandler", () => {
       async () => {
         called = true;
         return NextResponse.json({ ok: true });
-      }
+      },
     );
 
     const response = await route(jsonRequest("/api/coach/groups", {}));
@@ -177,7 +189,7 @@ describe("withSessionHandler", () => {
     });
 
     const response = await route(
-      jsonRequest("/api/coach/groups", { name: "x" }, "https://evil.example")
+      jsonRequest("/api/coach/groups", { name: "x" }, "https://evil.example"),
     );
 
     expect(response.status).toBe(403);
@@ -203,7 +215,7 @@ describe("withSessionHandler", () => {
     const notFoundResponse = await notFound(getRequest("/api/account"));
     expect(notFoundResponse.status).toBe(404);
     await expect(notFoundResponse.json()).resolves.toEqual(
-      errorExpectation("Utilisateur introuvable.")
+      errorExpectation("Utilisateur introuvable."),
     );
 
     const conflict = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
@@ -213,22 +225,23 @@ describe("withSessionHandler", () => {
     expect(conflictResponse.status).toBe(409);
     await expect(conflictResponse.json()).resolves.toEqual(errorExpectation("Conflit."));
 
-    const unexpected = withSessionHandler({ access: "user", fallbackMessage: "Échec inattendu." }, async () => {
-      throw new Error("kaboom");
-    });
+    const unexpected = withSessionHandler(
+      { access: "user", fallbackMessage: "Échec inattendu." },
+      async () => {
+        throw new Error("kaboom");
+      },
+    );
     const unexpectedResponse = await unexpected(getRequest("/api/account"));
     expect(unexpectedResponse.status).toBe(500);
     expect(unexpectedResponse.headers.get("x-request-id")).toBe(FIXED_REQUEST_ID);
-    await expect(unexpectedResponse.json()).resolves.toEqual(
-      errorExpectation("Échec inattendu.")
-    );
+    await expect(unexpectedResponse.json()).resolves.toEqual(errorExpectation("Échec inattendu."));
 
     // 4xx domain errors are expected and must not pollute GlitchTip; only the
     // unexpected 500 is captured.
     expect(mockCaptureServerException).toHaveBeenCalledTimes(1);
     expect(mockCaptureServerException).toHaveBeenCalledWith(
       expect.any(Error),
-      expect.objectContaining({ category: "user", route: "/api/account" })
+      expect.objectContaining({ category: "user", route: "/api/account" }),
     );
   });
 
@@ -249,7 +262,7 @@ describe("withSessionHandler", () => {
     mockRequireAdminAccess.mockResolvedValue(adminUser);
     const route = withSessionHandler(
       { access: "admin", body: coachGroupCreateSchema, fallbackMessage: "boom" },
-      async () => NextResponse.json({ ok: true })
+      async () => NextResponse.json({ ok: true }),
     );
 
     const response = await route(jsonRequest("/api/coach/groups", { name: "Promo 2026" }));
@@ -273,18 +286,56 @@ describe("withSessionHandler", () => {
     expect(raw).not.toContain("Promo 2026");
   });
 
+  it("blocks a staff session that did not satisfy the second factor", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const originalNodeEnv = env.NODE_ENV;
+    const originalFlag = env.AUTH_DISABLE_2FA_ENFORCEMENT;
+    const originalE2e = env.E2E_REAL_DB;
+    env.NODE_ENV = "production";
+    delete env.AUTH_DISABLE_2FA_ENFORCEMENT;
+    delete env.E2E_REAL_DB;
+
+    try {
+      mockRequireCoachAccess.mockResolvedValue({
+        id: 5,
+        role: "coach",
+        email: "coach@example.test",
+        mfaMethod: "password",
+      });
+      let called = false;
+      const route = withSessionHandler({ access: "coach", fallbackMessage: "boom" }, async () => {
+        called = true;
+        return NextResponse.json({ ok: true });
+      });
+
+      const response = await route(getRequest("/api/coach/dashboard"));
+
+      expect(response.status).toBe(403);
+      expect(called).toBe(false);
+      await expect(response.json()).resolves.toEqual({
+        error: "2FA_REQUIRED",
+        message: "Activez la double authentification pour accéder à cet espace.",
+        requestId: FIXED_REQUEST_ID,
+      });
+    } finally {
+      if (originalNodeEnv === undefined) delete env.NODE_ENV;
+      else env.NODE_ENV = originalNodeEnv;
+      if (originalFlag === undefined) delete env.AUTH_DISABLE_2FA_ENFORCEMENT;
+      else env.AUTH_DISABLE_2FA_ENFORCEMENT = originalFlag;
+      if (originalE2e === undefined) delete env.E2E_REAL_DB;
+      else env.E2E_REAL_DB = originalE2e;
+    }
+  });
+
   it("propagates the authenticated user id into the request context", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
     mockGetCurrentUser.mockResolvedValue(plainUser);
     let contextUserId: number | undefined;
-    const route = withSessionHandler(
-      { access: "user", fallbackMessage: "boom" },
-      async () => {
-        contextUserId = getCurrentRequestContext()?.userId;
-        logServerEvent({ category: "test", action: "probe" });
-        return NextResponse.json({ ok: true });
-      }
-    );
+    const route = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () => {
+      contextUserId = getCurrentRequestContext()?.userId;
+      logServerEvent({ category: "test", action: "probe" });
+      return NextResponse.json({ ok: true });
+    });
 
     const response = await route(getRequest("/api/account"));
 
@@ -299,7 +350,7 @@ describe("withSessionHandler", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
     mockGetCurrentUser.mockResolvedValue(null);
     const route = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () =>
-      NextResponse.json({ ok: true })
+      NextResponse.json({ ok: true }),
     );
 
     const response = await route(getRequest("/api/account"));
@@ -327,7 +378,7 @@ describe("withSessionHandler", () => {
         method: "PATCH",
         headers: { origin: ORIGIN, "x-request-id": FIXED_REQUEST_ID },
       }),
-      { params: Promise.resolve({ groupId: "42" }) }
+      { params: Promise.resolve({ groupId: "42" }) },
     );
 
     expect(response.status).toBe(500);
@@ -344,7 +395,7 @@ describe("withSessionHandler", () => {
     expect(JSON.stringify(line)).not.toContain("/42");
     expect(mockCaptureServerException).toHaveBeenCalledWith(
       expect.any(Error),
-      expect.objectContaining({ route: "/api/coach/groups/[param]" })
+      expect.objectContaining({ route: "/api/coach/groups/[param]" }),
     );
   });
 
@@ -353,7 +404,7 @@ describe("withSessionHandler", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
     mockGetCurrentUser.mockResolvedValue(plainUser);
     const route = withSessionHandler({ access: "user", fallbackMessage: "boom" }, async () =>
-      NextResponse.json({ ok: true })
+      NextResponse.json({ ok: true }),
     );
 
     const response = await route(getRequest("/api/account"));
@@ -367,7 +418,7 @@ describe("withSessionHandler", () => {
     mockRequireCoachAccess.mockResolvedValue({ id: 3, role: "coach" });
     const route = withSessionHandler(
       { access: "coach", fallbackMessage: "boom" },
-      async ({ params }) => NextResponse.json({ groupId: params.groupId })
+      async ({ params }) => NextResponse.json({ groupId: params.groupId }),
     );
 
     const response = await route(
@@ -375,7 +426,7 @@ describe("withSessionHandler", () => {
         method: "PATCH",
         headers: { origin: ORIGIN },
       }),
-      { params: Promise.resolve({ groupId: "42" }) }
+      { params: Promise.resolve({ groupId: "42" }) },
     );
 
     await expect(response.json()).resolves.toEqual({ groupId: "42" });
@@ -389,7 +440,7 @@ describe("withExternalHandler", () => {
 
   it("returns the guard response when access is denied", async () => {
     mockRequireExternalApiAccess.mockResolvedValue(
-      NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+      NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     );
     let called = false;
     const route = withExternalHandler({ fallbackMessage: "boom" }, async () => {
@@ -412,9 +463,8 @@ describe("withExternalHandler", () => {
       role: "coach",
     });
 
-    const route = withExternalHandler(
-      { fallbackMessage: "boom" },
-      async ({ actor }) => NextResponse.json({ id: actor.id, role: actor.role })
+    const route = withExternalHandler({ fallbackMessage: "boom" }, async ({ actor }) =>
+      NextResponse.json({ id: actor.id, role: actor.role }),
     );
 
     const response = await route(getRequest("/api/external/users"));

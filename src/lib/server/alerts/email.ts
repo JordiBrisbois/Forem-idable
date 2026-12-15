@@ -130,7 +130,7 @@ export function buildAlertsDigestEmail(input: AlertsDigestEmailInput): {
       `## ${section.alertName.trim() || "Votre recherche"} (${section.totalMatching})`,
       ...section.offers.map(
         (offer) =>
-          `- ${offer.title} (${offer.company ? `${offer.company}, ` : ""}${offer.location}) ${offer.url}`
+          `- ${offer.title} (${offer.company ? `${offer.company}, ` : ""}${offer.location}) ${offer.url}`,
       ),
       section.totalMatching > section.offers.length
         ? `${section.totalMatching - section.offers.length} autre(s) offre(s) pour cette alerte.`

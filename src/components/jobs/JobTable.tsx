@@ -16,9 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  TooltipProvider,
-} from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Job } from "@/types/job";
 import { MapPin, CalendarDays } from "lucide-react";
@@ -120,9 +118,7 @@ export function JobTable({
     () => [
       {
         id: "selection",
-        header: () => (
-          <span className="sr-only">Sélectionner</span>
-        ),
+        header: () => <span className="sr-only">Sélectionner</span>,
         cell: ({ row }) => {
           const job = row.original;
           if (!onToggleSelection) return null;
@@ -131,9 +127,7 @@ export function JobTable({
               checked={selectedJobIds?.has(job.id) ?? false}
               onChange={() => onToggleSelection(job)}
               title={
-                selectedJobIds?.has(job.id)
-                  ? "Retirer de la sélection"
-                  : "Ajouter à la sélection"
+                selectedJobIds?.has(job.id) ? "Retirer de la sélection" : "Ajouter à la sélection"
               }
             />
           );
@@ -155,7 +149,7 @@ export function JobTable({
                     "overflow-hidden text-sm font-semibold leading-6 text-foreground [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-[15px]",
                     canOpenDetails
                       ? "group-hover:text-primary group-hover:underline underline-offset-2"
-                      : undefined
+                      : undefined,
                   )}
                   title={title}
                 >
@@ -243,9 +237,7 @@ export function JobTable({
               onTrackApplication={onTrackApplication}
               onRequireAuth={onRequireAuth}
               onOpenDetails={onOpenDetails}
-              onShareJob={
-                isAuthenticated ? (selectedJob) => setShareJob(selectedJob) : undefined
-              }
+              onShareJob={isAuthenticated ? (selectedJob) => setShareJob(selectedJob) : undefined}
             />
           );
         },
@@ -260,7 +252,7 @@ export function JobTable({
       isApplied,
       onTrackApplication,
       onRequireAuth,
-    ]
+    ],
   );
 
   // Pagination is server-side: `data` is already the requested page, and the
@@ -282,7 +274,7 @@ export function JobTable({
   const endItem = Math.min((safePageIndex + 1) * pageSize, totalCount);
   const paginationItems = useMemo(
     () => buildPaginationItems(currentPage, pageCount, 1),
-    [currentPage, pageCount]
+    [currentPage, pageCount],
   );
 
   return (
@@ -291,142 +283,134 @@ export function JobTable({
     // desktop body rows (Radix throws in that case).
     <TooltipProvider delayDuration={120}>
       <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:hidden">
-        {table.getRowModel().rows.length ? (
-          table.getRowModel().rows.map((row) => {
-            const job = row.original;
-            return (
-              <JobMobileCard
-                key={job.id}
-                job={job}
-                isSelected={selectedJobIds?.has(job.id) ?? false}
-                isAuthenticated={isAuthenticated}
-                isApplicationsLoaded={isApplicationsLoaded}
-                isApplied={isApplied(job.id)}
-                isSeen={seen.has(job.id)}
-                onToggleSelection={onToggleSelection}
-                onTrackApplication={onTrackApplication}
-                onRequireAuth={onRequireAuth}
-                onOpenDetails={openDetails}
-                onShareJob={
-                  isAuthenticated ? (selectedJob) => setShareJob(selectedJob) : undefined
-                }
-              />
-            );
-          })
-        ) : (
-          <div className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">
-            Aucune offre ne correspond à vos critères.
-          </div>
-        )}
-      </div>
+        <div className="flex flex-col gap-3 sm:hidden">
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => {
+              const job = row.original;
+              return (
+                <JobMobileCard
+                  key={job.id}
+                  job={job}
+                  isSelected={selectedJobIds?.has(job.id) ?? false}
+                  isAuthenticated={isAuthenticated}
+                  isApplicationsLoaded={isApplicationsLoaded}
+                  isApplied={isApplied(job.id)}
+                  isSeen={seen.has(job.id)}
+                  onToggleSelection={onToggleSelection}
+                  onTrackApplication={onTrackApplication}
+                  onRequireAuth={onRequireAuth}
+                  onOpenDetails={openDetails}
+                  onShareJob={
+                    isAuthenticated ? (selectedJob) => setShareJob(selectedJob) : undefined
+                  }
+                />
+              );
+            })
+          ) : (
+            <div className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">
+              Aucune offre ne correspond à vos critères.
+            </div>
+          )}
+        </div>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-background sm:block">
-        <Table className="table-fixed">
-          <TableHeader className="bg-muted/35 [&_tr]:border-border/60">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className={cn(
-                      "h-11 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground",
-                      COLUMN_CLASSES[header.column.id]?.head
-                    )}
+        <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-background sm:block">
+          <Table className="table-fixed">
+            <TableHeader className="bg-muted/35 [&_tr]:border-border/60">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                  {headerGroup.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        "h-11 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground",
+                        COLUMN_CLASSES[header.column.id]?.head,
+                      )}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                <>
+                  {table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      className={cn(
+                        seen.has(row.original.id) && "opacity-60",
+                        row.index % 2 === 0 ? "bg-background" : "bg-muted/30 dark:bg-muted/20",
+                        "group border-border/60 hover:bg-muted/45 dark:hover:bg-muted/35 data-[state=selected]:bg-primary/6",
+                        onOpenDetails ? "cursor-pointer" : undefined,
+                      )}
+                      onClick={
+                        onOpenDetails
+                          ? (event) => {
+                              // A click on a row action (share, apply, PDF…) must
+                              // not also open the offer panel.
+                              const target = event.target as HTMLElement | null;
+                              if (target?.closest("button, a, input, [role='checkbox']")) return;
+                              openDetails(row.original);
+                            }
+                          : undefined
+                      }
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            "px-3 py-4 align-top",
+                            COLUMN_CLASSES[cell.column.id]?.cell,
+                          )}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </>
+              ) : (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-36 text-center text-muted-foreground"
                   >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              <>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    className={cn(
-                      seen.has(row.original.id) && "opacity-60",
-                      row.index % 2 === 0
-                        ? "bg-background"
-                        : "bg-muted/30 dark:bg-muted/20",
-                      "group border-border/60 hover:bg-muted/45 dark:hover:bg-muted/35 data-[state=selected]:bg-primary/6",
-                      onOpenDetails ? "cursor-pointer" : undefined
-                    )}
-                    onClick={
-                      onOpenDetails
-                        ? (event) => {
-                            // A click on a row action (share, apply, PDF…) must
-                            // not also open the offer panel.
-                            const target = event.target as HTMLElement | null;
-                            if (target?.closest("button, a, input, [role='checkbox']")) return;
-                            openDetails(row.original);
-                          }
-                        : undefined
-                    }
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        key={cell.id}
-                        className={cn(
-                          "px-3 py-4 align-top",
-                          COLUMN_CLASSES[cell.column.id]?.cell
-                        )}
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </>
-            ) : (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-36 text-center text-muted-foreground"
-                >
-                  Aucune offre ne correspond à vos critères.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                    Aucune offre ne correspond à vos critères.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
 
-      <JobTablePagination
-        currentPage={currentPage}
-        pageCount={pageCount}
-        pageSize={pageSize}
-        isLoading={isLoading}
-        canPreviousPage={safePageIndex > 0}
-        canNextPage={safePageIndex < pageCount - 1}
-        paginationItems={paginationItems}
-        startItem={startItem}
-        endItem={endItem}
-        totalCount={totalCount}
-        onPreviousPage={() => onPageChange(Math.max(1, currentPage - 1))}
-        onSelectPage={(page) => onPageChange(Math.min(Math.max(page, 1), pageCount))}
-        onNextPage={() => onPageChange(Math.min(pageCount, currentPage + 1))}
-        onPageSizeChange={onPageSizeChange}
-      />
+        <JobTablePagination
+          currentPage={currentPage}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          isLoading={isLoading}
+          canPreviousPage={safePageIndex > 0}
+          canNextPage={safePageIndex < pageCount - 1}
+          paginationItems={paginationItems}
+          startItem={startItem}
+          endItem={endItem}
+          totalCount={totalCount}
+          onPreviousPage={() => onPageChange(Math.max(1, currentPage - 1))}
+          onSelectPage={(page) => onPageChange(Math.min(Math.max(page, 1), pageCount))}
+          onNextPage={() => onPageChange(Math.min(pageCount, currentPage + 1))}
+          onPageSizeChange={onPageSizeChange}
+        />
 
-      <ShareOfferDialog
-        job={shareJob}
-        open={Boolean(shareJob)}
-        onOpenChange={(open) => {
-          if (!open) setShareJob(null);
-        }}
-      />
+        <ShareOfferDialog
+          job={shareJob}
+          open={Boolean(shareJob)}
+          onOpenChange={(open) => {
+            if (!open) setShareJob(null);
+          }}
+        />
       </div>
     </TooltipProvider>
   );

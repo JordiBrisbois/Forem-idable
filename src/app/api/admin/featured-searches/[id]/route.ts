@@ -39,7 +39,7 @@ export const PATCH = withSessionHandler(
     });
 
     return NextResponse.json({ featuredSearch });
-  }
+  },
 );
 
 export const DELETE = withSessionHandler(
@@ -72,5 +72,5 @@ export const DELETE = withSessionHandler(
     });
 
     return NextResponse.json({ ok: true });
-  }
+  },
 );

@@ -23,7 +23,7 @@ describe("Photon geocoding provider", () => {
             },
           ],
         }),
-      })
+      }),
     );
 
     const results = await photonProvider.search("Namur", 5);

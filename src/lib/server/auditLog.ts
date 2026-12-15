@@ -96,7 +96,7 @@ export async function anonymizeAuditLogsForUser(userId: number) {
          target_user_id = NULL,
          payload = payload || '{"anonymized": true}'::jsonb
      WHERE actor_user_id = $1 OR target_user_id = $1`,
-    [userId]
+    [userId],
   );
 
   return { anonymized: true };
@@ -119,7 +119,7 @@ export async function recordAuditEvent(input: {
       input.targetUserId ?? null,
       input.groupId ?? null,
       JSON.stringify(input.payload ?? {}),
-    ]
+    ],
   );
 }
 
@@ -150,7 +150,7 @@ export async function listAdminAuditLogs(limit = 200): Promise<AdminAuditLogSumm
      LEFT JOIN coach_groups groups ON groups.id = logs.group_id
      ORDER BY logs.created_at DESC
      LIMIT $1`,
-    [safeLimit]
+    [safeLimit],
   );
 
   return result.rows.map((row) => ({

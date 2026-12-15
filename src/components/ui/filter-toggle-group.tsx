@@ -82,7 +82,7 @@ export function FilterToggleGroup<T extends string>({
               className={cn(
                 "w-full justify-center rounded-md border shadow-none data-[spacing=0]:rounded-md data-[spacing=0]:border data-[spacing=0]:first:rounded-md data-[spacing=0]:last:rounded-md",
                 "data-[spacing=0]:data-[variant=outline]:border-l data-[spacing=0]:data-[variant=outline]:first:border-l",
-                isLastOddItem && "col-span-2"
+                isLastOddItem && "col-span-2",
               )}
             >
               {renderIcon?.(option)}
@@ -103,7 +103,7 @@ export function FilterToggleGroup<T extends string>({
         }}
         className={cn(
           "hidden w-full lg:grid",
-          desktopColumnClassNames[options.length] ?? "lg:grid-cols-2"
+          desktopColumnClassNames[options.length] ?? "lg:grid-cols-2",
         )}
       >
         {options.map((option) => (

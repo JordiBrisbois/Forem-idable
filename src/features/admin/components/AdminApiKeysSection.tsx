@@ -5,12 +5,7 @@ import { KeyRound, RotateCw, ShieldBan } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { FilterToggleGroup } from "@/components/ui/filter-toggle-group";
 import { Input } from "@/components/ui/input";
@@ -197,7 +192,7 @@ export function AdminApiKeysSection({
   const safePage = Math.min(page, pageCount);
   const visibleKeys = useMemo(
     () => filteredKeys.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [filteredKeys, safePage]
+    [filteredKeys, safePage],
   );
   const statusCounts = useMemo(
     () => ({
@@ -207,7 +202,7 @@ export function AdminApiKeysSection({
       expired: apiKeys.filter((entry) => getApiKeyStatus(entry) === "expired").length,
       revoked: apiKeys.filter((entry) => getApiKeyStatus(entry) === "revoked").length,
     }),
-    [apiKeys]
+    [apiKeys],
   );
   const statusOptions = [
     { value: "active" as const, label: `Actives (${statusCounts.active})` },
@@ -292,7 +287,7 @@ export function AdminApiKeysSection({
               aria-busy={isLoading}
               className={cn(
                 "min-w-0 rounded-xl border border-border/60 bg-background/80 transition-opacity",
-                isLoading ? "opacity-80" : "opacity-100"
+                isLoading ? "opacity-80" : "opacity-100",
               )}
             >
               <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-3">

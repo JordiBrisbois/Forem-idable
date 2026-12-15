@@ -27,7 +27,7 @@ describeWithDatabase("CV entitlements (integration)", () => {
     const groupId = await createCoachGroup({ createdBy: coach, name: "Promo" });
     await db.query(
       `UPDATE coach_groups SET cv_daily_limit = 20, cv_monthly_limit = 80 WHERE id = $1`,
-      [groupId]
+      [groupId],
     );
     await addGroupMember(groupId, user.id);
     const withGroup = await resolveCvQuota(user.id);
@@ -37,7 +37,7 @@ describeWithDatabase("CV entitlements (integration)", () => {
     await db.query(
       `INSERT INTO cv_user_overrides (user_id, daily_limit, monthly_limit, reason)
        VALUES ($1, 999, 9999, 'test')`,
-      [user.id]
+      [user.id],
     );
     const override = await resolveCvQuota(user.id);
     expect(override.daily.limit).toBe(50);
@@ -54,7 +54,7 @@ describeWithDatabase("CV entitlements (integration)", () => {
       `UPDATE coach_groups
        SET cv_daily_limit = 20, cv_monthly_limit = 80, cv_monthly_pool = 1
        WHERE id = $1`,
-      [groupId]
+      [groupId],
     );
     await addGroupMember(groupId, user.id);
     await db.query(`INSERT INTO cv_usage (user_id, offer_id) VALUES ($1, '1')`, [user.id]);

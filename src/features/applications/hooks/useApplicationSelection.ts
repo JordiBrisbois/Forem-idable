@@ -1,8 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import {
-  isFollowUpEnabled,
-  shouldShowFollowUpDetails,
-} from "@/features/applications/utils";
+import { isFollowUpEnabled, shouldShowFollowUpDetails } from "@/features/applications/utils";
 import { JobApplication } from "@/types/application";
 
 interface UseApplicationSelectionOptions {
@@ -33,7 +30,7 @@ export function useApplicationSelection({
     () =>
       visibleApplications.length > 0 &&
       visibleApplications.every((app) => selectedJobIds.has(app.job.id)),
-    [visibleApplications, selectedJobIds]
+    [visibleApplications, selectedJobIds],
   );
 
   const toggleSelectAll = useCallback(() => {
@@ -50,9 +47,9 @@ export function useApplicationSelection({
         (app) =>
           selectedJobIds.has(app.job.id) &&
           isFollowUpEnabled(app) &&
-          shouldShowFollowUpDetails(app.status)
+          shouldShowFollowUpDetails(app.status),
       ).length,
-    [allApplications, selectedJobIds]
+    [allApplications, selectedJobIds],
   );
 
   const selectedFollowUpDisabledCount = useMemo(
@@ -61,9 +58,9 @@ export function useApplicationSelection({
         (app) =>
           selectedJobIds.has(app.job.id) &&
           !isFollowUpEnabled(app) &&
-          shouldShowFollowUpDetails(app.status)
+          shouldShowFollowUpDetails(app.status),
       ).length,
-    [allApplications, selectedJobIds]
+    [allApplications, selectedJobIds],
   );
 
   return {

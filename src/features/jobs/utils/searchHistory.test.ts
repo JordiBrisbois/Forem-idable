@@ -25,8 +25,8 @@ describe("isSameSearchQuery", () => {
     expect(
       isSameSearchQuery(
         query(),
-        query({ locations: [{ id: "loc-2", name: "Namur", type: "Localités" }] })
-      )
+        query({ locations: [{ id: "loc-2", name: "Namur", type: "Localités" }] }),
+      ),
     ).toBe(false);
   });
 });
@@ -53,4 +53,3 @@ describe("dedupeAndPrependHistory", () => {
     expect(result.map((item) => item.id)).toEqual(["4", "1"]);
   });
 });
-

@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { beforeEach, expect, it } from "vitest";
-import { addGroupMember, createCoachGroup, createUser, describeWithDatabase, resetDatabase } from "@/lib/server/testFixtures";
+import {
+  addGroupMember,
+  createCoachGroup,
+  createUser,
+  describeWithDatabase,
+  resetDatabase,
+} from "@/lib/server/testFixtures";
 import { buildCoachExport } from "./export";
 
 describeWithDatabase("coach export (integration)", () => {

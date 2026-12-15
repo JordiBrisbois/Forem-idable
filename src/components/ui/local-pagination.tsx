@@ -47,7 +47,13 @@ export function LocalPagination({
         >
           Précédent
         </Button>
-        <span className={compact ? "min-w-20 text-center text-xs text-muted-foreground" : "min-w-24 text-center text-sm text-muted-foreground"}>
+        <span
+          className={
+            compact
+              ? "min-w-20 text-center text-xs text-muted-foreground"
+              : "min-w-24 text-center text-sm text-muted-foreground"
+          }
+        >
           Page {currentPage} / {pageCount}
         </span>
         <Button

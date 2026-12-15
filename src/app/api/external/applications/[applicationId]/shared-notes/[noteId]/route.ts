@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { withExternalHandler } from "@/lib/server/apiHandler";
-import {
-  deleteExternalSharedNote,
-  updateExternalSharedNote,
-} from "@/lib/server/externalApi";
+import { deleteExternalSharedNote, updateExternalSharedNote } from "@/lib/server/externalApi";
 import { textContentSchema } from "@/lib/server/requestSchemas";
 import { parseRouteId } from "@/lib/server/routeParams";
 
@@ -22,7 +19,7 @@ export const PATCH = withExternalHandler(
 
     const response = await updateExternalSharedNote(actor, applicationId, noteId, body.content);
     return NextResponse.json(response);
-  }
+  },
 );
 
 export const DELETE = withExternalHandler(
@@ -36,5 +33,5 @@ export const DELETE = withExternalHandler(
 
     const response = await deleteExternalSharedNote(actor, applicationId, noteId);
     return NextResponse.json(response);
-  }
+  },
 );

@@ -17,13 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LocalPagination } from "@/components/ui/local-pagination";
 import {
@@ -121,7 +115,7 @@ export function AdminFeaturedSearchesSection({
   ];
   const visibleItems = useMemo(
     () => sortedItems.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [safePage, sortedItems]
+    [safePage, sortedItems],
   );
 
   const resetForm = () => {
@@ -142,9 +136,7 @@ export function AdminFeaturedSearchesSection({
 
   const handleSubmit = form.handleSubmit(async (values) => {
     const payload = toFeaturedSearchPayload(values);
-    const success = editingItem
-      ? await onUpdate(editingItem.id, payload)
-      : await onCreate(payload);
+    const success = editingItem ? await onUpdate(editingItem.id, payload) : await onCreate(payload);
 
     if (!success) {
       return;
@@ -273,11 +265,11 @@ export function AdminFeaturedSearchesSection({
 
         {sortedItems.length > 0 ? (
           <div className="mt-4">
-              <LocalPagination
-                currentPage={safePage}
-                pageCount={pageCount}
-                totalCount={sortedItems.length}
-                pageSize={pageSize}
+            <LocalPagination
+              currentPage={safePage}
+              pageCount={pageCount}
+              totalCount={sortedItems.length}
+              pageSize={pageSize}
               itemLabel="recherches"
               compact
               onPageChange={setPage}

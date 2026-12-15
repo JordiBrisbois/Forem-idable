@@ -45,7 +45,7 @@ export function createApplication(payload: {
 export function patchApplication(jobId: string, patch: JobApplicationPatch) {
   return patchRequest<{ application?: JobApplication }>(
     `/api/applications/${encodeURIComponent(jobId)}`,
-    { patch }
+    { patch },
   );
 }
 

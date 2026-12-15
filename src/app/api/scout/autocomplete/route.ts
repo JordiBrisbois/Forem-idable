@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
       identifier: String(user.id),
     });
     if (!rateLimit.allowed) {
-      return NextResponse.json({ suggestions: [] });
+      return NextResponse.json({ error: "Trop de requêtes." }, { status: 429 });
     }
 
     try {
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         action: "autocomplete_failed",
         route: "/api/scout/autocomplete",
       });
-      return NextResponse.json({ suggestions: [] });
+      return NextResponse.json({ error: "Suggestions indisponibles." }, { status: 503 });
     }
   });
 }

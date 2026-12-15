@@ -68,7 +68,7 @@ describe("JobTable pagination", () => {
         pageSize={15}
         onPageChange={vi.fn()}
         data={buildJobs(3)}
-      />
+      />,
     );
 
     expect(screen.queryByText(/sur 3 offres/)).toBeNull();

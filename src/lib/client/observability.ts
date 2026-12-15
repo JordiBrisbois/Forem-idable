@@ -103,7 +103,7 @@ export function initClientObservability(): Promise<void> {
 
 export async function captureClientException(
   error: unknown,
-  context?: { boundary?: string; digest?: string; requestId?: string }
+  context?: { boundary?: string; digest?: string; requestId?: string },
 ): Promise<void> {
   try {
     await initClientObservability();

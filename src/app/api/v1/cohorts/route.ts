@@ -16,5 +16,5 @@ export const GET = withExternalHandler(
         count: result.groups.length,
       },
     });
-  }
+  },
 );

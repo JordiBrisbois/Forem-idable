@@ -1,16 +1,14 @@
 import { db, ensureDatabase } from "@/lib/server/db";
 import { logServerEvent } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
-import {
-  buildOverpassQuery,
-  parseOverpassElements,
-} from "@/lib/server/scoutOverpass";
+import { buildOverpassQuery, parseOverpassElements } from "@/lib/server/scoutOverpass";
 import { scrapeEmails } from "@/lib/server/scoutScraper";
+import { cacheScoutResult, getCachedCompany } from "@/lib/server/companyCache";
 import {
-  cacheScoutResult,
-  getCachedCompany,
-} from "@/lib/server/companyCache";
-import { addCompanyEmails, linkMissionCompany, upsertScoutCompany } from "@/lib/server/scoutCompanies";
+  addCompanyEmails,
+  linkMissionCompany,
+  upsertScoutCompany,
+} from "@/lib/server/scoutCompanies";
 import { recordCoveredZone } from "@/lib/server/scoutZones";
 import { searchPois } from "@/lib/server/scout/providers/poi";
 import { notifyScoutJobChanged } from "@/lib/server/realtimePublishers";
@@ -20,16 +18,17 @@ let workerStarted = false;
 function safeJson(value: unknown): unknown {
   if (value === null || value === undefined) return value;
   if (typeof value === "string") {
-    try { return JSON.parse(value); } catch { return value; }
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
   }
   return value;
 }
 
 async function jobStillExists(jobId: number): Promise<boolean> {
-  const result = await db.query<{ id: number }>(
-    `SELECT id FROM scout_jobs WHERE id = $1`,
-    [jobId]
-  );
+  const result = await db.query<{ id: number }>(`SELECT id FROM scout_jobs WHERE id = $1`, [jobId]);
   return result.rows.length > 0;
 }
 
@@ -51,7 +50,7 @@ async function processNextJob(): Promise<void> {
      WHERE status = 'queued'
      ORDER BY created_at ASC
      LIMIT 1
-     FOR UPDATE SKIP LOCKED`
+     FOR UPDATE SKIP LOCKED`,
   );
 
   if (jobResult.rows.length === 0) return;
@@ -81,13 +80,13 @@ async function processNextJob(): Promise<void> {
         batches[i],
         job.radius,
         Number(job.lat),
-        Number(job.lon)
+        Number(job.lon),
       );
 
       const elements = await searchPois(overpassQuery);
       const parsed = parseOverpassElements(elements);
 
-        for (const item of parsed) {
+      for (const item of parsed) {
         if (item.osmId && seenOsmIds.has(item.osmId)) continue;
         if (item.osmId) seenOsmIds.add(item.osmId);
 
@@ -146,7 +145,7 @@ async function processNextJob(): Promise<void> {
             item.osmId || null,
             companyId,
             shared,
-          ]
+          ],
         );
         insertedCount++;
 
@@ -171,7 +170,7 @@ async function processNextJob(): Promise<void> {
       if (await jobStillExists(jobId)) {
         await db.query(
           `UPDATE scout_jobs SET completed_steps = $1, result_count = $2 WHERE id = $3`,
-          [i + 1, insertedCount, jobId]
+          [i + 1, insertedCount, jobId],
         );
       }
 
@@ -192,14 +191,22 @@ async function processNextJob(): Promise<void> {
         company_id: number | null;
       }>(
         `SELECT id, website, osm_id, company_id FROM scout_results WHERE job_id = $1 AND (email IS NULL OR email = '') AND website IS NOT NULL AND website != ''`,
-        [jobId]
+        [jobId],
       );
 
       const totalScrapeSteps = totalSteps + toScrape.rows.length;
-      await db.query(`UPDATE scout_jobs SET total_steps = $1 WHERE id = $2`, [totalScrapeSteps, jobId]);
+      await db.query(`UPDATE scout_jobs SET total_steps = $1 WHERE id = $2`, [
+        totalScrapeSteps,
+        jobId,
+      ]);
 
       for (let i = 0; i < toScrape.rows.length; i++) {
-        const { id: resultId, website, osm_id: resultOsmId, company_id: resultCompanyId } = toScrape.rows[i];
+        const {
+          id: resultId,
+          website,
+          osm_id: resultOsmId,
+          company_id: resultCompanyId,
+        } = toScrape.rows[i];
 
         let emails: string[] = [];
 
@@ -228,7 +235,7 @@ async function processNextJob(): Promise<void> {
                 emailSource: "scrape",
                 allEmails: emails,
               },
-              new Date()
+              new Date(),
             );
           }
         }
@@ -239,15 +246,15 @@ async function processNextJob(): Promise<void> {
           }
           await db.query(
             `UPDATE scout_results SET email = $1, email_source = 'scrape', all_emails = $2::jsonb, shared = true WHERE id = $3`,
-            [emails[0], JSON.stringify(emails), resultId]
+            [emails[0], JSON.stringify(emails), resultId],
           );
         }
 
         if (await jobStillExists(jobId)) {
-          await db.query(
-            `UPDATE scout_jobs SET completed_steps = $1 WHERE id = $2`,
-            [totalSteps + i + 1, jobId]
-          );
+          await db.query(`UPDATE scout_jobs SET completed_steps = $1 WHERE id = $2`, [
+            totalSteps + i + 1,
+            jobId,
+          ]);
         }
 
         if (i < toScrape.rows.length - 1 && emails.length === 0) {
@@ -261,7 +268,7 @@ async function processNextJob(): Promise<void> {
     if (await jobStillExists(jobId)) {
       await db.query(
         `UPDATE scout_jobs SET status = 'completed', result_count = $1, completed_at = NOW() WHERE id = $2`,
-        [insertedCount, jobId]
+        [insertedCount, jobId],
       );
 
       await recordCoveredZone({
@@ -278,10 +285,10 @@ async function processNextJob(): Promise<void> {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inconnue";
     if (await jobStillExists(jobId)) {
-      await db.query(
-        `UPDATE scout_jobs SET status = 'failed', error_message = $1 WHERE id = $2`,
-        [message, jobId]
-      );
+      await db.query(`UPDATE scout_jobs SET status = 'failed', error_message = $1 WHERE id = $2`, [
+        message,
+        jobId,
+      ]);
       void notifyScoutJobChanged(Number(job.user_id));
     }
     logServerEvent({
@@ -305,7 +312,7 @@ export async function startScoutWorker(): Promise<void> {
   // Recover jobs that were left 'running' after a crash/restart
   try {
     const recovered = await db.query<{ count: string }>(
-      `UPDATE scout_jobs SET status = 'queued' WHERE status = 'running' RETURNING COUNT(*)::text AS count`
+      `UPDATE scout_jobs SET status = 'queued' WHERE status = 'running' RETURNING COUNT(*)::text AS count`,
     );
     const count = Number(recovered.rows[0]?.count ?? 0);
     if (count > 0) {

@@ -4,7 +4,12 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 import type { Dispatch, SetStateAction } from "react";
 import { Job } from "@/types/job";
-import { ConversationDetail, ConversationMessage, ConversationPreview, DirectMessageTarget } from "@/types/messaging";
+import {
+  ConversationDetail,
+  ConversationMessage,
+  ConversationPreview,
+  DirectMessageTarget,
+} from "@/types/messaging";
 import {
   closeDirectMessageConversation,
   createDirectMessageConversation,
@@ -23,11 +28,11 @@ type UseMessagesActionsInput = {
   scheduleScrollThreadToBottom: (behavior?: ScrollBehavior) => void;
   loadConversationDetail: (
     conversationId: number,
-    options?: { markAsRead?: boolean; silent?: boolean }
+    options?: { markAsRead?: boolean; silent?: boolean },
   ) => Promise<void>;
   loadConversations: (
     preferredConversationId?: number | null,
-    options?: { silent?: boolean }
+    options?: { silent?: boolean },
   ) => Promise<number | null | undefined>;
   syncConversationListPreview: (message: {
     conversationId: number;
@@ -95,10 +100,7 @@ export function useMessagesActions({
     setError(null);
 
     try {
-      const { data } = await postConversationMessage(
-        selectedConversation.id,
-        normalizedDraft
-      );
+      const { data } = await postConversationMessage(selectedConversation.id, normalizedDraft);
 
       if (data.cleared) {
         setDraft("");
@@ -108,7 +110,7 @@ export function useMessagesActions({
                 ...current,
                 messages: [],
               }
-            : current
+            : current,
         );
         setConversations((current) =>
           current.map((entry) =>
@@ -117,8 +119,8 @@ export function useMessagesActions({
                   ...entry,
                   lastMessagePreview: null,
                 }
-              : entry
-          )
+              : entry,
+          ),
         );
         toast.success("Conversation nettoyée.");
         return;
@@ -135,7 +137,7 @@ export function useMessagesActions({
               ...current,
               messages: [...current.messages, data.message],
             }
-          : current
+          : current,
       );
       syncConversationListPreview({
         conversationId: data.message.conversationId,
@@ -166,20 +168,23 @@ export function useMessagesActions({
     syncConversationListPreview,
   ]);
 
-  const addSharedJobToApplications = useCallback(async (job: Job) => {
-    try {
-      await createTrackedApplication(job);
+  const addSharedJobToApplications = useCallback(
+    async (job: Job) => {
+      try {
+        await createTrackedApplication(job);
 
-      setTrackedJobIds((current) => (current.includes(job.id) ? current : [...current, job.id]));
-      toast.success("Offre ajoutée au suivi.");
-    } catch (trackedJobError) {
-      toast.error(
-        trackedJobError instanceof Error
-          ? trackedJobError.message
-          : "Impossible d'ajouter la candidature."
-      );
-    }
-  }, [setTrackedJobIds]);
+        setTrackedJobIds((current) => (current.includes(job.id) ? current : [...current, job.id]));
+        toast.success("Offre ajoutée au suivi.");
+      } catch (trackedJobError) {
+        toast.error(
+          trackedJobError instanceof Error
+            ? trackedJobError.message
+            : "Impossible d'ajouter la candidature.",
+        );
+      }
+    },
+    [setTrackedJobIds],
+  );
 
   const deleteSelectedMessage = useCallback(async () => {
     if (!selectedConversation || !messagePendingDeletion) return;
@@ -188,7 +193,7 @@ export function useMessagesActions({
     try {
       const { data } = await removeConversationMessage(
         selectedConversation.id,
-        messagePendingDeletion.id
+        messagePendingDeletion.id,
       );
 
       if (data.message) {
@@ -197,10 +202,10 @@ export function useMessagesActions({
             ? {
                 ...current,
                 messages: current.messages.map((message) =>
-                  message.id === data.message?.id ? data.message : message
+                  message.id === data.message?.id ? data.message : message,
                 ),
               }
-            : current
+            : current,
         );
       } else {
         setSelectedConversation((current) =>
@@ -208,10 +213,10 @@ export function useMessagesActions({
             ? {
                 ...current,
                 messages: current.messages.filter(
-                  (message) => message.id !== messagePendingDeletion.id
+                  (message) => message.id !== messagePendingDeletion.id,
                 ),
               }
-            : current
+            : current,
         );
       }
 
@@ -220,9 +225,7 @@ export function useMessagesActions({
       toast.success("Message supprimé.");
     } catch (deleteError) {
       toast.error(
-        deleteError instanceof Error
-          ? deleteError.message
-          : "Suppression du message impossible."
+        deleteError instanceof Error ? deleteError.message : "Suppression du message impossible.",
       );
     } finally {
       setIsDeletingMessage(false);
@@ -295,14 +298,14 @@ export function useMessagesActions({
             createdAt: data.conversation!.lastMessageAt,
             content: data.conversation!.lastMessagePreview,
             unreadCount: 0,
-          })
+          }),
         );
         await loadConversations(data.conversation.id, { silent: true });
         setIsMobileConversationOpen(true);
       } catch (directError) {
         setIsDirectDialogOpen(true);
         setContactsError(
-          directError instanceof Error ? directError.message : "Création du DM impossible."
+          directError instanceof Error ? directError.message : "Création du DM impossible.",
         );
       }
     },
@@ -314,7 +317,7 @@ export function useMessagesActions({
       setIsMobileConversationOpen,
       setSelectedConversation,
       setSelectedConversationId,
-    ]
+    ],
   );
 
   return {

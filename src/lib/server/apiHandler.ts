@@ -76,7 +76,7 @@ function finalizeApiResponse(input: {
  */
 export function withSessionHandler<
   A extends Access,
-  TBody extends z.ZodTypeAny | undefined = undefined
+  TBody extends z.ZodTypeAny | undefined = undefined,
 >(
   options: {
     access: A;
@@ -97,7 +97,7 @@ export function withSessionHandler<
     user: UserFor<A>;
     body: BodyOf<TBody>;
     params: RouteParams;
-  }) => Promise<NextResponse> | NextResponse
+  }) => Promise<NextResponse> | NextResponse,
 ) {
   return async (request: NextRequest, context?: RouteContext): Promise<NextResponse> => {
     return withRequestContext(request, async (ctx) => {
@@ -128,18 +128,14 @@ export function withSessionHandler<
           return finalize(
             NextResponse.json(
               errorBody(options.access === "user" ? "Unauthorized" : "Forbidden", ctx.requestId),
-              { status: options.access === "user" ? 401 : 403 }
-            )
+              { status: options.access === "user" ? 401 : 403 },
+            ),
           );
         }
         userId = user.id;
         setCurrentRequestUserId(user.id);
 
-        if (
-          options.access !== "user" &&
-          !isMfaSatisfied(user) &&
-          !isMfaEnforcementDisabled()
-        ) {
+        if (options.access !== "user" && !isMfaSatisfied(user) && !isMfaEnforcementDisabled()) {
           return finalize(
             NextResponse.json(
               {
@@ -147,14 +143,14 @@ export function withSessionHandler<
                 message: "Activez la double authentification pour accéder à cet espace.",
                 requestId: ctx.requestId,
               },
-              { status: 403 }
-            )
+              { status: 403 },
+            ),
           );
         }
 
         if (options.permission && !can(user.role, options.permission)) {
           return finalize(
-            NextResponse.json(errorBody("Forbidden", ctx.requestId), { status: 403 })
+            NextResponse.json(errorBody("Forbidden", ctx.requestId), { status: 403 }),
           );
         }
 
@@ -165,8 +161,8 @@ export function withSessionHandler<
             return finalize(
               NextResponse.json(
                 errorBody(options.bodyErrorMessage ?? parsed.error, ctx.requestId),
-                { status: 400 }
-              )
+                { status: 400 },
+              ),
             );
           }
           body = parsed.data as BodyOf<TBody>;
@@ -177,12 +173,12 @@ export function withSessionHandler<
         const rawMessage = error instanceof Error ? error.message : "";
         if (error instanceof ForbiddenError && options.forbiddenMessage) {
           return finalize(
-            NextResponse.json(errorBody(options.forbiddenMessage, ctx.requestId), { status: 403 })
+            NextResponse.json(errorBody(options.forbiddenMessage, ctx.requestId), { status: 403 }),
           );
         }
         if (error instanceof NotFoundError && options.notFoundMessage) {
           return finalize(
-            NextResponse.json(errorBody(options.notFoundMessage, ctx.requestId), { status: 404 })
+            NextResponse.json(errorBody(options.notFoundMessage, ctx.requestId), { status: 404 }),
           );
         }
 
@@ -203,7 +199,10 @@ export function withSessionHandler<
           });
         }
         return finalize(
-          handleApiError(error, { fallbackMessage: options.fallbackMessage, requestId: ctx.requestId })
+          handleApiError(error, {
+            fallbackMessage: options.fallbackMessage,
+            requestId: ctx.requestId,
+          }),
         );
       }
     });
@@ -218,7 +217,7 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
     actor: ExternalApiActor;
     body: BodyOf<TBody>;
     params: RouteParams;
-  }) => Promise<NextResponse> | NextResponse
+  }) => Promise<NextResponse> | NextResponse,
 ) {
   return async (request: NextRequest, context?: RouteContext): Promise<NextResponse> => {
     return withRequestContext(request, async (ctx) => {
@@ -251,8 +250,8 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
             return finalize(
               NextResponse.json(
                 errorBody(options.bodyErrorMessage ?? parsed.error, ctx.requestId),
-                { status: 400 }
-              )
+                { status: 400 },
+              ),
             );
           }
           body = parsed.data as BodyOf<TBody>;
@@ -277,7 +276,10 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
           });
         }
         return finalize(
-          handleApiError(error, { fallbackMessage: options.fallbackMessage, requestId: ctx.requestId })
+          handleApiError(error, {
+            fallbackMessage: options.fallbackMessage,
+            requestId: ctx.requestId,
+          }),
         );
       }
     });

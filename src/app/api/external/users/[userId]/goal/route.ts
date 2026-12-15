@@ -17,5 +17,5 @@ export const PATCH = withExternalHandler(
 
     await setUserSearchGoal(userId, body.goal, body.reason, actor);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

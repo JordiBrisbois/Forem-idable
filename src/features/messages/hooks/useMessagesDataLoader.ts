@@ -58,7 +58,7 @@ export function useMessagesDataLoader({
           preferredConversationId &&
           data.conversations.some((entry) => entry.id === preferredConversationId)
             ? preferredConversationId
-            : data.conversations[0]?.id ?? null;
+            : (data.conversations[0]?.id ?? null);
 
         setSelectedConversationId(nextConversationId);
         return nextConversationId;
@@ -69,7 +69,7 @@ export function useMessagesDataLoader({
         return null;
       }
     },
-    [hasStaffAccess, setConversations, setError, setHasMessagingAccess, setSelectedConversationId]
+    [hasStaffAccess, setConversations, setError, setHasMessagingAccess, setSelectedConversationId],
   );
 
   const loadConversationDetail = useCallback(
@@ -97,8 +97,8 @@ export function useMessagesDataLoader({
                     ...entry,
                     unreadCount: 0,
                   }
-                : entry
-            )
+                : entry,
+            ),
           );
         }
       } catch (conversationError) {
@@ -107,7 +107,7 @@ export function useMessagesDataLoader({
           setError(
             conversationError instanceof Error
               ? conversationError.message
-              : "Chargement de la conversation impossible."
+              : "Chargement de la conversation impossible.",
           );
         }
       } finally {
@@ -116,7 +116,7 @@ export function useMessagesDataLoader({
         }
       }
     },
-    [setConversations, setError, setIsConversationLoading, setSelectedConversation]
+    [setConversations, setError, setIsConversationLoading, setSelectedConversation],
   );
 
   const loadContacts = useCallback(
@@ -143,14 +143,14 @@ export function useMessagesDataLoader({
           setContactsError(
             contactsLoadError instanceof Error
               ? contactsLoadError.message
-              : "Chargement des contacts impossible."
+              : "Chargement des contacts impossible.",
           );
         }
       } finally {
         setIsContactsLoading(false);
       }
     },
-    [setContacts, setContactsError, setIsContactsLoading]
+    [setContacts, setContactsError, setIsContactsLoading],
   );
 
   const loadTrackedApplications = useCallback(async () => {

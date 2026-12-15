@@ -10,7 +10,6 @@ declare global {
   var __alertsTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
-
 function digestHour(): number {
   const hour = Number(process.env.JOB_ALERTS_UTC_HOUR);
   return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : DEFAULT_UTC_HOUR;
@@ -35,7 +34,10 @@ export function startAlertsWorker(): void {
 
   const scheduleNext = () => {
     const next = nextRunAfter(new Date(), DAY_MS, digestHour(), 0);
-    globalThis.__alertsTimer = setTimeout(() => void tick(), Math.max(next.getTime() - Date.now(), 1000));
+    globalThis.__alertsTimer = setTimeout(
+      () => void tick(),
+      Math.max(next.getTime() - Date.now(), 1000),
+    );
     globalThis.__alertsTimer.unref?.();
   };
 

@@ -18,7 +18,7 @@ describe("ApplicationsInsights", () => {
         modeFilter="all"
         onSearchChange={onSearchChange}
         onModeFilterChange={onModeFilterChange}
-      />
+      />,
     );
 
     fireEvent.change(screen.getByPlaceholderText(/rechercher une entreprise/i), {
@@ -43,12 +43,10 @@ describe("ApplicationsInsights", () => {
         modeFilter="all"
         onSearchChange={vi.fn()}
         onModeFilterChange={vi.fn()}
-      />
+      />,
     );
 
     expect(screen.getByText("Vue d'ensemble")).toBeInTheDocument();
-    expect(
-      screen.getByText("2 candidatures avec un nouveau retour coach.")
-    ).toBeInTheDocument();
+    expect(screen.getByText("2 candidatures avec un nouveau retour coach.")).toBeInTheDocument();
   });
 });

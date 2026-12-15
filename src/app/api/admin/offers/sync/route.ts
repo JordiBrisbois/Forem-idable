@@ -15,5 +15,5 @@ export const POST = withSessionHandler(
   async () => {
     const result = await runOffersSync();
     return NextResponse.json({ ok: true, ...result });
-  }
+  },
 );

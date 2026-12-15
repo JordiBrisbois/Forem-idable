@@ -1,10 +1,6 @@
 export type DataExportRequestStatus = "pending" | "completed" | "failed";
 export type AccountDeletionRequestStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "completed"
-  | "cancelled";
+  "pending" | "approved" | "rejected" | "completed" | "cancelled";
 export type LegalHoldTargetType = "user" | "conversation" | "application";
 
 export type DataExportRequestSummary = {

@@ -1,4 +1,7 @@
-import { buildCoachApplicationSummary, sortApplicationsByAppliedAtDesc } from "@/features/coach/applicationSummary";
+import {
+  buildCoachApplicationSummary,
+  sortApplicationsByAppliedAtDesc,
+} from "@/features/coach/applicationSummary";
 import { canCoach } from "@/lib/authz";
 import { JobApplication } from "@/types/application";
 import { UserRole } from "@/types/auth";
@@ -10,7 +13,7 @@ function sortGroupParticipantsByEmail<T extends { email: string }>(entries: T[])
 }
 
 function toGroupParticipant(
-  input: Pick<CoachUserSummary, "id" | "email" | "firstName" | "lastName" | "role" | "lastSeenAt">
+  input: Pick<CoachUserSummary, "id" | "email" | "firstName" | "lastName" | "role" | "lastSeenAt">,
 ) {
   return {
     id: input.id,
@@ -24,7 +27,7 @@ function toGroupParticipant(
 
 export function summarizeUserApplications(
   entry: CoachUserSummary,
-  nextApplications: JobApplication[]
+  nextApplications: JobApplication[],
 ): CoachUserSummary {
   return {
     ...entry,
@@ -36,7 +39,7 @@ export function summarizeUserApplications(
 export function applyApplicationUpdateToDashboard(
   dashboard: CoachDashboardData,
   userId: number,
-  application: JobApplication
+  application: JobApplication,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -47,8 +50,8 @@ export function applyApplicationUpdateToDashboard(
 
       const nextApplications = sortApplicationsByAppliedAtDesc(
         entry.applications.map((existing) =>
-          existing.job.id === application.job.id ? application : existing
-        )
+          existing.job.id === application.job.id ? application : existing,
+        ),
       );
 
       return summarizeUserApplications(entry, nextApplications);
@@ -59,7 +62,7 @@ export function applyApplicationUpdateToDashboard(
 export function removeApplicationFromDashboard(
   dashboard: CoachDashboardData,
   userId: number,
-  jobId: string
+  jobId: string,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -70,7 +73,7 @@ export function removeApplicationFromDashboard(
 
       return summarizeUserApplications(
         entry,
-        entry.applications.filter((application) => application.job.id !== jobId)
+        entry.applications.filter((application) => application.job.id !== jobId),
       );
     }),
   };
@@ -79,7 +82,7 @@ export function removeApplicationFromDashboard(
 export function removeMembershipFromDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  userId: number
+  userId: number,
 ): CoachDashboardData {
   const targetGroup = dashboard.groups.find((group) => group.id === groupId);
   const nextGroups = dashboard.groups.map((group) =>
@@ -88,7 +91,7 @@ export function removeMembershipFromDashboard(
           ...group,
           members: group.members.filter((member) => member.id !== userId),
         }
-      : group
+      : group,
   );
 
   const nextUsers = dashboard.users.map((entry) => {
@@ -116,7 +119,7 @@ export function removeMembershipFromDashboard(
 export function addMembershipToDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  userId: number
+  userId: number,
 ): CoachDashboardData {
   const targetGroup = dashboard.groups.find((group) => group.id === groupId);
   const targetUser = dashboard.users.find((entry) => entry.id === userId);
@@ -128,12 +131,9 @@ export function addMembershipToDashboard(
     group.id === groupId && !group.members.some((member) => member.id === userId)
       ? {
           ...group,
-          members: sortGroupParticipantsByEmail([
-            ...group.members,
-            toGroupParticipant(targetUser),
-          ]),
+          members: sortGroupParticipantsByEmail([...group.members, toGroupParticipant(targetUser)]),
         }
-      : group
+      : group,
   );
 
   const nextUsers = dashboard.users.map((entry) => {
@@ -160,13 +160,11 @@ export function addMembershipToDashboard(
 export function addCoachAssignmentToDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  coachId: number
+  coachId: number,
 ): CoachDashboardData {
   const targetCoach =
     dashboard.availableCoaches.find((entry) => entry.id === coachId) ??
-    dashboard.users.find(
-      (entry) => entry.id === coachId && canCoach(entry.role)
-    );
+    dashboard.users.find((entry) => entry.id === coachId && canCoach(entry.role));
 
   if (!targetCoach) {
     return dashboard;
@@ -183,7 +181,7 @@ export function addCoachAssignmentToDashboard(
               toGroupParticipant(targetCoach),
             ]),
           }
-        : group
+        : group,
     ),
   };
 }
@@ -191,7 +189,7 @@ export function addCoachAssignmentToDashboard(
 export function removeCoachAssignmentFromDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  coachId: number
+  coachId: number,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -202,7 +200,7 @@ export function removeCoachAssignmentFromDashboard(
             managerCoachId: group.managerCoachId === coachId ? null : group.managerCoachId,
             coaches: group.coaches.filter((entry) => entry.id !== coachId),
           }
-        : group
+        : group,
     ),
   };
 }
@@ -210,7 +208,7 @@ export function removeCoachAssignmentFromDashboard(
 export function updateGroupInDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  patch: { name?: string; programId?: number | null; programName?: string | null }
+  patch: { name?: string; programId?: number | null; programName?: string | null },
 ): CoachDashboardData {
   const targetGroup = dashboard.groups.find((group) => group.id === groupId);
   if (!targetGroup) {
@@ -228,10 +226,9 @@ export function updateGroupInDashboard(
             ...group,
             name: nextName,
             programId: patch.programId !== undefined ? patch.programId : group.programId,
-            programName:
-              patch.programName !== undefined ? patch.programName : group.programName,
+            programName: patch.programName !== undefined ? patch.programName : group.programName,
           }
-        : group
+        : group,
     ),
     users:
       nextName === previousName
@@ -241,10 +238,10 @@ export function updateGroupInDashboard(
               ? {
                   ...entry,
                   groupNames: entry.groupNames.map((name) =>
-                    name === previousName ? nextName : name
+                    name === previousName ? nextName : name,
                   ),
                 }
-              : entry
+              : entry,
           ),
   };
 }
@@ -252,7 +249,7 @@ export function updateGroupInDashboard(
 export function setGroupManagerInDashboard(
   dashboard: CoachDashboardData,
   groupId: number,
-  coachId: number
+  coachId: number,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -262,7 +259,7 @@ export function setGroupManagerInDashboard(
             ...group,
             managerCoachId: coachId,
           }
-        : group
+        : group,
     ),
   };
 }
@@ -270,22 +267,18 @@ export function setGroupManagerInDashboard(
 export function updateUserStageInDashboard(
   dashboard: CoachDashboardData,
   userId: number,
-  stage: CoachUserSummary["beneficiaryStage"]
+  stage: CoachUserSummary["beneficiaryStage"],
 ): CoachDashboardData {
   const goal = stageToSearchGoal(stage);
   return {
     ...dashboard,
     users: dashboard.users.map((entry) =>
-      entry.id === userId
-        ? { ...entry, beneficiaryStage: stage, searchGoal: goal }
-        : entry
+      entry.id === userId ? { ...entry, beneficiaryStage: stage, searchGoal: goal } : entry,
     ),
     groups: dashboard.groups.map((group) => ({
       ...group,
       members: group.members.map((entry) =>
-        entry.id === userId
-          ? { ...entry, beneficiaryStage: stage, searchGoal: goal }
-          : entry
+        entry.id === userId ? { ...entry, beneficiaryStage: stage, searchGoal: goal } : entry,
       ),
     })),
   };
@@ -294,7 +287,7 @@ export function updateUserStageInDashboard(
 export function updateManagedUserInDashboard(
   dashboard: CoachDashboardData,
   userId: number,
-  patch: Pick<CoachUserSummary, "firstName" | "lastName">
+  patch: Pick<CoachUserSummary, "firstName" | "lastName">,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -305,7 +298,7 @@ export function updateManagedUserInDashboard(
             firstName: patch.firstName,
             lastName: patch.lastName,
           }
-        : entry
+        : entry,
     ),
     groups: dashboard.groups.map((group) => ({
       ...group,
@@ -316,7 +309,7 @@ export function updateManagedUserInDashboard(
               firstName: patch.firstName,
               lastName: patch.lastName,
             }
-          : entry
+          : entry,
       ),
       coaches: group.coaches.map((entry) =>
         entry.id === userId
@@ -325,7 +318,7 @@ export function updateManagedUserInDashboard(
               firstName: patch.firstName,
               lastName: patch.lastName,
             }
-          : entry
+          : entry,
       ),
     })),
     availableCoaches: dashboard.availableCoaches.map((entry) =>
@@ -335,7 +328,7 @@ export function updateManagedUserInDashboard(
             firstName: patch.firstName,
             lastName: patch.lastName,
           }
-        : entry
+        : entry,
     ),
   };
 }
@@ -359,7 +352,7 @@ export function insertGroupIntoDashboard(
       CoachUserSummary,
       "id" | "email" | "firstName" | "lastName" | "role" | "lastSeenAt"
     > | null;
-  }
+  },
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -384,7 +377,7 @@ export function insertGroupIntoDashboard(
 export function replaceGroupIdInDashboard(
   dashboard: CoachDashboardData,
   currentGroupId: number,
-  nextGroupId: number
+  nextGroupId: number,
 ): CoachDashboardData {
   return {
     ...dashboard,
@@ -394,18 +387,20 @@ export function replaceGroupIdInDashboard(
             ...group,
             id: nextGroupId,
           }
-        : group
+        : group,
     ),
     users: dashboard.users.map((entry) => ({
       ...entry,
-      groupIds: entry.groupIds.map((groupId) => (groupId === currentGroupId ? nextGroupId : groupId)),
+      groupIds: entry.groupIds.map((groupId) =>
+        groupId === currentGroupId ? nextGroupId : groupId,
+      ),
     })),
   };
 }
 
 export function removeGroupFromDashboard(
   dashboard: CoachDashboardData,
-  groupId: number
+  groupId: number,
 ): CoachDashboardData {
   const targetGroup = dashboard.groups.find((group) => group.id === groupId);
   if (!targetGroup) {
@@ -422,7 +417,7 @@ export function removeGroupFromDashboard(
             groupIds: entry.groupIds.filter((id) => id !== groupId),
             groupNames: entry.groupNames.filter((name) => name !== targetGroup.name),
           }
-        : entry
+        : entry,
     ),
   };
 }
@@ -430,7 +425,7 @@ export function removeGroupFromDashboard(
 export function updateUserRoleInDashboard(
   dashboard: CoachDashboardData,
   userId: number,
-  nextRole: UserRole
+  nextRole: UserRole,
 ): CoachDashboardData {
   const updatedUser = dashboard.users.find((entry) => entry.id === userId);
 
@@ -441,8 +436,8 @@ export function updateUserRoleInDashboard(
         ? {
             ...entry,
             role: nextRole,
-        }
-        : entry
+          }
+        : entry,
     ),
     groups: dashboard.groups.map((group) => ({
       ...group,
@@ -452,7 +447,7 @@ export function updateUserRoleInDashboard(
               ...entry,
               role: nextRole,
             }
-          : entry
+          : entry,
       ),
       coaches:
         nextRole === "coach"
@@ -462,7 +457,7 @@ export function updateUserRoleInDashboard(
                     ...entry,
                     role: nextRole,
                   }
-                : entry
+                : entry,
             )
           : group.coaches.filter((entry) => entry.id !== userId),
     })),
@@ -486,7 +481,7 @@ export function updateUserRoleInDashboard(
                     ...entry,
                     role: "coach" as UserRole,
                   }
-                : entry
+                : entry,
             )
         : dashboard.availableCoaches.filter((entry) => entry.id !== userId),
   };

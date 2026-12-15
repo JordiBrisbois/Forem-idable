@@ -51,5 +51,5 @@ export const POST = withSessionHandler(
     await markCoachAction(user.id);
 
     return NextResponse.json({ subscription });
-  }
+  },
 );

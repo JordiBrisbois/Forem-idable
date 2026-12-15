@@ -30,9 +30,9 @@ describe("Content-Security-Policy", () => {
   });
 
   it("adds the Sentry origin to connect-src only when provided", () => {
-    expect(
-      buildCsp("abc123", { sentryOrigin: "https://glitch.example.test" })
-    ).toContain("connect-src 'self' https://www.odwb.be https://www.leforem.be https://api.adzuna.com https://glitch.example.test");
+    expect(buildCsp("abc123", { sentryOrigin: "https://glitch.example.test" })).toContain(
+      "connect-src 'self' https://www.odwb.be https://www.leforem.be https://api.adzuna.com https://glitch.example.test",
+    );
     expect(buildCsp("abc123", {})).not.toContain("glitch.example.test");
   });
 

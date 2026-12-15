@@ -2,10 +2,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { db, ensureDatabase } from "@/lib/server/db";
 import { NotFoundError, ValidationError } from "@/lib/server/errors";
 import { recordAuditEvent } from "@/lib/server/auditLog";
-import {
-  markCoachAction,
-  type CoachCapableUser,
-} from "@/lib/server/coachGroups";
+import { markCoachAction, type CoachCapableUser } from "@/lib/server/coachGroups";
 import { logServerEvent } from "@/lib/server/observability";
 import { toNumericId } from "@/lib/server/common";
 import { buildCoachApplicationSummary } from "@/features/coach/applicationSummary";
@@ -13,11 +10,7 @@ import { CoachGroupMember } from "@/types/coach";
 import { AuthUser, UserRole } from "@/types/auth";
 import { JobApplication } from "@/types/application";
 import { canCoach, isAdmin } from "@/lib/authz";
-import {
-  CoachDashboardData,
-  CoachGroupSummary,
-  CoachUserSummary,
-} from "@/types/coach";
+import { CoachDashboardData, CoachGroupSummary, CoachUserSummary } from "@/types/coach";
 import { listCoachDashboardApplications } from "@/lib/server/coachApplications";
 import {
   notifyAdminsDashboardChanged,
@@ -55,10 +48,7 @@ export interface ScopedUsersResult {
   total: number;
 }
 
-function toCoachUserSummary(
-  row: ScopedUserRow,
-  applications: JobApplication[]
-): CoachUserSummary {
+function toCoachUserSummary(row: ScopedUserRow, applications: JobApplication[]): CoachUserSummary {
   const userId = toNumericId(row.id);
   if (userId === null) {
     throw new Error("Invalid user id in coach dashboard");
@@ -90,7 +80,7 @@ function toCoachUserSummary(
  */
 export async function loadScopedUserSummaries(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters = {}
+  filters: CoachDashboardFilters = {},
 ): Promise<{ users: CoachUserSummary[]; total: number }> {
   await ensureDatabase();
   const scopedUsers = await loadScopedUsers(viewer, filters);
@@ -101,7 +91,7 @@ export async function loadScopedUserSummaries(
 
   return {
     users: scopedUsers.rows.map((row) =>
-      toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? [])
+      toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? []),
     ),
     total: scopedUsers.total,
   };
@@ -114,7 +104,7 @@ export async function loadScopedUserSummaries(
  */
 export async function loadVisibleGroup(
   viewer: CoachCapableUser,
-  groupId: number
+  groupId: number,
 ): Promise<{ id: number; name: string } | null> {
   await ensureDatabase();
   const result = await db.query<{ id: number | string; name: string }>(
@@ -130,7 +120,7 @@ export async function loadVisibleGroup(
          )
        )
      LIMIT 1`,
-    [groupId, isAdmin(viewer.role), viewer.id]
+    [groupId, isAdmin(viewer.role), viewer.id],
   );
 
   const row = result.rows[0];
@@ -172,7 +162,7 @@ interface ScopedUsersQueryParts {
  */
 function buildScopedUsersQueryParts(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters
+  filters: CoachDashboardFilters,
 ): ScopedUsersQueryParts {
   const values: unknown[] = [];
   const push = (value: unknown) => {
@@ -242,7 +232,7 @@ function buildScopedUsersQueryParts(
 
 export function buildScopedUsersQuery(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters = {}
+  filters: CoachDashboardFilters = {},
 ) {
   const { cteSql, whereSql, values } = buildScopedUsersQueryParts(viewer, filters);
   const push = (value: unknown) => {
@@ -279,7 +269,7 @@ export function buildScopedUsersQuery(
 
 export function buildScopedUsersCountQuery(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters = {}
+  filters: CoachDashboardFilters = {},
 ) {
   const { cteSql, whereSql, values } = buildScopedUsersQueryParts(viewer, filters);
   const text = `${cteSql}
@@ -300,7 +290,7 @@ export function buildScopedUsersCountQuery(
  */
 export async function loadScopedUsers(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters = {}
+  filters: CoachDashboardFilters = {},
 ): Promise<ScopedUsersResult> {
   const { text, values } = buildScopedUsersQuery(viewer, filters);
   const result = await db.query<ScopedUserRow>(text, values);
@@ -354,7 +344,7 @@ export async function requireAdminAccess(): Promise<(AuthUser & { role: "admin" 
 
 export async function getCoachDashboard(
   viewer: CoachCapableUser,
-  filters: CoachDashboardFilters = {}
+  filters: CoachDashboardFilters = {},
 ): Promise<CoachDashboardData> {
   await ensureDatabase();
   const admin = isAdmin(viewer.role);
@@ -399,7 +389,7 @@ export async function getCoachDashboard(
               WHERE user_id = $2
             )
          ORDER BY coach_groups.name ASC, coach_groups.created_at DESC`,
-        [admin, viewer.id]
+        [admin, viewer.id],
       ),
       db.query<{
         group_id: number;
@@ -424,7 +414,7 @@ export async function getCoachDashboard(
               WHERE user_id = $2
             )
          ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
-        [admin, viewer.id]
+        [admin, viewer.id],
       ),
       db.query<{
         group_id: number;
@@ -451,7 +441,7 @@ export async function getCoachDashboard(
               WHERE user_id = $2
             )
          ORDER BY users.last_name ASC, users.first_name ASC, users.email ASC`,
-        [admin, viewer.id]
+        [admin, viewer.id],
       ),
       db.query<{
         id: number;
@@ -463,7 +453,7 @@ export async function getCoachDashboard(
         `SELECT id, email, first_name, last_name, role
          FROM users
          WHERE role IN ('coach', 'admin')
-         ORDER BY last_name ASC, first_name ASC, email ASC`
+         ORDER BY last_name ASC, first_name ASC, email ASC`,
       ),
     ]);
 
@@ -511,7 +501,7 @@ export async function getCoachDashboard(
         last_name: row.last_name,
         role: row.role,
         last_seen_at: row.last_seen_at,
-      })
+      }),
     );
   }
 
@@ -530,7 +520,7 @@ export async function getCoachDashboard(
         first_name: row.first_name,
         last_name: row.last_name,
         role: row.role,
-      })
+      }),
     );
   }
 
@@ -540,7 +530,7 @@ export async function getCoachDashboard(
   const applicationsByUser = await listCoachDashboardApplications(scopedUserIds);
 
   const users: CoachUserSummary[] = scopedUsers.rows.map((row) =>
-    toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? [])
+    toCoachUserSummary(row, applicationsByUser.get(toNumericId(row.id) ?? 0) ?? []),
   );
 
   return {
@@ -572,7 +562,7 @@ export async function setUserRole(userId: number, role: UserRole, actorId?: numb
      FROM users
      WHERE id = $1
      LIMIT 1`,
-    [userId]
+    [userId],
   );
   const previousRole = previousResult.rows[0]?.role ?? null;
   if (!previousRole) {
@@ -585,7 +575,7 @@ export async function setUserRole(userId: number, role: UserRole, actorId?: numb
       throw new ValidationError("Vous ne pouvez pas retirer votre propre rôle administrateur.");
     }
     const adminCountResult = await db.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS count FROM users WHERE role = 'admin'`
+      `SELECT COUNT(*)::text AS count FROM users WHERE role = 'admin'`,
     );
     if (Number(adminCountResult.rows[0]?.count ?? "0") <= 1) {
       throw new ValidationError("Impossible : il doit rester au moins un administrateur.");
@@ -596,27 +586,27 @@ export async function setUserRole(userId: number, role: UserRole, actorId?: numb
     `UPDATE users
      SET role = $2
      WHERE id = $1`,
-    [userId, role]
+    [userId, role],
   );
 
   if (!canCoach(role)) {
     await db.query(
       `DELETE FROM coach_group_coaches
        WHERE user_id = $1`,
-      [userId]
+      [userId],
     );
     await db.query(
       `UPDATE coach_groups
        SET manager_coach_user_id = NULL
        WHERE manager_coach_user_id = $1`,
-      [userId]
+      [userId],
     );
     // Invalidate calendar feeds this user created (they no longer have access).
     await db.query(
       `UPDATE calendar_subscriptions
        SET revoked_at = NOW()
        WHERE created_by = $1 AND revoked_at IS NULL`,
-      [userId]
+      [userId],
     );
   }
 

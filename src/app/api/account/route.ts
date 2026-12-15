@@ -5,7 +5,7 @@ import { profileUpdateSchema } from "@/lib/server/requestSchemas";
 
 export const GET = withSessionHandler(
   { access: "user", fallbackMessage: "Compte indisponible." },
-  async ({ user }) => NextResponse.json({ user })
+  async ({ user }) => NextResponse.json({ user }),
 );
 
 export const PATCH = withSessionHandler(
@@ -19,5 +19,5 @@ export const PATCH = withSessionHandler(
     return NextResponse.json({
       user: { ...user, firstName: body.firstName, lastName: body.lastName },
     });
-  }
+  },
 );

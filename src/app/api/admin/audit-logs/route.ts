@@ -7,5 +7,5 @@ export const GET = withSessionHandler(
   async ({ request }) => {
     const requestedLimit = Number(request.nextUrl.searchParams.get("limit"));
     return NextResponse.json({ logs: await listAdminAuditLogs(requestedLimit) });
-  }
+  },
 );

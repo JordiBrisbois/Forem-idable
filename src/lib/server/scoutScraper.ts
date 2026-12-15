@@ -4,25 +4,76 @@ const MAX_HTML_BYTES = 2_000_000;
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const MAILTO_REGEX = /href\s*=\s*["']mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/gi;
 const JSONLD_EMAIL_REGEX = /"email"\s*:\s*"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})"/gi;
-const LINK_CONTACT_REGEX = /href\s*=\s*["']([^"']*(?:contact|nous-contacter|neem-contact)[^"']*)["']/gi;
+const LINK_CONTACT_REGEX =
+  /href\s*=\s*["']([^"']*(?:contact|nous-contacter|neem-contact)[^"']*)["']/gi;
 
 const EMAIL_BLACKLIST = new Set([
-  "example.com", "domain.com", "email.com", "yoursite.com",
-  "test.com", "sample.com", "company.com", "sentry.io",
-  "wixpress.com", "w3.org", "schema.org", "googleapis.com",
-  "cloudfront.net", "wordpress.com", "gravatar.com",
+  "example.com",
+  "domain.com",
+  "email.com",
+  "yoursite.com",
+  "test.com",
+  "sample.com",
+  "company.com",
+  "sentry.io",
+  "wixpress.com",
+  "w3.org",
+  "schema.org",
+  "googleapis.com",
+  "cloudfront.net",
+  "wordpress.com",
+  "gravatar.com",
 ]);
 
-const EMAIL_PREFIX_BLACKLIST = new Set(["u0022", "u0027", "u003c", "u003e", "&quot", "&#39", "&lt", "&gt"]);
-const EXT_BLACKLIST = new Set([".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".pdf", ".css", ".js"]);
-const EMAIL_PRIORITY_PREFIXES = ["info@", "contact@", "secretariat@", "accueil@", "admin@", "bureau@", "hello@"];
+const EMAIL_PREFIX_BLACKLIST = new Set([
+  "u0022",
+  "u0027",
+  "u003c",
+  "u003e",
+  "&quot",
+  "&#39",
+  "&lt",
+  "&gt",
+]);
+const EXT_BLACKLIST = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".svg",
+  ".webp",
+  ".pdf",
+  ".css",
+  ".js",
+]);
+const EMAIL_PRIORITY_PREFIXES = [
+  "info@",
+  "contact@",
+  "secretariat@",
+  "accueil@",
+  "admin@",
+  "bureau@",
+  "hello@",
+];
 
 const CONTACT_PATHS = [
-  "/contact", "/fr/contact", "/nl/contact", "/en/contact",
-  "/contactez-nous", "/nous-contacter", "/neem-contact-op",
-  "/qui-sommes-nous", "/over-ons", "/about", "/a-propos",
-  "/mentions-legales", "/legal-notice", "/disclaimer",
-  "/footer", "/nous-trouver", "/plan-du-site",
+  "/contact",
+  "/fr/contact",
+  "/nl/contact",
+  "/en/contact",
+  "/contactez-nous",
+  "/nous-contacter",
+  "/neem-contact-op",
+  "/qui-sommes-nous",
+  "/over-ons",
+  "/about",
+  "/a-propos",
+  "/mentions-legales",
+  "/legal-notice",
+  "/disclaimer",
+  "/footer",
+  "/nous-trouver",
+  "/plan-du-site",
 ];
 
 function isValidEmail(email: string): boolean {
@@ -36,10 +87,28 @@ function isValidEmail(email: string): boolean {
   }
   const domain = email.split("@")[1]?.toLowerCase();
   if (!domain || EMAIL_BLACKLIST.has(domain)) return false;
-  if (domain.endsWith(".png") || domain.endsWith(".jpg") || domain.endsWith(".gif") || domain.endsWith(".svg")) return false;
+  if (
+    domain.endsWith(".png") ||
+    domain.endsWith(".jpg") ||
+    domain.endsWith(".gif") ||
+    domain.endsWith(".svg")
+  )
+    return false;
   if (email.length < 6 || email.length > 80) return false;
   const local = email.split("@")[0]?.toLowerCase();
-  if (["noreply", "no-reply", "mailer-daemon", "postmaster", "webmaster", "root", "admin", "wordpress"].includes(local)) return false;
+  if (
+    [
+      "noreply",
+      "no-reply",
+      "mailer-daemon",
+      "postmaster",
+      "webmaster",
+      "root",
+      "admin",
+      "wordpress",
+    ].includes(local)
+  )
+    return false;
   return true;
 }
 
@@ -110,7 +179,8 @@ function scoreEmail(email: string): number {
   const lower = email.toLowerCase();
   if (EMAIL_PRIORITY_PREFIXES.some((p) => lower.startsWith(p))) return 0;
   const local = lower.split("@")[0];
-  if (["info", "contact", "accueil", "bureau", "admin", "hello"].some((k) => local.includes(k))) return 1;
+  if (["info", "contact", "accueil", "bureau", "admin", "hello"].some((k) => local.includes(k)))
+    return 1;
   const domain = lower.split("@")[1];
   if (["gmail", "hotmail", "outlook", "yahoo", "skynet"].some((k) => domain.includes(k))) return 3;
   return 2;

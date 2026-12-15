@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
       if (!rateLimit.allowed) {
         return NextResponse.json(
           { error: "Trop de requêtes. Réessayez dans quelques instants." },
-          { status: 429 }
+          { status: 429 },
         );
       }
       const forbidden = rejectCrossOriginRequest(request);

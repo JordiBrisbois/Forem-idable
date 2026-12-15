@@ -62,15 +62,17 @@ export function htmlToText(html: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&[a-z]+;|&#\d+;/gi, (entity) => ENTITIES[entity.toLowerCase()] ?? entity);
 
-  return decoded
-    .replace(/\r\n/g, "\n")
-    .replace(/[ \t]+\n/g, "\n")
-    // A list item often contains a paragraph: the bullet ended up alone on its
-    // line. Re-attach it to the first non-empty line of the item.
-    .replace(/•[ \t]*\n+[ \t]*/g, "• ")
-    .replace(/\n+• /g, "\n• ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    decoded
+      .replace(/\r\n/g, "\n")
+      .replace(/[ \t]+\n/g, "\n")
+      // A list item often contains a paragraph: the bullet ended up alone on its
+      // line. Re-attach it to the first non-empty line of the item.
+      .replace(/•[ \t]*\n+[ \t]*/g, "• ")
+      .replace(/\n+• /g, "\n• ")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
 }
 
 function asString(value: unknown): string | null {
@@ -119,7 +121,7 @@ function highlight(label: string, value: string | null): OfferHighlight | null {
  */
 export function normalizeForemDetail(
   payload: Record<string, unknown>,
-  fallbackOfferId: string
+  fallbackOfferId: string,
 ): OfferDetails {
   const description =
     htmlToText(asString(payload.descriptionJob) ?? "") ||
@@ -130,9 +132,11 @@ export function normalizeForemDetail(
   const sections = [
     section(
       "Conditions et profil",
-      description && asString(payload.commentaireGeneral) && htmlToText(String(payload.commentaireGeneral)) !== description
+      description &&
+        asString(payload.commentaireGeneral) &&
+        htmlToText(String(payload.commentaireGeneral)) !== description
         ? htmlToText(String(payload.commentaireGeneral))
-        : null
+        : null,
     ),
     section("Comment postuler", htmlToText(asString(payload.howToApply) ?? "") || null),
   ].filter((item): item is OfferSection => item !== null);
@@ -151,7 +155,7 @@ export function normalizeForemDetail(
       "Lieu de travail",
       asList(payload.lieuxTravail)
         .map((place) => place)
-        .join(", ")
+        .join(", "),
     ),
     highlight("Nombre de postes", asString(payload.nombrePostes)),
     highlight("Date de fin de diffusion", asString(payload.dateFinDiffusion)),
@@ -170,7 +174,7 @@ export function normalizeForemDetail(
 /** Locally mirrored record: structured summary only, no free-text description. */
 export function normalizeMirrorDetail(
   payload: Record<string, unknown>,
-  fallbackOfferId: string
+  fallbackOfferId: string,
 ): OfferDetails {
   const description = asString(payload.metier) ?? undefined;
 

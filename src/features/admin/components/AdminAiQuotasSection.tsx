@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Brain, Loader2, Save, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { get, patch } from "@/lib/api/client";
 import { queryKeys } from "@/lib/queryKeys";
 
 interface AiAdminData {
@@ -32,17 +40,14 @@ interface AiAdminData {
 }
 
 async function request(method: "GET" | "PATCH", body?: unknown) {
-  const response = await fetch("/api/admin/ai", {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Requête impossible.");
+  const data =
+    method === "GET"
+      ? (await get<AiAdminData>("/api/admin/ai")).data
+      : (await patch<AiAdminData>("/api/admin/ai", body)).data;
   if (!data || !Array.isArray(data.plans) || !data.hardCaps) {
     throw new Error("Réponse des limites IA invalide.");
   }
-  return data as AiAdminData;
+  return data;
 }
 
 function buildPlanState(next: AiAdminData) {
@@ -50,7 +55,7 @@ function buildPlanState(next: AiAdminData) {
     next.plans.map((plan) => [
       plan.plan,
       { daily: String(plan.dailyLimit), monthly: String(plan.monthlyLimit) },
-    ])
+    ]),
   );
 }
 
@@ -63,7 +68,7 @@ function buildGroupState(next: AiAdminData) {
         monthly: group.monthlyLimit === null ? "" : String(group.monthlyLimit),
         pool: group.monthlyPool === null ? "" : String(group.monthlyPool),
       },
-    ])
+    ]),
   );
 }
 
@@ -76,36 +81,34 @@ export function AdminAiQuotasSection() {
   const data = aiQuery.data ?? null;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [syncedData, setSyncedData] = useState(aiQuery.data);
   const [plans, setPlans] = useState<Record<string, { daily: string; monthly: string }>>({});
-  const [groups, setGroups] = useState<Record<number, { daily: string; monthly: string; pool: string }>>({});
+  const [groups, setGroups] = useState<
+    Record<number, { daily: string; monthly: string; pool: string }>
+  >({});
   const [overrideEmail, setOverrideEmail] = useState("");
   const [overridePlan, setOverridePlan] = useState("standard");
   const [overrideDaily, setOverrideDaily] = useState("");
   const [overrideMonthly, setOverrideMonthly] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
 
+  // The query refetches on a realtime invalidation; re-sync the editable inputs
+  // with the fresh server values during render (React's derived-state pattern).
+  if (aiQuery.data && aiQuery.data !== syncedData) {
+    setSyncedData(aiQuery.data);
+    setPlans(buildPlanState(aiQuery.data));
+    setGroups(buildGroupState(aiQuery.data));
+  }
+
   const apply = useCallback(
     (next: AiAdminData) => {
       queryClient.setQueryData(queryKeys.admin.ai, next);
+      setSyncedData(next);
       setPlans(buildPlanState(next));
       setGroups(buildGroupState(next));
     },
-    [queryClient]
+    [queryClient],
   );
-
-  // The query refetches on a realtime invalidation; re-sync the editable inputs
-  // with the fresh server values.
-  useEffect(() => {
-    if (!aiQuery.data) {
-      return;
-    }
-
-    // Re-sync the editable inputs when the query is refreshed by a realtime
-    // invalidation; this is a sync with external server state, not a render loop.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPlans(buildPlanState(aiQuery.data));
-    setGroups(buildGroupState(aiQuery.data));
-  }, [aiQuery.data]);
 
   const isLoading = aiQuery.isPending;
   const loadError =
@@ -127,7 +130,7 @@ export function AdminAiQuotasSection() {
           plan,
           dailyLimit: Number(value.daily),
           monthlyLimit: Number(value.monthly),
-        })
+        }),
       );
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Enregistrement impossible.");
@@ -149,7 +152,7 @@ export function AdminAiQuotasSection() {
           dailyLimit: numberOrNull(value.daily),
           monthlyLimit: numberOrNull(value.monthly),
           monthlyPool: numberOrNull(value.pool),
-        })
+        }),
       );
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Enregistrement impossible.");
@@ -170,7 +173,7 @@ export function AdminAiQuotasSection() {
           dailyLimit: overrideDaily.trim() === "" ? null : Number(overrideDaily),
           monthlyLimit: overrideMonthly.trim() === "" ? null : Number(overrideMonthly),
           reason: overrideReason.trim(),
-        })
+        }),
       );
       setOverrideEmail("");
       setOverridePlan("standard");
@@ -214,8 +217,8 @@ export function AdminAiQuotasSection() {
             Limites du conseil CV
           </CardTitle>
           <CardDescription>
-            Les plafonds durs viennent de l&apos;environnement et ne peuvent pas être dépassés,
-            même par un admin compromis.
+            Les plafonds durs viennent de l&apos;environnement et ne peuvent pas être dépassés, même
+            par un admin compromis.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -254,10 +257,15 @@ export function AdminAiQuotasSection() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {data.plans.map((plan) => (
-            <div key={plan.plan} className="grid gap-2 sm:grid-cols-[1fr_100px_100px_auto] sm:items-end">
+            <div
+              key={plan.plan}
+              className="grid gap-2 sm:grid-cols-[1fr_100px_100px_auto] sm:items-end"
+            >
               <p className="font-medium capitalize">{plan.plan}</p>
               <div>
-                <Label htmlFor={`plan-${plan.plan}-daily`} className="text-xs">Jour</Label>
+                <Label htmlFor={`plan-${plan.plan}-daily`} className="text-xs">
+                  Jour
+                </Label>
                 <Input
                   id={`plan-${plan.plan}-daily`}
                   type="number"
@@ -272,7 +280,9 @@ export function AdminAiQuotasSection() {
                 />
               </div>
               <div>
-                <Label htmlFor={`plan-${plan.plan}-monthly`} className="text-xs">Mois</Label>
+                <Label htmlFor={`plan-${plan.plan}-monthly`} className="text-xs">
+                  Mois
+                </Label>
                 <Input
                   id={`plan-${plan.plan}-monthly`}
                   type="number"
@@ -313,7 +323,10 @@ export function AdminAiQuotasSection() {
             <p className="text-sm text-muted-foreground">Aucune cohorte active.</p>
           ) : (
             data.groups.map((group) => (
-              <div key={group.id} className="grid gap-2 sm:grid-cols-[1fr_90px_90px_90px_auto] sm:items-end">
+              <div
+                key={group.id}
+                className="grid gap-2 sm:grid-cols-[1fr_90px_90px_90px_auto] sm:items-end"
+              >
                 <p className="truncate font-medium">{group.name}</p>
                 {(["daily", "monthly", "pool"] as const).map((field) => (
                   <div key={field}>
@@ -372,18 +385,18 @@ export function AdminAiQuotasSection() {
           </div>
           <div>
             <Label htmlFor="override-plan">Plan</Label>
-            <select
-              id="override-plan"
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-              value={overridePlan}
-              onChange={(event) => setOverridePlan(event.target.value)}
-            >
-              {data.plans.map((plan) => (
-                <option key={plan.plan} value={plan.plan}>
-                  {plan.plan}
-                </option>
-              ))}
-            </select>
+            <Select value={overridePlan} onValueChange={setOverridePlan}>
+              <SelectTrigger id="override-plan">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {data.plans.map((plan) => (
+                  <SelectItem key={plan.plan} value={plan.plan}>
+                    {plan.plan}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label htmlFor="override-daily">Limite jour</Label>

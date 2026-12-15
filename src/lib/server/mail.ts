@@ -8,9 +8,7 @@ export function isPasswordResetEnabled() {
 
 function getAppBaseUrl() {
   return (
-    process.env.APP_BASE_URL?.trim() ||
-    process.env.COOLIFY_URL?.trim() ||
-    "http://localhost:3000"
+    process.env.APP_BASE_URL?.trim() || process.env.COOLIFY_URL?.trim() || "http://localhost:3000"
   );
 }
 

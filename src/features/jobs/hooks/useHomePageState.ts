@@ -55,7 +55,7 @@ export function useHomePageState() {
   const updateUrlFromQuery = (
     query: SearchQuery,
     view: SearchView = currentView,
-    offerId: string | null = null
+    offerId: string | null = null,
   ) => {
     // A URL written by the app (search, sort, filters) must not be mistaken for
     // an incoming shared URL and replayed with the default (date) view.
@@ -69,8 +69,7 @@ export function useHomePageState() {
     if (!jobSearch.lastSearchQuery) return;
 
     const path = toSearchPath(pathname, jobSearch.lastSearchQuery, currentView);
-    const absoluteUrl =
-      typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+    const absoluteUrl = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
 
     try {
       await navigator.clipboard.writeText(absoluteUrl);
@@ -206,7 +205,7 @@ export function useHomePageState() {
     patch: Partial<Omit<SearchView, "filters">> & {
       filters?: typeof jobSearch.filters;
       near?: SearchView["near"];
-    }
+    },
   ) => {
     if (!jobSearch.lastSearchQuery) return;
 

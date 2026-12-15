@@ -26,10 +26,7 @@ declare global {
   var __foremRedisRealtimeEventSubscriptionCounts: Map<number, number> | undefined;
 }
 
-export function subscribeRealtimeEvents(
-  userId: number,
-  listener: (event: RealtimeEvent) => void
-) {
+export function subscribeRealtimeEvents(userId: number, listener: (event: RealtimeEvent) => void) {
   return bus.subscribe(userId, listener);
 }
 

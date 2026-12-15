@@ -44,7 +44,7 @@ describe("ApplicationDetailsSheet", () => {
         onMarkFollowUpDone={vi.fn()}
         onOpenInterview={vi.fn()}
         onRequestDelete={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /éditer/i }));

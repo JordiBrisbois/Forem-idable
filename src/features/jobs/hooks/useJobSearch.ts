@@ -3,7 +3,15 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Job } from "@/types/job";
-import { DEFAULT_SEARCH_VIEW, NearPoint, PageSize, SearchFilters, SearchQuery, SearchSort, SearchView } from "@/types/search";
+import {
+  DEFAULT_SEARCH_VIEW,
+  NearPoint,
+  PageSize,
+  SearchFilters,
+  SearchQuery,
+  SearchSort,
+  SearchView,
+} from "@/types/search";
 import { jobService } from "@/services/jobs/jobService";
 import { OffersUnavailableError } from "@/services/api/offersClient";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -12,8 +20,7 @@ const TOO_MANY_REQUESTS_MESSAGE =
   "Trop de recherches en peu de temps. Réessayez dans quelques instants.";
 const UNAVAILABLE_MESSAGE =
   "Le service d'offres est momentanément indisponible. Réessayez plus tard.";
-const INDEXING_MESSAGE =
-  "Les offres sont en cours d'indexation. Réessayez dans une minute.";
+const INDEXING_MESSAGE = "Les offres sont en cours d'indexation. Réessayez dans une minute.";
 
 function messageFor(error: OffersUnavailableError): string {
   switch (error.reason) {
@@ -103,10 +110,7 @@ export function useJobSearch() {
   }, []);
 
   const executeSearch = useCallback(
-    async (
-      query: SearchQuery,
-      options?: { persistInHistory?: boolean; view?: SearchView }
-    ) => {
+    async (query: SearchQuery, options?: { persistInHistory?: boolean; view?: SearchView }) => {
       const persistInHistory = options?.persistInHistory ?? true;
 
       setLastSearchQuery(query);
@@ -128,7 +132,7 @@ export function useJobSearch() {
       requestRef.current = request;
       return run(request);
     },
-    [addEntry, run, view.filters, view.near]
+    [addEntry, run, view.filters, view.near],
   );
 
   /** Fetches another page of the current search. */
@@ -139,7 +143,7 @@ export function useJobSearch() {
       const target = Math.max(1, page);
       await run({ query: current.query, view: { ...current.view, page: target } });
     },
-    [run]
+    [run],
   );
 
   const applyView = useCallback(
@@ -158,21 +162,21 @@ export function useJobSearch() {
       requestRef.current = { query: current.query, view: nextView };
       await run({ query: current.query, view: nextView });
     },
-    [run]
+    [run],
   );
 
   const setSort = useCallback((sort: SearchSort) => void applyView({ sort }), [applyView]);
   const setPageSize = useCallback(
     (pageSize: PageSize) => void applyView({ pageSize }),
-    [applyView]
+    [applyView],
   );
   const setFilters = useCallback(
     (filters: SearchFilters) => void applyView({ filters }),
-    [applyView]
+    [applyView],
   );
   const setNear = useCallback(
     (near: NearPoint | undefined) => void applyView({ near }),
-    [applyView]
+    [applyView],
   );
 
   return {

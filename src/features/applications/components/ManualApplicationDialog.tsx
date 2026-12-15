@@ -9,12 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApplicationStatusSelect } from "@/features/applications/components/ApplicationStatusSelect";
@@ -132,17 +127,17 @@ export function ManualApplicationDialog({
           </FieldGroup>
           <FieldGroup className="gap-4">
             <Field>
-            <FieldLabel htmlFor="manual-application-notes">Notes</FieldLabel>
-            <Textarea
-              id="manual-application-notes"
-              className="min-h-24"
-              value={form.notes}
-              onChange={(event) => onFormChange({ ...form, notes: event.target.value })}
-              placeholder="Contexte, contact RH, retour, salaire..."
-            />
-            <FieldDescription>
-              Gardez ici le contexte utile pour relire rapidement la candidature.
-            </FieldDescription>
+              <FieldLabel htmlFor="manual-application-notes">Notes</FieldLabel>
+              <Textarea
+                id="manual-application-notes"
+                className="min-h-24"
+                value={form.notes}
+                onChange={(event) => onFormChange({ ...form, notes: event.target.value })}
+                placeholder="Contexte, contact RH, retour, salaire..."
+              />
+              <FieldDescription>
+                Gardez ici le contexte utile pour relire rapidement la candidature.
+              </FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="manual-application-proofs">Pièces / références</FieldLabel>

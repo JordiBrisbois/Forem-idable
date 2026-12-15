@@ -1,4 +1,5 @@
 import type { SheetData } from "write-excel-file/universal";
+import { downloadBlob } from "@/lib/download";
 
 import type { ScoutResult } from "../scoutSchemas";
 
@@ -53,10 +54,7 @@ function quoteCell(value: string, delimiter: string): string {
 }
 
 /** `scout-resultats-2026-10-29.xlsx` — ISO date so exports sort naturally. */
-export function scoutExportFileName(
-  format: ScoutExportFormat,
-  date: Date = new Date(),
-): string {
+export function scoutExportFileName(format: ScoutExportFormat, date: Date = new Date()): string {
   const day = date.toISOString().slice(0, 10);
   return `scout-resultats-${day}.${format === "excel" ? "xlsx" : "csv"}`;
 }
@@ -76,25 +74,14 @@ export async function downloadScoutResults(
   if (format === "csv") {
     // The BOM makes Excel interpret the file as UTF-8 (accents in town names).
     const csv = `\uFEFF${toDelimitedText(rows)}`;
-    triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), scoutExportFileName("csv"));
+    downloadBlob(csv, scoutExportFileName("csv"), "text/csv;charset=utf-8");
     return;
   }
 
   const { default: writeXlsxFile } = await import("write-excel-file/universal");
   const sheet: SheetData = rows.map((row, rowIndex) =>
-    rowIndex === 0
-      ? row.map((value) => ({ value, fontWeight: "bold" as const }))
-      : [...row],
+    rowIndex === 0 ? row.map((value) => ({ value, fontWeight: "bold" as const })) : [...row],
   );
   const blob = await writeXlsxFile(sheet, { sheet: "Résultats" }).toBlob();
-  triggerDownload(blob, scoutExportFileName("excel"));
-}
-
-function triggerDownload(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, scoutExportFileName("excel"));
 }

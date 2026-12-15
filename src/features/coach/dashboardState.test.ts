@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { updateGroupInDashboard, updateUserStageInDashboard } from "@/features/coach/dashboardState";
+import {
+  updateGroupInDashboard,
+  updateUserStageInDashboard,
+} from "@/features/coach/dashboardState";
 import { CoachDashboardData } from "@/types/coach";
 
 function makeDashboard(overrides: Partial<CoachDashboardData> = {}): CoachDashboardData {
@@ -70,8 +73,22 @@ function makeDashboard(overrides: Partial<CoachDashboardData> = {}): CoachDashbo
         programId: null,
         programName: null,
         members: [
-          { id: 1, email: "alice@example.com", firstName: "Alice", lastName: "Durand", role: "user", lastSeenAt: "2026-01-01T00:00:00.000Z" },
-          { id: 2, email: "bob@example.com", firstName: "Bob", lastName: "Martin", role: "user", lastSeenAt: "2026-01-01T00:00:00.000Z" },
+          {
+            id: 1,
+            email: "alice@example.com",
+            firstName: "Alice",
+            lastName: "Durand",
+            role: "user",
+            lastSeenAt: "2026-01-01T00:00:00.000Z",
+          },
+          {
+            id: 2,
+            email: "bob@example.com",
+            firstName: "Bob",
+            lastName: "Martin",
+            role: "user",
+            lastSeenAt: "2026-01-01T00:00:00.000Z",
+          },
         ],
         coaches: [],
       },

@@ -1,12 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function ApplicationsPageIntro() {
   return (
@@ -21,8 +16,8 @@ export function ApplicationsPageIntro() {
             Candidatures envoyées
           </CardTitle>
           <CardDescription className="max-w-3xl text-sm text-muted-foreground sm:text-base">
-            Gardez une vue claire sur vos envois, relances, entretiens et mises à jour coach
-            depuis le même espace.
+            Gardez une vue claire sur vos envois, relances, entretiens et mises à jour coach depuis
+            le même espace.
           </CardDescription>
         </div>
       </CardHeader>

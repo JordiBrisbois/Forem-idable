@@ -66,14 +66,14 @@ describe("server environment validation", () => {
         SENTRY_DSN: "https://public@glitch.example.test/1",
         SENTRY_ENABLED: "true",
         SENTRY_TRACES_SAMPLE_RATE: "0.01",
-      }).success
+      }).success,
     ).toBe(true);
 
     expect(issuePaths(parse({ SENTRY_TRACES_SAMPLE_RATE: "2" }))).toContain(
-      "SENTRY_TRACES_SAMPLE_RATE"
+      "SENTRY_TRACES_SAMPLE_RATE",
     );
     expect(issuePaths(parse({ SENTRY_TRACES_SAMPLE_RATE: "nope" }))).toContain(
-      "SENTRY_TRACES_SAMPLE_RATE"
+      "SENTRY_TRACES_SAMPLE_RATE",
     );
   });
 });

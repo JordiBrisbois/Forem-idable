@@ -1,7 +1,9 @@
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { appendForemTrackingParam } from "@/lib/forem";
-import { ApplicationStatus, JobApplication } from "@/types/application";
+import { APPLICATION_STATUS_LABELS } from "@/lib/applicationStatus";
+import { downloadBlob } from "@/lib/download";
+import { JobApplication } from "@/types/application";
 import { formatCoachAuthorName, summarizeCoachContributors } from "@/lib/coachNotes";
 import { escapeCsvCell } from "@/lib/csv";
 
@@ -13,14 +15,6 @@ export interface CoachApplicationExportRow {
   application?: JobApplication;
   message?: string;
 }
-
-const STATUS_LABELS: Record<ApplicationStatus, string> = {
-  in_progress: "En cours",
-  follow_up: "Relance à faire",
-  interview: "Entretien",
-  accepted: "Acceptée",
-  rejected: "Refusée",
-};
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -101,7 +95,7 @@ export function exportCoachApplicationsToCSV(input: {
         formatDate(application.lastFollowUpAt),
         formatDate(application.interviewAt),
         application.interviewDetails || "",
-        STATUS_LABELS[application.status],
+        APPLICATION_STATUS_LABELS[application.status],
         application.notes || "",
         application.proofs || "",
         application.privateCoachNote?.content || "",
@@ -118,21 +112,13 @@ export function exportCoachApplicationsToCSV(input: {
       ]
         .map(escapeCsvCell)
         .join(",");
-    }
+    },
   );
 
   const csvContent = [headers.join(","), ...rows].join("\n");
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(blob);
-
-  link.setAttribute("href", url);
-  link.setAttribute(
-    "download",
-    `${input.filenamePrefix}-${format(new Date(), "yyyy-MM-dd")}.csv`
+  downloadBlob(
+    "\uFEFF" + csvContent,
+    `${input.filenamePrefix}-${format(new Date(), "yyyy-MM-dd")}.csv`,
+    "text/csv;charset=utf-8;",
   );
-  link.style.visibility = "hidden";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
 }

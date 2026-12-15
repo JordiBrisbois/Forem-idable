@@ -23,10 +23,7 @@ describe("stat formatting", () => {
   });
 
   it("ranks entries, drops empty labels and applies the limit", () => {
-    const entries = topEntries(
-      { cdi: 10, cdd: 30, autre: 0, "": 5, interim: 20 },
-      2
-    );
+    const entries = topEntries({ cdi: 10, cdd: 30, autre: 0, "": 5, interim: 20 }, 2);
 
     expect(entries).toEqual([
       { key: "cdd", count: 30 },

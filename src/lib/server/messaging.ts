@@ -11,7 +11,11 @@ import {
   loadDirectConversationPreview,
   markConversationAsReadInternal,
 } from "@/lib/server/messaging.data";
-import { resolveSharedJobMetadata, toConversationMessage, toNumericId } from "@/lib/server/messaging.shared";
+import {
+  resolveSharedJobMetadata,
+  toConversationMessage,
+  toNumericId,
+} from "@/lib/server/messaging.shared";
 import { MessageRow, Queryable } from "@/lib/server/messaging.types";
 import { AuthUser, UserRole } from "@/types/auth";
 import {
@@ -24,7 +28,7 @@ import {
 export async function canModerateGroupConversation(
   queryable: Queryable,
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ) {
   const conversationResult = await queryable.query<{
     type: ConversationPreview["type"];
@@ -34,7 +38,7 @@ export async function canModerateGroupConversation(
      FROM conversations
      WHERE id = $1
      LIMIT 1`,
-    [conversationId]
+    [conversationId],
   );
 
   const conversation = conversationResult.rows[0];
@@ -58,7 +62,7 @@ export async function canModerateGroupConversation(
        WHERE coach_groups.id = $1
          AND coach_groups.manager_coach_user_id = $2
      ) AS exists`,
-    [conversation.group_id, actor.id]
+    [conversation.group_id, actor.id],
   );
 
   return Boolean(moderationScope.rows[0]?.exists);
@@ -79,7 +83,7 @@ export async function canDirectMessage(actor: AuthUser, targetUserId: number) {
   if (canCoach(actor.role)) {
     const targetRoleResult = await db.query<{ role: UserRole }>(
       `SELECT role FROM users WHERE id = $1 LIMIT 1`,
-      [targetUserId]
+      [targetUserId],
     );
     const targetRole = targetRoleResult.rows[0]?.role;
     if (targetRole && canCoach(targetRole)) {
@@ -118,7 +122,7 @@ export async function canDirectMessage(actor: AuthUser, targetUserId: number) {
        ) target_groups
          ON target_groups.group_id = actor_groups.group_id
      ) AS exists`,
-    [actor.id, targetUserId]
+    [actor.id, targetUserId],
   );
 
   return Boolean(result.rows[0]?.exists);
@@ -132,7 +136,7 @@ export async function listVisibleConversations(actor: AuthUser): Promise<Convers
 
 export async function getConversationDetail(
   actor: AuthUser,
-  conversationId: number
+  conversationId: number,
 ): Promise<ConversationDetail> {
   await ensureDatabase();
   const preview = await assertCanAccessConversation(db, actor, conversationId);
@@ -159,7 +163,7 @@ export async function markConversationAsRead(actor: AuthUser, conversationId: nu
 export async function sendTextMessage(
   actor: AuthUser,
   conversationId: number,
-  content: string
+  content: string,
 ): Promise<ConversationMessage | { ok: true; cleared: true }> {
   await ensureDatabase();
   const preview = await assertCanAccessConversation(db, actor, conversationId);
@@ -169,7 +173,7 @@ export async function sendTextMessage(
      FROM conversations
      WHERE id = $1
      LIMIT 1`,
-    [conversationId]
+    [conversationId],
   );
   const conversationType = conversationResult.rows[0]?.type ?? "group";
   const normalizedContent = content.trim();
@@ -187,20 +191,20 @@ export async function sendTextMessage(
            deleted_at = NOW()
        WHERE conversation_id = $1
          AND deleted_at IS NULL`,
-      [conversationId]
+      [conversationId],
     );
 
     await db.query(
       `DELETE FROM conversation_reads
        WHERE conversation_id = $1`,
-      [conversationId]
+      [conversationId],
     );
 
     await db.query(
       `UPDATE conversations
        SET last_message_at = NOW()
        WHERE id = $1`,
-      [conversationId]
+      [conversationId],
     );
 
     return { ok: true, cleared: true };
@@ -209,7 +213,8 @@ export async function sendTextMessage(
   const messagePayload = await resolveSharedJobMetadata(normalizedContent);
 
   // Escape HTML in content before storage to prevent stored XSS
-  const safeContent = messagePayload.type === "text" ? escapeHtml(normalizedContent) : normalizedContent;
+  const safeContent =
+    messagePayload.type === "text" ? escapeHtml(normalizedContent) : normalizedContent;
 
   const result = await db.query<MessageRow>(
     `INSERT INTO conversation_messages (
@@ -239,14 +244,14 @@ export async function sendTextMessage(
       messagePayload.type,
       safeContent,
       JSON.stringify(messagePayload.metadata),
-    ]
+    ],
   );
 
   await db.query(
     `UPDATE conversations
      SET last_message_at = NOW()
      WHERE id = $1`,
-    [conversationId]
+    [conversationId],
   );
 
   if (conversationType === "direct") {
@@ -254,7 +259,7 @@ export async function sendTextMessage(
       `UPDATE conversation_participants
        SET left_at = NULL
        WHERE conversation_id = $1`,
-      [conversationId]
+      [conversationId],
     );
   }
 
@@ -271,7 +276,7 @@ export async function sendTextMessage(
       author_email: author?.email ?? actor.email,
       author_role: author?.role ?? actor.role,
     },
-    actor.id
+    actor.id,
   );
 }
 
@@ -289,7 +294,7 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
        FROM users
        WHERE id <> $1
        ORDER BY first_name ASC, last_name ASC, email ASC`,
-      [actor.id]
+      [actor.id],
     );
 
     return result.rows.map((row) => ({
@@ -378,7 +383,7 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
               users.email,
               users.role
      ORDER BY users.first_name ASC, users.last_name ASC, users.email ASC`,
-    [actor.id]
+    [actor.id],
   );
 
   const targets: DirectMessageTarget[] = result.rows.map((row) => ({
@@ -404,7 +409,7 @@ export async function listDirectMessageTargets(actor: AuthUser): Promise<DirectM
        WHERE role IN ('coach', 'admin')
          AND id <> $1
        ORDER BY first_name ASC, last_name ASC, email ASC`,
-      [actor.id]
+      [actor.id],
     );
 
     const existing = new Set(targets.map((target) => target.userId));
@@ -462,7 +467,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
        AND direct_user_a_id = $1
        AND direct_user_b_id = $2
      LIMIT 1`,
-    [userAId, userBId]
+    [userAId, userBId],
   );
 
   const targetUser = await getUserSummary(db, targetUserId);
@@ -496,7 +501,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
          ON CONFLICT (type, direct_user_a_id, direct_user_b_id)
          DO UPDATE SET last_message_at = conversations.last_message_at
          RETURNING id`,
-        [userAId, userBId, actor.id]
+        [userAId, userBId, actor.id],
       )
     ).rows[0]?.id;
 
@@ -531,7 +536,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
        DO UPDATE SET
          role_snapshot = EXCLUDED.role_snapshot,
          left_at = NULL`,
-      [conversationId, participant.userId, participant.role]
+      [conversationId, participant.userId, participant.role],
     );
   }
 
@@ -541,7 +546,7 @@ export async function findOrCreateDirectConversationId(actor: AuthUser, targetUs
 export async function shareTextInDirectConversation(
   actor: AuthUser,
   targetUserId: number,
-  content: string
+  content: string,
 ) {
   await ensureDatabase();
   const conversationId = await findOrCreateDirectConversationId(actor, targetUserId);
@@ -580,21 +585,21 @@ export async function shareTextInDirectConversation(
       messagePayload.type,
       normalizedContent,
       JSON.stringify(messagePayload.metadata),
-    ]
+    ],
   );
 
   await db.query(
     `UPDATE conversations
      SET last_message_at = NOW()
      WHERE id = $1`,
-    [conversationId]
+    [conversationId],
   );
 
   await db.query(
     `UPDATE conversation_participants
      SET left_at = NULL
      WHERE conversation_id = $1`,
-    [conversationId]
+    [conversationId],
   );
 
   await markConversationAsReadInternal(db, actor, conversationId);
@@ -609,7 +614,7 @@ export async function shareTextInDirectConversation(
       author_email: author?.email ?? actor.email,
       author_role: author?.role ?? actor.role,
     },
-    actor.id
+    actor.id,
   );
 
   return { conversationId, message };
@@ -628,7 +633,7 @@ export async function closeDirectConversation(actor: AuthUser, conversationId: n
      WHERE conversation_id = $1
        AND user_id = $2
        AND left_at IS NULL`,
-    [conversationId, actor.id]
+    [conversationId, actor.id],
   );
 
   return true;
@@ -637,7 +642,7 @@ export async function closeDirectConversation(actor: AuthUser, conversationId: n
 export async function deleteConversationMessage(
   actor: AuthUser,
   conversationId: number,
-  messageId: number
+  messageId: number,
 ) {
   await ensureDatabase();
   await assertCanAccessConversation(db, actor, conversationId);
@@ -651,7 +656,7 @@ export async function deleteConversationMessage(
      WHERE id = $1
        AND conversation_id = $2
      LIMIT 1`,
-    [messageId, conversationId]
+    [messageId, conversationId],
   );
 
   const targetMessage = messageResult.rows[0];
@@ -665,7 +670,7 @@ export async function deleteConversationMessage(
       `DELETE FROM conversation_messages
        WHERE id = $1
          AND conversation_id = $2`,
-      [messageId, conversationId]
+      [messageId, conversationId],
     );
 
     return null;
@@ -697,7 +702,7 @@ export async function deleteConversationMessage(
                NULL::text AS author_last_name,
                NULL::text AS author_email,
                NULL::text AS author_role`,
-    [messageId, conversationId]
+    [messageId, conversationId],
   );
 
   if (!result.rows[0]) throw new NotFoundError();
@@ -715,6 +720,6 @@ export async function deleteConversationMessage(
       author_email: author?.email ?? null,
       author_role: author?.role ?? null,
     },
-    actor.id
+    actor.id,
   );
 }

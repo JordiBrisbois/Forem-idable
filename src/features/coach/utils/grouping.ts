@@ -6,19 +6,19 @@ import {
   CoachUserFilter,
 } from "@/features/coach/types";
 import { CoachGroupSummary, CoachUserSummary } from "@/types/coach";
-import { canCoach, isCoach } from "@/lib/authz";
+import { canCoach, isBeneficiary, isCoach } from "@/lib/authz";
 import { getCoachUserDisplayName, isCoachUserInactive } from "@/features/coach/utils/formatting";
 
 export function buildMemberPickerGroup(
   groups: CoachGroupSummary[] | undefined,
-  memberPickerGroupId: number | null
+  memberPickerGroupId: number | null,
 ): CoachMemberPickerGroup | null {
   return groups?.find((group) => group.id === memberPickerGroupId) ?? null;
 }
 
 export function buildManagerPickerGroup(
   groups: CoachGroupSummary[] | undefined,
-  groupId: number | null
+  groupId: number | null,
 ): CoachManagerPickerGroup | null {
   const group = groups?.find((entry) => entry.id === groupId);
   if (!group) return null;
@@ -31,10 +31,9 @@ export function buildManagerPickerGroup(
 }
 
 function getMostRelevantActivityTime(user: CoachUserSummary) {
-  const timestamps =
-    canCoach(user.role)
-      ? [user.lastCoachActionAt, user.lastSeenAt, user.latestActivityAt]
-      : [user.latestActivityAt];
+  const timestamps = canCoach(user.role)
+    ? [user.lastCoachActionAt, user.lastSeenAt, user.latestActivityAt]
+    : [user.latestActivityAt];
 
   for (const value of timestamps) {
     const time = value ? new Date(value).getTime() : 0;
@@ -108,17 +107,15 @@ export function buildGroupedUsers(input: {
 
   const standardGroups = groups.map((group) => {
     const members = users.filter(
-      (entry) =>
-        !isCoach(entry.role) &&
-        group.members.some((member) => member.id === entry.id)
+      (entry) => !isCoach(entry.role) && group.members.some((member) => member.id === entry.id),
     );
     const visibleMembers = sortMembers(
       members.filter(
         (entry) =>
           matchesSearch(entry, normalizedSearch) &&
           matchesFilter(entry, userFilter) &&
-          matchesStage(entry, stageFilter)
-      )
+          matchesStage(entry, stageFilter),
+      ),
     );
 
     return {
@@ -143,14 +140,14 @@ export function buildGroupedUsers(input: {
 
   const ungroupedMembers = users.filter(
     (entry) =>
-      entry.role === "user" &&
+      isBeneficiary(entry.role) &&
       entry.groupIds.length === 0 &&
       matchesSearch(entry, normalizedSearch) &&
       matchesFilter(entry, userFilter) &&
-      matchesStage(entry, stageFilter)
+      matchesStage(entry, stageFilter),
   );
   const allUngroupedMembers = users.filter(
-    (entry) => entry.role === "user" && entry.groupIds.length === 0
+    (entry) => isBeneficiary(entry.role) && entry.groupIds.length === 0,
   );
 
   const syntheticGroups: CoachGroupedUserGroup[] = [
@@ -164,7 +161,10 @@ export function buildGroupedUsers(input: {
       canAddMembers: false,
       canManageCoaches: false,
       kind: "ungrouped",
-      totalApplications: allUngroupedMembers.reduce((sum, entry) => sum + entry.applicationCount, 0),
+      totalApplications: allUngroupedMembers.reduce(
+        (sum, entry) => sum + entry.applicationCount,
+        0,
+      ),
       totalInterviews: allUngroupedMembers.reduce((sum, entry) => sum + entry.interviewCount, 0),
       totalDue: allUngroupedMembers.reduce((sum, entry) => sum + entry.dueCount, 0),
       totalAccepted: allUngroupedMembers.reduce((sum, entry) => sum + entry.acceptedCount, 0),
@@ -175,6 +175,8 @@ export function buildGroupedUsers(input: {
   ];
 
   return [...standardGroups, ...syntheticGroups].filter(
-    (group) => group.members.length > 0 || (!normalizedSearch && userFilter === "all" && stageFilter === "all")
+    (group) =>
+      group.members.length > 0 ||
+      (!normalizedSearch && userFilter === "all" && stageFilter === "all"),
   );
 }

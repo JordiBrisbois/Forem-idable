@@ -8,12 +8,12 @@ async function createUserAndJob(status = "completed", email = "zone@forem.test")
   const user = await db.query<{ id: number }>(
     `INSERT INTO users (email, first_name, last_name, role)
      VALUES ($1,'Zone','Test','user') RETURNING id`,
-    [email]
+    [email],
   );
   const job = await db.query<{ id: number }>(
     `INSERT INTO scout_jobs (user_id, status, query, lat, lon, radius, categories, total_steps, completed_steps)
      VALUES ($1, $2, 'Namur', '50.46', '4.86', 5000, '[]'::jsonb, 1, 1) RETURNING id`,
-    [Number(user.rows[0].id), status]
+    [Number(user.rows[0].id), status],
   );
   return Number(job.rows[0].id);
 }
@@ -28,7 +28,7 @@ describeWithDatabase("Scout zone reuse (integration)", () => {
     await db.query(
       `INSERT INTO scout_results (job_id, name, type, email, website, company_id)
        VALUES ($1, 'Entreprise A', 'Boulangerie', 'a@example.test', 'https://a.test', NULL)`,
-      [sourceJobId]
+      [sourceJobId],
     );
     await recordCoveredZone({
       jobId: sourceJobId,
@@ -54,7 +54,7 @@ describeWithDatabase("Scout zone reuse (integration)", () => {
 
     const rows = await db.query<{ shared: boolean }>(
       `SELECT shared FROM scout_results WHERE job_id = $1`,
-      [targetJobId]
+      [targetJobId],
     );
     expect(rows.rows[0]?.shared).toBe(true);
   });
@@ -77,7 +77,7 @@ describeWithDatabase("Scout zone reuse (integration)", () => {
         radius: 5000,
         categories: ["bakery"],
         scrapeEmails: true,
-      })
+      }),
     ).resolves.toBeNull();
   });
 });

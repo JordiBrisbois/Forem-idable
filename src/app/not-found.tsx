@@ -16,8 +16,8 @@ export default function NotFound() {
             Cette route n&apos;existe pas ou plus.
           </CardTitle>
           <CardDescription className="max-w-2xl text-sm sm:text-base">
-            Le lien est peut-être incomplet, obsolète, ou la page a été déplacée.
-            Revenez à l&apos;accueil pour relancer une recherche.
+            Le lien est peut-être incomplet, obsolète, ou la page a été déplacée. Revenez à
+            l&apos;accueil pour relancer une recherche.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">

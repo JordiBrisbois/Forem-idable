@@ -77,7 +77,7 @@ function AppSidebarNavigation({
             isActive={isSidebarItemActive(pathname, item.url)}
             className={cn(
               item.accent &&
-                "border-transparent bg-primary/5 font-medium text-foreground shadow-none hover:bg-primary/10 dark:bg-primary/10 dark:text-sky-50 dark:hover:bg-primary/15"
+                "border-transparent bg-primary/5 font-medium text-foreground shadow-none hover:bg-primary/10 dark:bg-primary/10 dark:text-sky-50 dark:hover:bg-primary/15",
             )}
           >
             <Link href={item.url}>
@@ -86,7 +86,9 @@ function AppSidebarNavigation({
             </Link>
           </SidebarMenuButton>
           {item.url === "/messages" && unreadMessagesCount > 0 ? (
-            <SidebarMenuBadge>{unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}</SidebarMenuBadge>
+            <SidebarMenuBadge>
+              {unreadMessagesCount > 99 ? "99+" : unreadMessagesCount}
+            </SidebarMenuBadge>
           ) : null}
 
           {isSidebarSubItemVisible(pathname, item) ? (
@@ -136,7 +138,9 @@ export function AppSidebar() {
   const search = searchParams.toString();
   const { user, isLoading } = useAuth();
   const [currentHash, setCurrentHash] = useState("");
-  const [messagingConversations, setMessagingConversations] = useState<ConversationPreview[] | null>(null);
+  const [messagingConversations, setMessagingConversations] = useState<
+    ConversationPreview[] | null
+  >(null);
   const reloadMessagingRef = useRef<(() => void) | null>(null);
   const streamReloadTimerRef = useRef<number | null>(null);
 
@@ -254,7 +258,10 @@ export function AppSidebar() {
     // Staff can always open the messaging page, even without a cohort thread,
     // so an admin and a coach can start a direct conversation.
     const hasMessagingAccess = conversations.length > 0 || canCoach(user.role);
-    const unreadCount = conversations.reduce((total, conversation) => total + conversation.unreadCount, 0);
+    const unreadCount = conversations.reduce(
+      (total, conversation) => total + conversation.unreadCount,
+      0,
+    );
 
     return {
       hasMessagingAccess,

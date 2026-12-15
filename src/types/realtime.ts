@@ -1,9 +1,4 @@
-export type DashboardChangeReason =
-  | "group"
-  | "member"
-  | "application"
-  | "user"
-  | "role";
+export type DashboardChangeReason = "group" | "member" | "application" | "user" | "role";
 
 export type AdminResource =
   | "api-keys"

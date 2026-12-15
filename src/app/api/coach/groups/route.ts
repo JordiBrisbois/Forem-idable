@@ -9,7 +9,8 @@ export const POST = withSessionHandler(
     body: coachGroupCreateSchema,
     fallbackMessage: "Création de la cohorte impossible.",
   },
-  async ({ user, body }) => NextResponse.json({ group: await createCoachGroup(body.name, user, body.programId) })
+  async ({ user, body }) =>
+    NextResponse.json({ group: await createCoachGroup(body.name, user, body.programId) }),
 );
 
 export const DELETE = withSessionHandler(
@@ -22,5 +23,5 @@ export const DELETE = withSessionHandler(
 
     await deleteCoachGroup(groupId, user);
     return NextResponse.json({ ok: true });
-  }
+  },
 );

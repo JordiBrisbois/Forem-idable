@@ -22,7 +22,7 @@ export type PaginationItem = number | "ellipsis";
 export function buildPaginationItems(
   currentPage: number,
   totalPages: number,
-  siblingCount = 1
+  siblingCount = 1,
 ): PaginationItem[] {
   if (totalPages <= 0) return [];
   if (totalPages <= 7) {

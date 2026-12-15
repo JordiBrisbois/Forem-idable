@@ -16,11 +16,11 @@ export const GET = withSessionHandler(
       const issue = parsed.error.issues[0];
       return NextResponse.json(
         { error: issue?.message ?? "Recherche de cible invalide." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const options = await listLegalHoldTargetOptions(parsed.data);
     return NextResponse.json({ options }, { headers: { "Cache-Control": "no-store" } });
-  }
+  },
 );

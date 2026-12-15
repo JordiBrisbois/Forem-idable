@@ -43,12 +43,7 @@ export function StatsRankedList({
   const max = Math.max(...data.map((entry) => entry.value), 1);
 
   return (
-    <ol
-      className={cn(
-        "flex flex-col gap-3",
-        columns === 2 && "sm:grid sm:grid-cols-2 sm:gap-x-8"
-      )}
-    >
+    <ol className={cn("flex flex-col gap-3", columns === 2 && "sm:grid sm:grid-cols-2 sm:gap-x-8")}>
       {data.map((entry, index) => {
         const content = (
           <>
@@ -71,7 +66,7 @@ export function StatsRankedList({
                 "h-1.5 bg-muted",
                 indicator === "2"
                   ? "[&_[data-slot=progress-indicator]]:bg-[var(--chart-2)]"
-                  : "[&_[data-slot=progress-indicator]]:bg-[var(--chart-1)]"
+                  : "[&_[data-slot=progress-indicator]]:bg-[var(--chart-1)]",
               )}
             />
           </>

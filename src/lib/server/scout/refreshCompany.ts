@@ -60,7 +60,7 @@ export async function refreshCompanyFromOsm(osmId: number): Promise<boolean> {
     // OSM API can be slow or block datacenter IPs; Overpass is already our POI
     // provider and resolves node/way/relation ids in one request.
     const elements = await queryOverpass(
-      `[out:json][timeout:25];(node(id:${osmId});way(id:${osmId});relation(id:${osmId}););out center;`
+      `[out:json][timeout:25];(node(id:${osmId});way(id:${osmId});relation(id:${osmId}););out center;`,
     );
     element = elements.find((candidate) => candidate.tags?.name) ?? null;
   }
@@ -94,7 +94,7 @@ export async function refreshCompanyFromOsm(osmId: number): Promise<boolean> {
       lon !== undefined ? String(lon) : null,
       tags["addr:city"] ?? null,
       osmId,
-    ]
+    ],
   );
 
   await db.query(
@@ -109,7 +109,7 @@ export async function refreshCompanyFromOsm(osmId: number): Promise<boolean> {
        town = c.town
      FROM scout_companies c
      WHERE r.company_id = c.id AND c.osm_id = $1`,
-    [osmId]
+    [osmId],
   );
 
   return true;

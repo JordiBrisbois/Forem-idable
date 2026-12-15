@@ -5,7 +5,7 @@ import { disclosureLogCreateSchema } from "@/lib/server/requestSchemas";
 
 export const GET = withSessionHandler(
   { access: "admin", fallbackMessage: "Disclosure logs indisponibles." },
-  async () => NextResponse.json({ logs: await listDisclosureLogs() })
+  async () => NextResponse.json({ logs: await listDisclosureLogs() }),
 );
 
 export const POST = withSessionHandler(
@@ -28,5 +28,5 @@ export const POST = withSessionHandler(
     });
 
     return NextResponse.json({ log }, { status: 201 });
-  }
+  },
 );

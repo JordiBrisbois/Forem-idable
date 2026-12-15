@@ -15,15 +15,12 @@ export function useCoachPageState() {
   });
 
   const followedUserCount = useMemo(
-    () =>
-      coach.dashboard?.users.filter(
-        (entry) => isTrackedCoachBeneficiary(entry)
-      ).length ?? 0,
-    [coach.dashboard?.users]
+    () => coach.dashboard?.users.filter((entry) => isTrackedCoachBeneficiary(entry)).length ?? 0,
+    [coach.dashboard?.users],
   );
   const prioritySections = useMemo(
     () => buildCoachPrioritySections(coach.dashboard?.users ?? []),
-    [coach.dashboard?.users]
+    [coach.dashboard?.users],
   );
   const isAuthorized = canCoach(coach.user?.role);
 
@@ -34,7 +31,7 @@ export function useCoachPageState() {
       coach.setSelectedUserId(null);
       setActivityTargetJobId(null);
     },
-    [coach]
+    [coach],
   );
 
   const openUserFromActivity = useCallback(
@@ -42,7 +39,7 @@ export function useCoachPageState() {
       setActivityTargetJobId(jobId ?? null);
       coach.setSelectedUserId(userId);
     },
-    [coach]
+    [coach],
   );
 
   const openSelectedUserEditor = useCallback(() => {
@@ -71,7 +68,7 @@ export function useCoachPageState() {
       if (open) return;
       coach.setStageDialogUser(null);
     },
-    [coach]
+    [coach],
   );
 
   const openSelectedUserStageChange = useCallback(() => {
@@ -86,7 +83,7 @@ export function useCoachPageState() {
       coach.setApiKeysTarget(null);
       coach.setRevokeApiKeyTarget(null);
     },
-    [coach]
+    [coach],
   );
 
   const requestRevokeApiKey = useCallback(
@@ -100,7 +97,7 @@ export function useCoachPageState() {
         email: coach.apiKeysTarget.email,
       });
     },
-    [coach]
+    [coach],
   );
 
   const closeImportDialog = useCallback(
@@ -108,7 +105,7 @@ export function useCoachPageState() {
       if (open) return;
       coach.setImportTargetUserId(null);
     },
-    [coach]
+    [coach],
   );
 
   return {

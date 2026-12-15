@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { boolean, bigint, bigserial, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  bigint,
+  bigserial,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 import { users } from "./identity";
 import { coachGroups } from "./coaching";
 
@@ -10,7 +20,9 @@ export const featuredSearches = pgTable(
     title: text("title").notNull(),
     message: text("message").notNull(),
     ctaLabel: text("cta_label").notNull(),
-    query: jsonb("query").notNull().default(sql`'{}'::jsonb`),
+    query: jsonb("query")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     isActive: boolean("is_active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -19,7 +31,7 @@ export const featuredSearches = pgTable(
   (table) => ({
     activeSortIdx: index("featured_searches_active_sort_idx").on(table.isActive, table.sortOrder),
     updatedAtIdx: index("featured_searches_updated_at_idx").on(table.updatedAt),
-  })
+  }),
 );
 
 /** Coach-managed beneficiary groups with optional archiving and manager assignment. */
@@ -43,7 +55,7 @@ export const apiKeys = pgTable(
   (table) => ({
     userIdIdx: index("api_keys_user_id_idx").on(table.userId),
     activeIdx: index("api_keys_active_idx").on(table.userId, table.revokedAt),
-  })
+  }),
 );
 
 /** Time-limited password reset tokens with expiry. */
@@ -70,10 +82,10 @@ export const calendarSubscriptions = pgTable(
     scopeGroupIdx: index("calendar_subscriptions_scope_group_idx").on(
       table.scope,
       table.groupId,
-      table.revokedAt
+      table.revokedAt,
     ),
     createdByIdx: index("calendar_subscriptions_created_by_idx").on(table.createdBy),
-  })
+  }),
 );
 
 /** Audit trail for admin/coach actions, GDPR exports, and security events. */
@@ -91,7 +103,9 @@ export const auditLogs = pgTable(
     groupId: bigint("group_id", { mode: "number" }).references(() => coachGroups.id, {
       onDelete: "set null",
     }),
-    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    payload: jsonb("payload")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
@@ -99,7 +113,7 @@ export const auditLogs = pgTable(
     targetUserIdIdx: index("audit_logs_target_user_id_idx").on(table.targetUserId),
     groupIdIdx: index("audit_logs_group_id_idx").on(table.groupId),
     actionIdx: index("audit_logs_action_idx").on(table.action, table.createdAt),
-  })
+  }),
 );
 
 /** GDPR data export requests with status tracking and expiry. */
@@ -119,10 +133,13 @@ export const dataExportRequests = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
   },
   (table) => ({
-    userCreatedIdx: index("data_export_requests_user_created_idx").on(table.userId, table.createdAt),
+    userCreatedIdx: index("data_export_requests_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
     userStatusIdx: index("data_export_requests_user_status_idx").on(table.userId, table.status),
     expiresAtIdx: index("data_export_requests_expires_at_idx").on(table.expiresAt),
-  })
+  }),
 );
 
 /** GDPR account deletion requests with admin review workflow. */
@@ -147,10 +164,13 @@ export const accountDeletionRequests = pgTable(
   (table) => ({
     userRequestedIdx: index("account_deletion_requests_user_requested_idx").on(
       table.userId,
-      table.requestedAt
+      table.requestedAt,
     ),
-    userStatusIdx: index("account_deletion_requests_user_status_idx").on(table.userId, table.status),
-  })
+    userStatusIdx: index("account_deletion_requests_user_status_idx").on(
+      table.userId,
+      table.status,
+    ),
+  }),
 );
 
 /** Legal holds blocking deletion/purge for users, conversations, or applications. */
@@ -168,9 +188,13 @@ export const legalHolds = pgTable(
     releasedAt: timestamp("released_at", { withTimezone: true }),
   },
   (table) => ({
-    targetIdx: index("legal_holds_target_idx").on(table.targetType, table.targetId, table.releasedAt),
+    targetIdx: index("legal_holds_target_idx").on(
+      table.targetType,
+      table.targetId,
+      table.releasedAt,
+    ),
     createdByIdx: index("legal_holds_created_by_idx").on(table.createdByUserId),
-  })
+  }),
 );
 
 /** Log of authorized data disclosures to authorities (GDPR compliance). */
@@ -185,7 +209,9 @@ export const disclosureLogs = pgTable(
     targetId: bigint("target_id", { mode: "number" }),
     scopeSummary: text("scope_summary").notNull(),
     exportReference: text("export_reference"),
-    payload: jsonb("payload").notNull().default(sql`'{}'::jsonb`),
+    payload: jsonb("payload")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdByUserId: bigint("created_by_user_id", { mode: "number" }).references(() => users.id, {
       onDelete: "set null",
     }),
@@ -194,11 +220,11 @@ export const disclosureLogs = pgTable(
   (table) => ({
     requestTypeCreatedIdx: index("disclosure_logs_request_type_created_idx").on(
       table.requestType,
-      table.createdAt
+      table.createdAt,
     ),
     targetIdx: index("disclosure_logs_target_idx").on(table.targetType, table.targetId),
     createdByIdx: index("disclosure_logs_created_by_idx").on(table.createdByUserId),
-  })
+  }),
 );
 
 /**

@@ -13,7 +13,7 @@ export const GET = withSessionHandler(
   async ({ user }) =>
     NextResponse.json({
       history: searchHistoryArraySchema.parse(await listSearchHistoryForUser(user.id)),
-    })
+    }),
 );
 
 export const POST = withSessionHandler(
@@ -25,9 +25,9 @@ export const POST = withSessionHandler(
   async ({ user, body }) =>
     NextResponse.json({
       history: searchHistoryArraySchema.parse(
-        await addSearchHistoryEntryForUser(user.id, body.entry)
+        await addSearchHistoryEntryForUser(user.id, body.entry),
       ),
-    })
+    }),
 );
 
 export const DELETE = withSessionHandler(
@@ -35,5 +35,5 @@ export const DELETE = withSessionHandler(
   async ({ user }) => {
     await clearSearchHistoryForUser(user.id);
     return NextResponse.json({ success: true });
-  }
+  },
 );

@@ -40,7 +40,12 @@ export function SelectionPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" className="shadow-sm" onClick={onSendToApplications} disabled={sendDisabled}>
+            <Button
+              size="sm"
+              className="shadow-sm"
+              onClick={onSendToApplications}
+              disabled={sendDisabled}
+            >
               <Send data-icon="inline-start" />
               Envoyer vers Candidatures
             </Button>

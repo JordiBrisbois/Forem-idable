@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   settings: `${storageNamespace}_settings`,
   searchHistory: `${storageNamespace}_search_history_v1`,
   analyticsConsent: `${storageNamespace}_analytics_consent_v1`,
+  seenOffers: `${storageNamespace}_seen_offers`,
+  lastOffersVisit: `${storageNamespace}_last_offers_visit`,
   theme: "theme",
 } as const;
 

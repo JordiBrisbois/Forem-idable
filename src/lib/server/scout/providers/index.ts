@@ -13,10 +13,7 @@ function timeoutSignal(ms: number): AbortSignal {
  * Nominatim is primary for address quality and rate-limited to ~1 req/s;
  * Photon is a keyless fallback when Nominatim is unavailable or returns nothing.
  */
-export async function geocodeWithProviders(
-  query: string,
-  limit = 1
-): Promise<PlaceResult[]> {
+export async function geocodeWithProviders(query: string, limit = 1): Promise<PlaceResult[]> {
   for (const provider of PROVIDERS) {
     try {
       const results = await provider.search(query, limit, timeoutSignal(6000));

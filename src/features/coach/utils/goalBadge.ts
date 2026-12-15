@@ -7,26 +7,15 @@ export function isStageContract(contractType: string): boolean {
 }
 
 export function hasAcceptedStage(applications: JobApplication[]): boolean {
-  return applications.some(
-    (a) => a.status === "accepted" && isStageContract(a.job.contractType)
-  );
+  return applications.some((a) => a.status === "accepted" && isStageContract(a.job.contractType));
 }
 
 export function hasAcceptedJob(applications: JobApplication[]): boolean {
-  return applications.some(
-    (a) => a.status === "accepted" && !isStageContract(a.job.contractType)
-  );
+  return applications.some((a) => a.status === "accepted" && !isStageContract(a.job.contractType));
 }
 
 export type BadgeVariant =
-  | "default"
-  | "secondary"
-  | "success"
-  | "outline"
-  | "destructive"
-  | "error"
-  | "info"
-  | "warning";
+  "default" | "secondary" | "success" | "outline" | "destructive" | "error" | "info" | "warning";
 
 export interface ComputedGoalBadge {
   label: string;
@@ -46,7 +35,7 @@ export function getGoalLabel(goal: SearchGoal): string {
 export function getComputedGoalBadge(
   goal: SearchGoal,
   hasAcceptedStage: boolean,
-  hasAcceptedJob: boolean
+  hasAcceptedJob: boolean,
 ): ComputedGoalBadge {
   if (goal === "internship") {
     if (hasAcceptedJob) {

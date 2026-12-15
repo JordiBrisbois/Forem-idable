@@ -1,14 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Archive,
-  ArchiveRestore,
-  Download,
-  FolderKanban,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { Archive, ArchiveRestore, Download, FolderKanban, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,9 +42,7 @@ export function CoachCohortDetailHeader({
               ) : (
                 <Badge variant="success">Active</Badge>
               )}
-              {group.programName ? (
-                <Badge variant="secondary">{group.programName}</Badge>
-              ) : null}
+              {group.programName ? <Badge variant="secondary">{group.programName}</Badge> : null}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               Responsable : {manager ? getCoachUserDisplayName(manager) : "non défini"} · Créée le{" "}

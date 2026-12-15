@@ -65,10 +65,7 @@ type ManagedUserEditorSubmitValues = {
 export function useManagedUserEditor({
   onSubmit,
 }: {
-  onSubmit: (
-    target: CoachEditTarget,
-    values: ManagedUserEditorSubmitValues
-  ) => Promise<boolean>;
+  onSubmit: (target: CoachEditTarget, values: ManagedUserEditorSubmitValues) => Promise<boolean>;
 }) {
   const [editTarget, setEditTarget] = useState<CoachEditTarget | null>(null);
   const managedUserForm = useForm<ManagedUserEditorFormValues>({
@@ -92,7 +89,7 @@ export function useManagedUserEditor({
         confirmPassword: "",
       });
     },
-    [managedUserForm]
+    [managedUserForm],
   );
 
   const handleManagedUserDialogChange = useCallback(
@@ -100,7 +97,7 @@ export function useManagedUserEditor({
       if (open) return;
       resetManagedUserEditor();
     },
-    [resetManagedUserEditor]
+    [resetManagedUserEditor],
   );
 
   const submitManagedUserEdit = useCallback(
@@ -119,7 +116,7 @@ export function useManagedUserEditor({
         resetManagedUserEditor();
       }
     },
-    [editTarget, onSubmit, resetManagedUserEditor]
+    [editTarget, onSubmit, resetManagedUserEditor],
   );
 
   return {

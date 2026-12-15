@@ -28,8 +28,8 @@ export async function getActiveLegalHold(targetType: LegalHoldTargetType, target
       and(
         eq(legalHolds.targetType, targetType),
         eq(legalHolds.targetId, targetId),
-        isNull(legalHolds.releasedAt)
-      )
+        isNull(legalHolds.releasedAt),
+      ),
     )
     .orderBy(desc(legalHolds.createdAt))
     .limit(1);

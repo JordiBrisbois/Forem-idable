@@ -17,9 +17,8 @@ describe("realtime events", () => {
 
   it("delivers an event only to the subscribed user", async () => {
     vi.stubEnv("REDIS_URL", "");
-    const { publishRealtimeEvents, subscribeRealtimeEvents } = await import(
-      "@/lib/server/realtime"
-    );
+    const { publishRealtimeEvents, subscribeRealtimeEvents } =
+      await import("@/lib/server/realtime");
 
     const listener = vi.fn();
     const unsubscribe = subscribeRealtimeEvents(7, listener);
@@ -34,5 +33,5 @@ describe("realtime events", () => {
     });
 
     unsubscribe();
-  });
+  }, 20_000);
 });

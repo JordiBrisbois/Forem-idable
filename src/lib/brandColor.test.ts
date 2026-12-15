@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import { sanitizeBrandColor } from "./brandColor";
 
 describe("sanitizeBrandColor", () => {
-  it.each(["#fff", "#ffff", "#2563eb", "#2563ebcc", "rgb(37, 99, 235)", "rgb(37 99 235 / 50%)", "hsl(217, 91%, 60%)"])(
-    "accepts the valid colour %s",
-    (value) => {
-      expect(sanitizeBrandColor(value)).toBe(value);
-    }
-  );
+  it.each([
+    "#fff",
+    "#ffff",
+    "#2563eb",
+    "#2563ebcc",
+    "rgb(37, 99, 235)",
+    "rgb(37 99 235 / 50%)",
+    "hsl(217, 91%, 60%)",
+  ])("accepts the valid colour %s", (value) => {
+    expect(sanitizeBrandColor(value)).toBe(value);
+  });
 
   it.each([
     "",

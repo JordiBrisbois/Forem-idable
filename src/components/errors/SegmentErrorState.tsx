@@ -14,12 +14,7 @@ type SegmentErrorStateProps = {
   description: string;
 };
 
-export function SegmentErrorState({
-  error,
-  reset,
-  title,
-  description,
-}: SegmentErrorStateProps) {
+export function SegmentErrorState({ error, reset, title, description }: SegmentErrorStateProps) {
   useEffect(() => {
     if (error) {
       void captureClientException(error, {

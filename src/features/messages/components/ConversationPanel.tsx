@@ -3,13 +3,7 @@
 import { ChevronLeft, MessagesSquare, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,7 +18,10 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EllipsisVertical } from "lucide-react";
-import { ConversationAvatar, ParticipantStack } from "@/features/messages/components/MessagesPrimitives";
+import {
+  ConversationAvatar,
+  ParticipantStack,
+} from "@/features/messages/components/MessagesPrimitives";
 import { MessageThread } from "@/features/messages/components/MessageThread";
 import { cn } from "@/lib/utils";
 import { Job } from "@/types/job";
@@ -79,9 +76,7 @@ export function ConversationPanel({
                 <MessagesSquare />
               </EmptyMedia>
               <EmptyTitle>Sélectionne une conversation.</EmptyTitle>
-              <EmptyDescription>
-                Choisis une conversation pour voir les messages.
-              </EmptyDescription>
+              <EmptyDescription>Choisis une conversation pour voir les messages.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         </CardContent>
@@ -94,16 +89,18 @@ export function ConversationPanel({
       className={cn(
         "overflow-hidden border-border/60 py-0 md:flex md:h-full md:flex-col",
         isMobile &&
-          "fixed inset-x-0 top-14 z-20 flex h-[calc(100svh-3.5rem)] flex-col rounded-none border-x-0 border-y-0 shadow-none"
+          "fixed inset-x-0 top-14 z-20 flex h-[calc(100svh-3.5rem)] flex-col rounded-none border-x-0 border-y-0 shadow-none",
       )}
     >
       <CardHeader
         className={cn(
           "gap-2.5 border-b border-border/60 px-4 py-3.5 sm:px-5",
-          isMobile && "sticky top-0 z-10 gap-1.5 bg-background/95 px-2.5 py-2 backdrop-blur"
+          isMobile && "sticky top-0 z-10 gap-1.5 bg-background/95 px-2.5 py-2 backdrop-blur",
         )}
       >
-        <div className={cn("flex flex-wrap items-start justify-between gap-3", isMobile && "gap-2")}>
+        <div
+          className={cn("flex flex-wrap items-start justify-between gap-3", isMobile && "gap-2")}
+        >
           <div className={cn("flex min-w-0 flex-1 items-center gap-2.5", isMobile && "gap-2")}>
             {isMobile && onBack ? (
               <Button
@@ -123,7 +120,7 @@ export function ConversationPanel({
                 <CardTitle
                   className={cn(
                     "break-words text-xl",
-                    isMobile && "truncate text-sm leading-tight font-semibold"
+                    isMobile && "truncate text-sm leading-tight font-semibold",
                   )}
                 >
                   {selectedPreview.title}
@@ -192,7 +189,7 @@ export function ConversationPanel({
       <CardContent
         className={cn(
           "flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-0 py-0 sm:px-0 sm:py-0",
-          isMobile && "px-0 py-0"
+          isMobile && "px-0 py-0",
         )}
       >
         {selectedConversation ? (

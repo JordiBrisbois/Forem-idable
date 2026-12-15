@@ -12,14 +12,14 @@ const bodySchema = z.object({
         label: z.string().trim().min(1).max(60),
         position: z.number().int().min(0).max(100),
         category: z.string().trim().min(1).max(30),
-      })
+      }),
     )
     .min(1),
 });
 
 export const GET = withSessionHandler(
   { access: "admin", permission: "admin:settings", fallbackMessage: "Étapes indisponibles." },
-  async () => NextResponse.json({ stages: await listJourneyStages() })
+  async () => NextResponse.json({ stages: await listJourneyStages() }),
 );
 
 export const PATCH = withSessionHandler(
@@ -38,5 +38,5 @@ export const PATCH = withSessionHandler(
       payload: { stages: body.stages },
     });
     return NextResponse.json({ stages });
-  }
+  },
 );

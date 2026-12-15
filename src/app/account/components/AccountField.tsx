@@ -8,13 +8,7 @@ type AccountFieldProps = {
   description?: string;
 } & ComponentProps<"input">;
 
-export function AccountField({
-  label,
-  error,
-  description,
-  id,
-  ...inputProps
-}: AccountFieldProps) {
+export function AccountField({ label, error, description, id, ...inputProps }: AccountFieldProps) {
   const descriptionId = id && description ? `${id}-description` : undefined;
   const errorId = id && error ? `${id}-error` : undefined;
   const describedBy = [descriptionId, errorId].filter(Boolean).join(" ") || undefined;

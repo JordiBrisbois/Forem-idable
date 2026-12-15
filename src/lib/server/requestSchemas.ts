@@ -22,7 +22,11 @@ const passwordSchema = z
   .max(128, "Le mot de passe ne peut pas dépasser 128 caractères.");
 const optionalPasswordSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
-  z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").max(128, "Le mot de passe ne peut pas dépasser 128 caractères.").optional()
+  z
+    .string()
+    .min(8, "Le mot de passe doit contenir au moins 8 caractères.")
+    .max(128, "Le mot de passe ne peut pas dépasser 128 caractères.")
+    .optional(),
 );
 
 export const loginRequestSchema = z
@@ -164,15 +168,15 @@ export const accountDeletionReviewSchema = z
 export const apiKeyCreateRequestSchema = z
   .object({
     name: trimmedNonEmptyStringSchema,
-    expiresAt: z
-      .union([z.string().datetime({ offset: true }), z.null(), z.undefined()])
-      .optional(),
+    expiresAt: z.union([z.string().datetime({ offset: true }), z.null(), z.undefined()]).optional(),
   })
   .strict();
 
-export const positiveIntegerBodySchema = z.object({
-  userId: z.coerce.number().int().positive("Identifiant invalide."),
-}).strict();
+export const positiveIntegerBodySchema = z
+  .object({
+    userId: z.coerce.number().int().positive("Identifiant invalide."),
+  })
+  .strict();
 
 /** Either promote an existing user, or create a brand-new coach account. */
 export const adminCoachCreateBodySchema = z.union([
@@ -202,7 +206,11 @@ const jobInputSchema = z
     title: z.string().trim().min(1, "Intitulé requis."),
     company: z.string().optional(),
     location: z.string().trim().min(1, "Localisation requise."),
-    contractType: z.string().trim().min(1, "Type de contrat requis.").transform(normalizeContractType),
+    contractType: z
+      .string()
+      .trim()
+      .min(1, "Type de contrat requis.")
+      .transform(normalizeContractType),
     contractTypeRaw: z.string().optional(),
     publicationDate: z.string().trim().min(1, "Date de publication requise."),
     url: z.string().trim().min(1, "Lien de l'offre requis."),
@@ -230,7 +238,11 @@ export const managedUserUpdateSchema = z
     lastName: trimmedNonEmptyStringSchema,
     password: z.preprocess(
       (value) => (typeof value === "string" && value.trim().length === 0 ? undefined : value),
-      z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères.").max(128, "Le mot de passe ne peut pas dépasser 128 caractères.").optional()
+      z
+        .string()
+        .min(8, "Le mot de passe doit contenir au moins 8 caractères.")
+        .max(128, "Le mot de passe ne peut pas dépasser 128 caractères.")
+        .optional(),
     ),
   })
   .strict();
@@ -320,10 +332,7 @@ export const coachNotesActionSchema = z
       });
     }
 
-    if (
-      (value.action === "update-shared" || value.action === "delete-shared") &&
-      !value.noteId
-    ) {
+    if ((value.action === "update-shared" || value.action === "delete-shared") && !value.noteId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["noteId"],
@@ -347,7 +356,10 @@ export const coachImportRowSchema = z
 export const coachImportRequestSchema = z
   .object({
     dateFormat: z.enum(["dmy", "mdy"]).optional(),
-    rows: z.array(coachImportRowSchema).min(1).max(500, "Impossible d'importer plus de 500 lignes à la fois."),
+    rows: z
+      .array(coachImportRowSchema)
+      .min(1)
+      .max(500, "Impossible d'importer plus de 500 lignes à la fois."),
   })
   .strict();
 
@@ -380,10 +392,10 @@ export const calendarSubscriptionCreateSchema = z
     regenerate: z.boolean().optional(),
   })
   .strict()
-  .refine(
-    (data) => data.scope !== "group" || (data.groupId !== undefined && data.groupId > 0),
-    { message: "Identifiant de groupe requis pour un abonnement de groupe.", path: ["groupId"] }
-  );
+  .refine((data) => data.scope !== "group" || (data.groupId !== undefined && data.groupId > 0), {
+    message: "Identifiant de groupe requis pour un abonnement de groupe.",
+    path: ["groupId"],
+  });
 
 export const groupArchiveSchema = z
   .object({
@@ -403,18 +415,10 @@ export const patchEnvelopeSchema = z
   })
   .strict();
 
-export function parseIntegerParam(value: string) {
-  const parsed = positiveIntegerParamSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
-}
-
 export async function readValidatedJson<TSchema extends z.ZodTypeAny>(
   request: Request,
-  schema: TSchema
-): Promise<
-  | { success: true; data: z.infer<TSchema> }
-  | { success: false; error: string }
-> {
+  schema: TSchema,
+): Promise<{ success: true; data: z.infer<TSchema> } | { success: false; error: string }> {
   let body: unknown;
 
   try {
@@ -440,7 +444,10 @@ export async function readValidatedJson<TSchema extends z.ZodTypeAny>(
   };
 }
 
-export function normalizePatchedJob(jobId: string, job: z.infer<typeof applicationJobPatchSchema>): Job {
+export function normalizePatchedJob(
+  jobId: string,
+  job: z.infer<typeof applicationJobPatchSchema>,
+): Job {
   return {
     id: jobId,
     title: job.title?.trim() || "",

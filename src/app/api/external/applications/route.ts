@@ -20,12 +20,12 @@ export const GET = withExternalHandler(
     if (getRequestedFormat(request) === "csv") {
       return csvResponse(
         `${runtimeConfig.app.exportFilenamePrefix}-applications.csv`,
-        buildApplicationsCsv(response.applications)
+        buildApplicationsCsv(response.applications),
       );
     }
 
     return NextResponse.json(response);
-  }
+  },
 );
 
 export const PUT = withExternalHandler(
@@ -62,5 +62,5 @@ export const PUT = withExternalHandler(
     });
 
     return NextResponse.json(response, { status: response.created ? 201 : 200 });
-  }
+  },
 );

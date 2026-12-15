@@ -25,6 +25,15 @@ export const queryKeys = {
     auditLogs: ["admin", "audit-logs"] as const,
     ai: ["admin", "ai"] as const,
   },
+  offers: {
+    facets: ["offers", "facets"] as const,
+    contractTypes: ["offers", "contract-types"] as const,
+    detailAll: ["offers", "detail"] as const,
+    detail: (offerId: string) => ["offers", "detail", offerId] as const,
+    similarAll: ["offers", "similar"] as const,
+    similar: (offerId: string) => ["offers", "similar", offerId] as const,
+    mirrorStatus: ["offers", "mirror-status"] as const,
+  },
   scoutAll: ["scout"] as const,
   scout: {
     jobs: ["scout", "jobs"] as const,

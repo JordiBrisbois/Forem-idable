@@ -12,6 +12,10 @@ vi.mock("@/lib/server/rateLimit", () => ({
 
 import { GET } from "./route";
 
+function request() {
+  return new Request("https://app.test/api/offers/contract-types");
+}
+
 describe("GET /api/offers/contract-types", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -23,8 +27,10 @@ describe("GET /api/offers/contract-types", () => {
       { type: "STAGE", count: 3 },
     ]);
 
-    const response = await GET();
-    const body = (await response.json()) as { types: Array<{ type: string; label: string; count: number }> };
+    const response = await GET(request());
+    const body = (await response.json()) as {
+      types: Array<{ type: string; label: string; count: number }>;
+    };
 
     expect(body.types).toEqual([
       { type: "CDI", label: "CDI", count: 12 },
@@ -33,21 +39,25 @@ describe("GET /api/offers/contract-types", () => {
     expect(response.headers.get("x-offers-source")).toBe("mirror");
   });
 
-  it("returns an empty list when the mirror is unreachable", async () => {
+  it("returns 503 when the mirror is unreachable", async () => {
     countOffersByContractType.mockRejectedValue(new Error("db down"));
 
-    const response = await GET();
+    const response = await GET(request());
 
-    await expect(response.json()).resolves.toEqual({ types: [] });
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: "Types de contrats indisponibles.",
+    });
   });
 
-  it("returns an empty list when rate limited, without touching the database", async () => {
+  it("returns 429 when rate limited, without touching the database", async () => {
     const { checkRateLimit } = await import("@/lib/server/rateLimit");
     vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false } as never);
 
-    const response = await GET();
+    const response = await GET(request());
 
-    await expect(response.json()).resolves.toEqual({ types: [] });
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({ error: "Trop de requêtes." });
     expect(countOffersByContractType).not.toHaveBeenCalled();
   });
 });

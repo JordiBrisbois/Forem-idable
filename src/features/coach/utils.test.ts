@@ -373,8 +373,8 @@ describe("coach activity helpers", () => {
           latestActivityAt: "2026-03-01T09:00:00.000Z",
           applicationCount: 2,
         }),
-        new Date("2026-03-18T12:00:00.000Z")
-      )
+        new Date("2026-03-18T12:00:00.000Z"),
+      ),
     ).toBe(true);
   });
 
@@ -386,8 +386,8 @@ describe("coach activity helpers", () => {
           applicationCount: 2,
           acceptedCount: 1,
         }),
-        new Date("2026-03-18T12:00:00.000Z")
-      )
+        new Date("2026-03-18T12:00:00.000Z"),
+      ),
     ).toBe(false);
   });
 
@@ -403,8 +403,8 @@ describe("coach activity helpers", () => {
           dueCount: 0,
           interviewCount: 0,
         }),
-        new Date("2026-03-18T12:00:00.000Z")
-      )
+        new Date("2026-03-18T12:00:00.000Z"),
+      ),
     ).toBe(false);
   });
 
@@ -474,7 +474,9 @@ describe("coach activity helpers", () => {
     });
 
     expect(isTrackedCoachBeneficiary(adminLearner)).toBe(false);
-    expect(buildCoachPrioritySections([adminLearner], new Date("2026-03-18T12:00:00.000Z"))[0].total).toBe(0);
+    expect(
+      buildCoachPrioritySections([adminLearner], new Date("2026-03-18T12:00:00.000Z"))[0].total,
+    ).toBe(0);
     expect(buildCoachRecentActivity([adminLearner])).toHaveLength(0);
   });
 });

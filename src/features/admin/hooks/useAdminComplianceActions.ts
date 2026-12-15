@@ -35,7 +35,11 @@ export function useAdminComplianceActions({
   const [isCreatingDisclosureLog, setIsCreatingDisclosureLog] = useState(false);
 
   const reviewDeletionRequest = useCallback(
-    async (input: { id: number; action: "approve" | "reject" | "complete"; reviewNote?: string }) => {
+    async (input: {
+      id: number;
+      action: "approve" | "reject" | "complete";
+      reviewNote?: string;
+    }) => {
       setReviewingDeletionRequestId(input.id);
 
       try {
@@ -51,7 +55,7 @@ export function useAdminComplianceActions({
 
         if (input.action === "complete") {
           deletionRequestsState.setItems((current) =>
-            current.filter((entry) => entry.id !== input.id)
+            current.filter((entry) => entry.id !== input.id),
           );
           deletionRequestsState.setFeedback("Suppression finalisée.");
         } else if (data.request) {
@@ -64,11 +68,11 @@ export function useAdminComplianceActions({
                     ...request,
                     user: request.user ?? entry.user,
                   }
-                : entry
-            )
+                : entry,
+            ),
           );
           deletionRequestsState.setFeedback(
-            input.action === "approve" ? "Demande approuvée." : "Demande refusée."
+            input.action === "approve" ? "Demande approuvée." : "Demande refusée.",
           );
         }
 
@@ -80,7 +84,7 @@ export function useAdminComplianceActions({
         setReviewingDeletionRequestId(null);
       }
     },
-    [deletionRequestsState]
+    [deletionRequestsState],
   );
 
   const createLegalHold = useCallback(
@@ -112,7 +116,7 @@ export function useAdminComplianceActions({
         setIsCreatingLegalHold(false);
       }
     },
-    [legalHoldsState]
+    [legalHoldsState],
   );
 
   const releaseLegalHold = useCallback(
@@ -137,7 +141,7 @@ export function useAdminComplianceActions({
         setIsReleasingLegalHold(false);
       }
     },
-    [legalHoldsState]
+    [legalHoldsState],
   );
 
   const createDisclosureLog = useCallback(
@@ -170,7 +174,7 @@ export function useAdminComplianceActions({
         setIsCreatingDisclosureLog(false);
       }
     },
-    [disclosureLogsState]
+    [disclosureLogsState],
   );
 
   return {

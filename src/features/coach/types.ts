@@ -4,13 +4,7 @@ import { BeneficiaryStage } from "@/types/beneficiaryStage";
 
 export type CoachGroupedGroupKind = "standard" | "ungrouped";
 export type CoachUserFilter =
-  | "all"
-  | "urgent"
-  | "due"
-  | "interviews"
-  | "inactive"
-  | "accepted"
-  | "rejected";
+  "all" | "urgent" | "due" | "interviews" | "inactive" | "accepted" | "rejected";
 export type CoachStageFilter = BeneficiaryStage | "all";
 
 export interface CoachRemoveMembershipTarget {
@@ -76,14 +70,13 @@ export interface CoachRevokeApiKeyTarget {
   email: string;
 }
 
-export type CoachUndoAction =
-  | {
-      type: "remove-membership";
-      label: string;
-      groupId: number;
-      userId: number;
-      groupName: string;
-    };
+export type CoachUndoAction = {
+  type: "remove-membership";
+  label: string;
+  groupId: number;
+  userId: number;
+  groupName: string;
+};
 
 export type CoachMemberPickerGroup = CoachGroupSummary;
 

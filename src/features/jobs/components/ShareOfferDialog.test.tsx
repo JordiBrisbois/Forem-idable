@@ -49,7 +49,7 @@ describe("ShareOfferDialog", () => {
         observe() {}
         unobserve() {}
         disconnect() {}
-      }
+      },
     );
     Element.prototype.scrollIntoView = vi.fn();
   });
@@ -57,7 +57,10 @@ describe("ShareOfferDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchConversations.mockResolvedValue({ data: { conversations: [] }, response: { ok: true } });
-    fetchMessageContacts.mockResolvedValue({ data: { contacts: [contact] }, response: { ok: true } });
+    fetchMessageContacts.mockResolvedValue({
+      data: { contacts: [contact] },
+      response: { ok: true },
+    });
     shareDirectMessage.mockResolvedValue({});
     postConversationMessage.mockResolvedValue({});
   });
@@ -70,10 +73,7 @@ describe("ShareOfferDialog", () => {
     fireEvent.click(option);
 
     await waitFor(() =>
-      expect(shareDirectMessage).toHaveBeenCalledWith(
-        77,
-        expect.stringContaining("leforem.be")
-      )
+      expect(shareDirectMessage).toHaveBeenCalledWith(77, expect.stringContaining("leforem.be")),
     );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -83,9 +83,7 @@ describe("ShareOfferDialog", () => {
 
     render(<ShareOfferDialog job={job} open onOpenChange={vi.fn()} />);
 
-    expect(
-      await screen.findByText(/aucune conversation ou personne disponible/i)
-    ).toBeVisible();
+    expect(await screen.findByText(/aucune conversation ou personne disponible/i)).toBeVisible();
   });
 
   it("reports an unavailable share when the API answers with an error", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { canCoach, isAdmin, isCoach } from "@/lib/authz";
+import { canCoach, isAdmin, isBeneficiary, isCoach } from "@/lib/authz";
 
 import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -51,10 +51,10 @@ export function useAdminDashboard() {
   const setDashboard = useCallback<React.Dispatch<React.SetStateAction<CoachDashboardData | null>>>(
     (updater) => {
       queryClient.setQueryData<CoachDashboardData | null>(queryKeys.dashboard, (current) =>
-        typeof updater === "function" ? updater(current ?? null) : updater
+        typeof updater === "function" ? updater(current ?? null) : updater,
       );
     },
-    [queryClient]
+    [queryClient],
   );
 
   const loadDashboard = useCallback(async () => {
@@ -63,20 +63,20 @@ export function useAdminDashboard() {
   }, [queryClient]);
 
   const promotableUsers = useMemo(
-    () => dashboard?.users.filter((entry) => entry.role === "user") ?? [],
-    [dashboard?.users]
+    () => dashboard?.users.filter((entry) => isBeneficiary(entry.role)) ?? [],
+    [dashboard?.users],
   );
 
   const managedCoaches = useMemo(
     () => dashboard?.users.filter((entry) => isCoach(entry.role)) ?? [],
-    [dashboard?.users]
+    [dashboard?.users],
   );
 
   const promoteCoach = useCallback(
     async (userId: number) => {
       const previousDashboard = dashboard;
       setDashboard((current) =>
-        current ? updateUserRoleInDashboard(current, userId, "coach") : current
+        current ? updateUserRoleInDashboard(current, userId, "coach") : current,
       );
 
       try {
@@ -96,7 +96,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [dashboard, setDashboard]
+    [dashboard, setDashboard],
   );
 
   const demoteCoach = useCallback(
@@ -109,7 +109,7 @@ export function useAdminDashboard() {
 
       const previousDashboard = dashboard;
       setDashboard((current) =>
-        current ? updateUserRoleInDashboard(current, userId, "user") : current
+        current ? updateUserRoleInDashboard(current, userId, "user") : current,
       );
 
       try {
@@ -128,14 +128,11 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [dashboard, setDashboard]
+    [dashboard, setDashboard],
   );
 
   const updateUser = useCallback(
-    async (
-      userId: number,
-      payload: { firstName: string; lastName: string; password?: string }
-    ) => {
+    async (userId: number, payload: { firstName: string; lastName: string; password?: string }) => {
       try {
         const { response, data } = await updateAdminUser(userId, payload);
         if (!response.ok) {
@@ -149,10 +146,10 @@ export function useAdminDashboard() {
                 users: current.users.map((entry) =>
                   entry.id === userId
                     ? { ...entry, firstName: payload.firstName, lastName: payload.lastName }
-                    : entry
+                    : entry,
                 ),
               }
-            : current
+            : current,
         );
         setFeedback("Utilisateur mis à jour.");
         return true;
@@ -161,7 +158,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const setUserPlan = useCallback(
@@ -177,10 +174,10 @@ export function useAdminDashboard() {
             ? {
                 ...current,
                 users: current.users.map((entry) =>
-                  entry.id === userId ? { ...entry, aiPlan: plan } : entry
+                  entry.id === userId ? { ...entry, aiPlan: plan } : entry,
                 ),
               }
-            : current
+            : current,
         );
         setFeedback(plan === "premium" ? "Plan premium activé." : "Plan standard rétabli.");
         return true;
@@ -189,7 +186,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const deleteUser = useCallback(
@@ -203,7 +200,7 @@ export function useAdminDashboard() {
         setDashboard((current) =>
           current
             ? { ...current, users: current.users.filter((entry) => entry.id !== userId) }
-            : current
+            : current,
         );
         setFeedback("Utilisateur supprimé.");
         return true;
@@ -212,7 +209,7 @@ export function useAdminDashboard() {
         return false;
       }
     },
-    [setDashboard]
+    [setDashboard],
   );
 
   const createUser = useCallback(
@@ -237,7 +234,7 @@ export function useAdminDashboard() {
         return null;
       }
     },
-    [loadDashboard]
+    [loadDashboard],
   );
 
   return {
