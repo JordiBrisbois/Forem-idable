@@ -1,7 +1,7 @@
 # Full code review — décembre 2026
 
 **Date :** 2026-12-15
-**Référence de base :** `cc76a4f` (+ vague 1 sécurité/observabilité de cette revue, non commitée au moment de la rédaction)
+**Référence de base :** `cc76a4f` (+ vague 1 sécurité/observabilité de cette revue : commits `325ec96` et `9439faf`)
 **Périmètre :** sécurité, architecture/modularité, qualité & « AI slop », données/perf/observabilité, tests/CI, docs/exploitation.
 **Méthode :** lecture des zones sensibles, inventaire des 118 routes API, revue des 149 fichiers de test, exécution locale `lint`, `tsc --noEmit`, `npm test`, `npm run test:coverage`, `npm run build`, `npm run audit:prod`, test manuel du garde `reset-demo`. Les suites d'intégration Postgres/Redis et les E2E n'ont pas été exécutées dans cet environnement.
 **Limites :** pas d'accès à la production ni à GlitchTip ; mesures de couverture issues de la suite unitaire seule ; Node local 26.13.1 (la CI et l'image ciblent Node 24).
