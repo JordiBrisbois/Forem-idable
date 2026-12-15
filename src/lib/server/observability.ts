@@ -12,7 +12,6 @@ interface RequestLogContext {
   /** Redacted route template, set by the API wrapper once params are known. */
   route?: string;
   ip?: string;
-  userAgent?: string;
   userId?: number;
 }
 
@@ -129,6 +128,7 @@ function shouldEmitEvent(level: ObservabilityLevel) {
 const SENSITIVE_VALUE_PATTERNS = [
   /^eyJ[A-Za-z0-9_-]{10,}/, // JWT-like tokens
   /^frm_live_/,               // API key prefixes
+  /^frmcal_/,                 // calendar subscription tokens
   /^Bearer /i,               // Auth headers
 ];
 
@@ -140,19 +140,48 @@ function redactValue(value: unknown): unknown {
   return value;
 }
 
-function redactKey(key: string, value: unknown) {
+function isSensitiveKey(key: string): boolean {
   const normalizedKey = key.toLowerCase();
-  const sensitive =
+  if (
+    normalizedKey === "ip" ||
+    normalizedKey === "useragent" ||
+    normalizedKey === "user-agent" ||
+    normalizedKey === "ip_address"
+  ) {
+    return true;
+  }
+  return (
     normalizedKey.includes("password") ||
     normalizedKey.includes("token") ||
     normalizedKey.includes("secret") ||
     normalizedKey.includes("apikey") ||
     normalizedKey.includes("authorization") ||
     normalizedKey.includes("cookie") ||
-    normalizedKey.includes("email");
+    normalizedKey.includes("email")
+  );
+}
 
-  if (sensitive) {
-    return "[redacted]";
+function sanitizeValue(value: unknown, seen: WeakSet<object> = new WeakSet()): unknown {
+  if (Array.isArray(value)) {
+    return value.map((entry) => sanitizeValue(entry, seen));
+  }
+
+  if (value && typeof value === "object") {
+    if (seen.has(value)) return "[circular]";
+    seen.add(value);
+
+    const sanitized: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (isSensitiveKey(key)) {
+        sanitized[key] = "[redacted]";
+      } else if (/userId/i.test(key) && typeof child === "number") {
+        const hashed = hashUserIdOrUndefined(child);
+        if (hashed !== undefined) sanitized[key] = hashed;
+      } else {
+        sanitized[key] = sanitizeValue(child, seen);
+      }
+    }
+    return sanitized;
   }
 
   return redactValue(value);
@@ -161,16 +190,19 @@ function redactKey(key: string, value: unknown) {
 function sanitizeMeta(meta: Record<string, unknown> | undefined) {
   if (!meta) return undefined;
 
-  return Object.fromEntries(
-    Object.entries(meta)
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => {
-        if (/userId/i.test(key) && typeof value === "number") {
-          return [key, hashUserId(value)];
-        }
-        return [key, redactKey(key, value)];
-      })
-  );
+  const entries: [string, unknown][] = [];
+  for (const [key, value] of Object.entries(meta)) {
+    if (value === undefined) continue;
+    if (isSensitiveKey(key)) {
+      entries.push([key, "[redacted]"]);
+    } else if (/userId/i.test(key) && typeof value === "number") {
+      const hashed = hashUserIdOrUndefined(value);
+      if (hashed !== undefined) entries.push([key, hashed]);
+    } else {
+      entries.push([key, sanitizeValue(value)]);
+    }
+  }
+  return Object.fromEntries(entries);
 }
 
 export function createRequestContext(request: NextRequest, userId?: number): RequestLogContext {
@@ -179,7 +211,6 @@ export function createRequestContext(request: NextRequest, userId?: number): Req
     method: request.method,
     path: request.nextUrl.pathname,
     ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
-    userAgent: request.headers.get("user-agent") || undefined,
     userId,
   };
 }
@@ -188,6 +219,12 @@ export function createRequestContext(request: NextRequest, userId?: number): Req
 export function setCurrentRequestRoute(route: string): void {
   const context = requestContextStore.getStore();
   if (context) context.route = route;
+}
+
+/** Attaches the resolved actor id once authentication succeeds (wrapper use). */
+export function setCurrentRequestUserId(userId: number): void {
+  const context = requestContextStore.getStore();
+  if (context) context.userId = userId;
 }
 
 export function getCurrentRequestContext() {
@@ -234,7 +271,6 @@ export function logServerEvent(input: {
     path: route,
     route,
     ipHash: getHashedIp(context?.ip),
-    userAgent: context?.userAgent,
     userId: hashUserIdOrUndefined(context?.userId),
     durationMs:
       typeof input.durationMs === "number" ? Math.round(input.durationMs * 100) / 100 : undefined,

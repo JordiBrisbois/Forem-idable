@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withExternalHandler, withSessionHandler } from "@/lib/server/apiHandler";
 import { coachGroupCreateSchema } from "@/lib/server/requestSchemas";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/server/errors";
+import { getCurrentRequestContext, logServerEvent } from "@/lib/server/observability";
 
 const mockGetCurrentUser = vi.fn();
 const mockRequireCoachAccess = vi.fn();
@@ -270,6 +271,28 @@ describe("withSessionHandler", () => {
     const raw = JSON.stringify(line);
     expect(raw).not.toContain("203.0.113.7");
     expect(raw).not.toContain("Promo 2026");
+  });
+
+  it("propagates the authenticated user id into the request context", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    mockGetCurrentUser.mockResolvedValue(plainUser);
+    let contextUserId: number | undefined;
+    const route = withSessionHandler(
+      { access: "user", fallbackMessage: "boom" },
+      async () => {
+        contextUserId = getCurrentRequestContext()?.userId;
+        logServerEvent({ category: "test", action: "probe" });
+        return NextResponse.json({ ok: true });
+      }
+    );
+
+    const response = await route(getRequest("/api/account"));
+
+    expect(response.status).toBe(200);
+    expect(contextUserId).toBe(plainUser.id);
+    const probe = loggedLines(logSpy).find((line) => line.action === "probe");
+    expect(probe?.userId).toMatch(/^[0-9a-f]{16}$/);
+    expect(probe?.userId).not.toBe(String(plainUser.id));
   });
 
   it("emits an access log for early 401 responses without a user hash", async () => {

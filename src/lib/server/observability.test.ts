@@ -5,6 +5,7 @@ import {
   getHashedIp,
   logAccessEvent,
   logServerEvent,
+  setCurrentRequestUserId,
   toLogRoute,
   withRequestContext,
 } from "@/lib/server/observability";
@@ -172,6 +173,85 @@ describe("structured logging", () => {
     const raw = JSON.stringify(line);
     expect(raw).not.toContain("203.0.113.7");
     expect(raw).not.toContain("42/archive");
+  });
+
+  it("logServerEvent redacts nested meta values and never logs the raw user-agent", async () => {
+    const request = new NextRequest("https://app.example.test/api/account", {
+      headers: {
+        "x-request-id": "req-nested-1",
+        "x-forwarded-for": "203.0.113.7",
+        "user-agent": "SecretBrowser/1.0",
+      },
+    });
+
+    await withRequestContext(request, async () => {
+      logServerEvent({
+        category: "test",
+        action: "nested",
+        level: "error",
+        meta: {
+          ip: "203.0.113.7",
+          userAgent: "SecretBrowser/1.0",
+          nested: {
+            email: "person@example.test",
+            token: "abc",
+            userId: 42,
+            header: { authorization: "Bearer abc", cookie: "sid=1" },
+            safe: "kept",
+          },
+          list: [{ password: "hunter2" }],
+        },
+      });
+    });
+
+    const [line] = loggedLines();
+    const raw = JSON.stringify(line);
+    expect(line).not.toHaveProperty("userAgent");
+    expect(raw).not.toContain("203.0.113.7");
+    expect(raw).not.toContain("SecretBrowser/1.0");
+    expect(raw).not.toContain("person@example.test");
+    expect(raw).not.toContain("hunter2");
+    expect(raw).not.toContain("Bearer abc");
+    expect(raw).not.toContain('"userId":42');
+    expect(raw).toContain("kept");
+  });
+
+  it("attaches the authenticated user id to subsequent events", async () => {
+    const request = new NextRequest("https://app.example.test/api/account", {
+      headers: { "x-request-id": "req-actor-1", "x-forwarded-for": "203.0.113.7" },
+    });
+
+    await withRequestContext(request, async () => {
+      setCurrentRequestUserId(42);
+      logServerEvent({ category: "test", action: "actor" });
+    });
+
+    const [line] = loggedLines();
+    expect(line?.userId).toMatch(/^[0-9a-f]{16}$/);
+    expect(line?.userId).not.toBe("42");
+  });
+
+  it("omits hashed identifiers when AUDIT_HASH_SECRET is missing", async () => {
+    delete process.env.AUDIT_HASH_SECRET;
+    const request = new NextRequest("https://app.example.test/api/account", {
+      headers: { "x-request-id": "req-no-secret", "x-forwarded-for": "203.0.113.7" },
+    });
+
+    await withRequestContext(request, async () => {
+      setCurrentRequestUserId(42);
+      logServerEvent({
+        category: "test",
+        action: "no-secret",
+        meta: { userId: 42, nested: { userId: 7 } },
+      });
+    });
+
+    const [line] = loggedLines();
+    const raw = JSON.stringify(line);
+    expect(line?.userId).toBeUndefined();
+    expect(raw).not.toContain('"userId":42');
+    expect(raw).not.toContain('"userId":7');
+    expect(raw).not.toContain("203.0.113.7");
   });
 
   it("logAccessEvent is silenced by SERVER_ACCESS_LOGS=false", async () => {

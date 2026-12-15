@@ -1,6 +1,6 @@
 import type { AuditAction } from "@/lib/server/auditLog";
 import { recordAuditEvent } from "@/lib/server/auditLog";
-import { logServerEvent } from "@/lib/server/observability";
+import { getHashedIp, logServerEvent } from "@/lib/server/observability";
 
 type AuthAuditAction = Extract<AuditAction, `auth_${string}`>;
 
@@ -24,15 +24,19 @@ export async function recordAuthEvent(input: {
   const ip = clientIp(input.request);
   const userAgent = input.request?.headers.get("user-agent") ?? null;
   const level = input.level ?? (input.action.includes("failed") ? "warn" : "info");
+  const ipHash = getHashedIp(ip);
 
   logServerEvent({
     category: "security",
     action: input.action,
     level,
-    meta: { ...input.meta, ip },
+    meta: { ...input.meta, ...(ipHash ? { ipHash } : {}) },
   });
 
   try {
+    // The durable admin audit trail keeps the raw IP and user-agent because
+    // they are part of the security record (documented in docs/security.md);
+    // operational logs only ever receive the hashed IP.
     await recordAuditEvent({
       actorUserId: input.actorUserId ?? null,
       targetUserId: input.targetUserId ?? null,

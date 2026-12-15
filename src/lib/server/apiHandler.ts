@@ -10,6 +10,7 @@ import {
   logAccessEvent,
   logServerEvent,
   setCurrentRequestRoute,
+  setCurrentRequestUserId,
   toLogRoute,
   withRequestContext,
 } from "@/lib/server/observability";
@@ -132,6 +133,7 @@ export function withSessionHandler<
           );
         }
         userId = user.id;
+        setCurrentRequestUserId(user.id);
 
         if (
           options.access !== "user" &&
@@ -240,6 +242,7 @@ export function withExternalHandler<TBody extends z.ZodTypeAny | undefined = und
         const actor = await requireExternalApiAccess();
         if (actor instanceof NextResponse) return finalize(actor);
         actorId = actor.id;
+        setCurrentRequestUserId(actor.id);
 
         let body = undefined as BodyOf<TBody>;
         if (options.body) {
