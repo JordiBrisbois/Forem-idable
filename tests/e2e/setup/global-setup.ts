@@ -34,7 +34,7 @@ export default async function globalSetup() {
   execSync("node scripts/reset-demo.mjs", {
     stdio: "inherit",
     cwd: process.cwd(),
-    env: { ...process.env, DATABASE_URL: databaseUrl },
+    env: { ...process.env, DATABASE_URL: databaseUrl, ALLOW_DATABASE_RESET: "1" },
   });
 
   console.log("[e2e] Seeding the offers mirror...");

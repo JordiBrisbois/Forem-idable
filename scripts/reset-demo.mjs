@@ -5,7 +5,7 @@
  *
  * WARNING: destructive and irreversible. Make sure you have a backup first.
  *
- * Usage: node scripts/reset-demo.mjs
+ * Usage: ALLOW_DATABASE_RESET=1 node scripts/reset-demo.mjs
  */
 import { execSync } from "child_process";
 import { Pool } from "pg";
@@ -17,6 +17,29 @@ if (!connectionString) {
   process.exit(1);
 }
 
+if (process.env.ALLOW_DATABASE_RESET !== "1" || process.env.NODE_ENV === "production") {
+  const reason =
+    process.env.NODE_ENV === "production"
+      ? "NODE_ENV=production"
+      : "ALLOW_DATABASE_RESET is not set to 1";
+  console.error(`[reset] Refusing to reset the database (${reason}).`);
+  console.error(
+    "[reset] This drops the public and drizzle schemas. Re-run with ALLOW_DATABASE_RESET=1 against a disposable database."
+  );
+  process.exit(1);
+}
+
+function describeTarget(value) {
+  try {
+    const parsed = new URL(value);
+    const database = parsed.pathname.replace(/^\//, "") || "(none)";
+    return `${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}/${database}`;
+  } catch {
+    return "(unparseable DATABASE_URL)";
+  }
+}
+
+console.log(`[reset] Target database: ${describeTarget(connectionString)}`);
 const pool = new Pool({ connectionString });
 
 async function main() {

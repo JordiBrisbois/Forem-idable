@@ -35,6 +35,8 @@ const PUBLIC_PREFIXES = [
   "/api/calendar/subscriptions",
   "/api/pdf",
   "/api/external",
+  "/api/v1",
+  "/api/alerts",
   "/_next",
 ];
 

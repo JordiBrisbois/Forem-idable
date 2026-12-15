@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { isExpectedAuthApiError } from "@/lib/server/auth/errors";
 import { withAuthCookies } from "@/lib/server/auth/http";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
@@ -119,6 +120,21 @@ export async function POST(request: NextRequest) {
 
         return withAuthCookies(response, result.headers);
       } catch (error) {
+        if (!isExpectedAuthApiError(error)) {
+          logServerEvent({
+            category: "auth",
+            action: "login_error",
+            level: "error",
+            meta: { error: error instanceof Error ? error.message : "unknown" },
+          });
+          void captureServerException(error, {
+            category: "auth",
+            action: "login_error",
+            route: "/api/auth/login",
+          });
+          return NextResponse.json({ error: "Connexion impossible." }, { status: 500 });
+        }
+
         await recordAuthEvent({
           action: "auth_login_failed",
           request,

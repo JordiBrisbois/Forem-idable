@@ -36,6 +36,13 @@ describe("proxy session detection", () => {
     expect(proxy(request("/emplois/informatique")).status).toBe(200);
   });
 
+  it("lets Bearer API routes and alert unsubscribe links through without a session cookie", () => {
+    expect(proxy(request("/api/v1/cohorts")).status).toBe(200);
+    expect(proxy(request("/api/v1/openapi.json")).status).toBe(200);
+    expect(proxy(request("/api/external/users")).status).toBe(200);
+    expect(proxy(request("/api/alerts/unsubscribe?token=abc")).status).toBe(200);
+  });
+
   it("adds a per-request nonce to the CSP", () => {
     const first = proxy(request("/stats")).headers.get("content-security-policy") ?? "";
     const second = proxy(request("/stats")).headers.get("content-security-policy") ?? "";

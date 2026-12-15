@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { unsubscribeJobAlert } from "@/lib/server/alerts/repository";
 import { checkRateLimit } from "@/lib/server/rateLimit";
-import { logServerEvent } from "@/lib/server/observability";
+import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 
 export const dynamic = "force-dynamic";
@@ -43,46 +43,48 @@ function page(title: string, message: string) {
  * is idempotent (a second click reports the same result). This is the link the
  * GDPR footer points to.
  */
-export async function GET(request: Request) {
-  const limit = await checkRateLimit({
-    scope: "alert-unsubscribe",
-    limit: 30,
-    windowMs: 60_000,
-    identifier: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+export async function GET(request: NextRequest) {
+  return withRequestContext(request, async () => {
+    const limit = await checkRateLimit({
+      scope: "alert-unsubscribe",
+      limit: 30,
+      windowMs: 60_000,
+      identifier: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    });
+    if (!limit.allowed) {
+      return new NextResponse("Trop de requêtes.", { status: 429 });
+    }
+
+    const token = request.nextUrl.searchParams.get("token")?.trim();
+    if (token && token.length > 256) {
+      return new NextResponse("Lien invalide.", { status: 400 });
+    }
+
+    if (!token) {
+      return page("Lien invalide", "Ce lien de désinscription est incomplet.");
+    }
+
+    try {
+      const updated = await unsubscribeJobAlert(token);
+      return updated
+        ? page("Alerte désactivée", "Vous ne recevrez plus d'emails pour cette recherche.")
+        : page("Lien inconnu", "Cette alerte n'existe plus ou a déjà été supprimée.");
+    } catch (error) {
+      logServerEvent({
+        category: "alerts",
+        action: "unsubscribe_failed",
+        level: "error",
+        meta: { error: error instanceof Error ? error.message : "unknown" },
+      });
+      void captureServerException(error, {
+        category: "alerts",
+        action: "unsubscribe_failed",
+        route: "/api/alerts/unsubscribe",
+      });
+      return page(
+        "Service indisponible",
+        "La désinscription n'a pas pu être enregistrée. Réessayez dans quelques instants."
+      );
+    }
   });
-  if (!limit.allowed) {
-    return new NextResponse("Trop de requêtes.", { status: 429 });
-  }
-
-  const token = new URL(request.url).searchParams.get("token")?.trim();
-  if (token && token.length > 256) {
-    return new NextResponse("Lien invalide.", { status: 400 });
-  }
-
-  if (!token) {
-    return page("Lien invalide", "Ce lien de désinscription est incomplet.");
-  }
-
-  try {
-    const updated = await unsubscribeJobAlert(token);
-    return updated
-      ? page("Alerte désactivée", "Vous ne recevrez plus d'emails pour cette recherche.")
-      : page("Lien inconnu", "Cette alerte n'existe plus ou a déjà été supprimée.");
-  } catch (error) {
-    logServerEvent({
-      category: "alerts",
-      action: "unsubscribe_failed",
-      level: "error",
-      meta: { error: error instanceof Error ? error.message : "unknown" },
-    });
-    void captureServerException(error, {
-      category: "alerts",
-      action: "unsubscribe_failed",
-      route: "/api/alerts/unsubscribe",
-    });
-    return page(
-      "Service indisponible",
-      "La désinscription n'a pas pu être enregistrée. Réessayez dans quelques instants."
-    );
-  }
 }

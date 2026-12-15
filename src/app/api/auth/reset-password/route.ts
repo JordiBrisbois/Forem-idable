@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/server/auth/betterAuth";
 import { recordAuthEvent } from "@/lib/server/auth/audit";
+import { isExpectedAuthApiError } from "@/lib/server/auth/errors";
 import { logServerEvent, withRequestContext } from "@/lib/server/observability";
 import { captureServerException } from "@/lib/server/observability/sentry";
 import { rejectCrossOriginRequest } from "@/lib/server/requestOrigin";
@@ -50,7 +51,21 @@ export async function POST(request: NextRequest) {
         await getAuth().api.resetPassword({
           body: { token, newPassword: password },
         });
-      } catch {
+      } catch (error) {
+        if (!isExpectedAuthApiError(error)) {
+          logServerEvent({
+            category: "auth",
+            action: "reset_password_error",
+            level: "error",
+            meta: { error: error instanceof Error ? error.message : "unknown" },
+          });
+          void captureServerException(error, {
+            category: "auth",
+            action: "reset_password_error",
+            route: "/api/auth/reset-password",
+          });
+          return NextResponse.json({ error: "Réinitialisation impossible." }, { status: 500 });
+        }
         return NextResponse.json({ error: "Lien invalide ou expiré." }, { status: 400 });
       }
 

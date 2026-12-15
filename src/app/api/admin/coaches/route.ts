@@ -23,7 +23,11 @@ export const POST = withSessionHandler(
 );
 
 export const DELETE = withSessionHandler(
-  { access: "admin", fallbackMessage: "Retrait du rôle coach impossible." },
+  {
+    access: "admin",
+    permission: "admin:users",
+    fallbackMessage: "Retrait du rôle coach impossible.",
+  },
   async ({ request, user }) => {
     const userId = Number(request.nextUrl.searchParams.get("userId"));
     if (!Number.isInteger(userId) || userId <= 0) {

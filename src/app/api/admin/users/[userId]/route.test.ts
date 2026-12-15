@@ -46,6 +46,7 @@ vi.mock("@/lib/server/observability", () => ({
   logServerEvent: (...args: unknown[]) => mockLogServerEvent(...args),
   logAccessEvent: vi.fn(),
   setCurrentRequestRoute: vi.fn(),
+  setCurrentRequestUserId: vi.fn(),
   toLogRoute: (pathname: string) => pathname.replace(/\/\d+(?=\/|$)/, "/[param]"),
   withRequestContext: (...args: unknown[]) => (mockWithRequestContext as unknown as (...a: unknown[]) => unknown)(...args),
 }));
