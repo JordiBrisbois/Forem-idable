@@ -155,11 +155,18 @@ Les arbitrages sont documentés en ADR :
 - [0004 — vocabulaire « classe » (UI remplacée par 0014)](adr/0004-vocabulaire-classe.md)
 - [0005 — tables mortes](adr/0005-tables-mortes.md)
 - [0006 — cache et budget d'offres](adr/0006-cache-budget-offres.md)
+- [0007 — miroir d'offres dans PostgreSQL](adr/0007-miroir-offres-postgres.md)
+- [0008 — alertes email et conformité RGPD](adr/0008-alertes-email-rgpd.md)
+- [0009 — panneau d'offre et page publique](adr/0009-panneau-offre-et-page-publique.md)
+- [0010 — cohérence mobile des vues d'offre](adr/0010-coherence-vues-offre-mobile.md)
+- [0011 — statistiques des offres](adr/0011-statistiques-offres.md)
+- [0012 — offres similaires](adr/0012-offres-similaires.md)
 - [0013 — Better Auth, 2FA et passkeys](adr/0013-better-auth.md)
 - [0014 — gestion des cohortes (renommage, programme, manager)](adr/0014-gestion-cohortes.md)
 - [0015 — admin : navigation, supervision des cohortes, « responsable »](adr/0015-admin-navigation-et-cohortes.md)
 - [0016 — temps réel et cache client](adr/0016-temps-reel-et-cache-client.md)
 - [0017 — observabilité optionnelle via GlitchTip](adr/0017-observabilite-glitchtip.md)
+- [0018 — request id et access log](adr/0018-request-id-access-log.md)
 
 ## Limites connues
 

@@ -8,27 +8,29 @@ Règle : chaque entrée a un **impact** (ce que ça coûte aujourd'hui) et une
 **sortie** (ce qui permet de la fermer). Quand la sortie est atteinte, l'entrée
 disparaît du fichier en même temps que le code change.
 
-## 1. Avertissements `react-hooks/set-state-in-effect` (fermé)
+## 1. Avertissements `react-hooks/*` encore dérogés (ouvert)
 
 **Constat initial.** 17 appels à `setState` synchrones dans un `useEffect`,
 répartis sur les hooks de chargement (`useApplications`, `useAccountApiKeys`,
 `useSearchHistory`, `AuthProvider`, …) et quelques dialogues qui recopiaient une
-prop dans l'état local.
+prop dans l'état local. Une partie de ces sites a été corrigée (store externe via
+`src/lib/browserStore.ts`, chargements asynchrones lancés comme tâches, état
+dérivé au rendu, initialisation d'URL via `history.replaceState`).
 
-**Traité.** Chaque site a été classé et corrigé par nature :
+**État réel (2026-12-15).** La fermeture annoncée dans les versions précédentes de ce
+document n'est pas effective :
 
-| Nature | Correction | Exemples |
-|---|---|---|
-| Store externe (localStorage) | `useSyncExternalStore` via `src/lib/browserStore.ts` | `useSettings`, `useSeenOffers` |
-| Chargement asynchrone | démarré comme une tâche (`void (async () => { … })()`), l'état est posé dans la continuation | `useApplications`, `useSearchHistory`, `useAccountApiKeys`, `AuthProvider`, `useScoutPageState`, `useAdminDashboard`, `useCoachDashboard`, `AdminLegalHoldDialog`, `ShareOfferDialog`, `useAccountDeletion`, `useDataExports`, `useMessagesPageState` |
-| État dérivé d'une prop ou de l'URL | dérivé au rendu (plus d'effet) | `useMessagesPageState` (panneau mobile), `LocationAutocomplete` (ouverture) |
-| Réinitialisation sur changement de prop | ajustement pendant le rendu (pattern React documenté) | `CoachUserStageDialog` |
-| Initialisation depuis l'URL | `history.replaceState` puis tâche, une seule fois | `useApplicationsPageState` |
+- `eslint.config.mjs` laisse encore `react-hooks/set-state-in-effect`,
+  `react-hooks/refs` et `react-hooks/purity` en **`warn`** (pas `error`) ;
+- 11 directives `eslint-disable` subsistent pour ces règles
+  (`PasskeysSection`, `SessionsSection`, `account/page`, `AdminAiQuotasSection`,
+  `AdminCoachingSection`, `useAdminApiKeysActions`, `useApplicationsForms`,
+  `useCvAdvisor`, `useCvProfiles`, `RelatedSearches`, `ScoutForm`), plus 1 pour
+  `@next/next/no-img-element` (`AppLogo`).
 
-**Condition de fermeture atteinte** : `npm run lint` ne rapporte plus aucun
-avertissement et `react-hooks/set-state-in-effect`, `react-hooks/refs` et
-`react-hooks/purity` sont passées de `warn` à **`error`** dans
-`eslint.config.mjs`, pour qu'aucune régression ne revienne en silence.
+**Sortie.** Migrer les 11 sites puis passer les trois règles en `error` dans
+`eslint.config.mjs`, ou documenter chaque dérogation comme assumée. Vérifier
+`npm run lint` sans avertissement sur ces règles.
 
 **Tests.** `src/lib/browserStore.test.ts` (snapshot stable, écriture, événement
 inter-onglets, JSON corrompu), `src/hooks/useSettings.test.tsx` et
@@ -39,8 +41,9 @@ relecture après montage).
 
 **Constat.** Le harnais d'intégration Postgres existe désormais (job `postgres`,
 suites `*.integration.test.ts`, fixtures partagées) et couvre les trois modules
-les plus sensibles : `applicationStore`, `messaging` et `coachGroups`. Les seuils
-de `vitest.config.mts` ont été relevés en même temps (≈ 25,8 % de lignes).
+les plus sensibles : `applicationStore`, `messaging` et `coachGroups`. Mesure du
+2026-12-15 : **33,4 % de lignes / 32,7 % de statements** sur la suite unitaire,
+seuils du cliquet dans `vitest.config.mts` à 24,1/22,5/24,5/24,8.
 
 **Preuve que ça paye.** Ces suites ont trouvé, dès leur premier run, un vrai
 défaut : `canManageCoachAssignments` comparait un `bigint` rendu en `string` par
@@ -64,7 +67,7 @@ couverts par des tests unitaires (`coach.test.ts`, `externalApi.applications.tes
 plus tard et avec un message moins précis qu'un test d'intégration.
 
 **Sortie.** Un fichier `*.integration.test.ts` par module restant, en réutilisant
-`tests/integration/fixtures.ts` ; les seuils de `vitest.config.mts` se relèvent
+`src/lib/server/testFixtures.ts` ; les seuils de `vitest.config.mts` se relèvent
 dans le même commit. Quand un module n'a pas de logique propre à vérifier
 (cascade pure, simple CRUD), la sortie est de le retirer de cette liste avec une
 ligne de justification ici.

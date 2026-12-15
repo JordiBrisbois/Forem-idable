@@ -83,7 +83,12 @@ CV_AI_MAX_CV_CHARS=30000
 | GET | `/api/cv/profile` | statut, profil (métadonnées), quotas |
 | POST | `/api/cv/profile` | multipart `file` + `consent=true` |
 | DELETE | `/api/cv/profile` | supprime CV + conseils |
+| GET / POST | `/api/cv/profiles` | liste / crée un profil CV (jusqu'à 5) |
+| PATCH / DELETE | `/api/cv/profiles/[profileId]` | renomme / supprime un profil |
 | POST | `/api/offers/:id/cv-advice` | `{ includeLetter }` |
+
+Les variables de configuration complètes (`CV_AI_*`, plafonds par utilisateur et
+budget global mensuel) sont documentées dans `env.example`.
 
 ## Limites connues
 

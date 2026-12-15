@@ -31,7 +31,7 @@ cp env.example .env
 | `FEATURE_JOB_SEARCH` | Non | `false` pour désactiver le module de recherche d'offres |
 | `ALLOW_PUBLIC_REGISTRATION` | Non | `false` pour fermer les inscriptions publiques |
 | `DEFAULT_SEARCH_GOAL` | Non | `internship` ou `job` (défaut pour les nouveaux comptes) |
-| `ODWB_API_KEY` | Non | Clé Opendatasoft (serveur) pour relever le quota de recherche d'offres |
+| `ODWB_API_KEY` | Non | Clé Opendatasoft (serveur) pour la synchronisation ; ne relève pas le plafond partagé de 10 000 appels/jour |
 | `SENTRY_DSN` | Non | DSN GlitchTip ; vide = observabilité désactivée |
 | `SENTRY_ENABLED` | Non | `false` pour couper sans retirer le DSN |
 | `SERVER_ACCESS_LOGS` | Non | `false` pour couper l'access log JSON par requête wrappée (le header `x-request-id` reste émis) |
@@ -232,8 +232,9 @@ reprend l'application sans intervention.
 # Purge des données de rétention (sessions, exports, logs, messages)
 npm run maintenance:purge
 
-# Réinitialiser l'instance (⚠️ irréversible) : vide la base et rejoue le schéma
-node scripts/reset-demo.mjs
+# Réinitialiser l'instance (⚠️ irréversible) : vide la base et rejoue le schéma.
+# Refuse de s'exécuter sans le consentement explicite ALLOW_DATABASE_RESET=1.
+ALLOW_DATABASE_RESET=1 node scripts/reset-demo.mjs
 ```
 
 > En conteneur (sans shell), on peut aussi définir `RESET_DATABASE_ON_BOOT=true`

@@ -38,9 +38,11 @@ Le périmètre est défini dans `vitest.config.mts` :
   (`src/lib/server/schema.ts`, sans comportement).
 
 Les **seuils sont un cliquet**, pas un objectif marketing : ils sont fixés juste
-sous la mesure courante (≈ 25,8 % de lignes) pour interdire une régression, et se
-relèvent au fur et à mesure que des tests sont ajoutés. Un seuil que personne
-n'atteint finit contourné ; un seuil qui suit la réalité est maintenu.
+sous la mesure courante (**mesure du 2026-12-15 : 33,4 % de lignes / 32,7 % de
+statements** sur la suite unitaire ; seuils dans `vitest.config.mts` :
+24,1/22,5/24,5/24,8) pour interdire une régression, et se relèvent au fur et à
+mesure que des tests sont ajoutés. Un seuil que personne n'atteint finit
+contourné ; un seuil qui suit la réalité est maintenu.
 
 Les suites `*.integration.test.ts` sont **skippées** dans cette mesure (pas de
 serveur dans le job `quality`) : leur couverture est réelle mais mesurée à part,

@@ -19,7 +19,7 @@ export interface OffersCacheOptions {
 }
 
 /**
- * TTLs sized against the ODWB quota (50k calls/day, domain-wide):
+ * TTLs sized against the ODWB quota (10k calls/day, domain-wide):
  * - search pages: 30 min fresh (≤ 48 calls/day per distinct query), 24h stale;
  * - facets: 12h fresh (near-static), 48h stale;
  * - the client keeps its own 60s cache.

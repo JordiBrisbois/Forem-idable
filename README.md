@@ -167,7 +167,7 @@ administrateur. L'autorisation étant isolée, un futur SSO resterait localisé.
 
 ## Tests & CI
 
-- **652 tests** (Vitest) : **565 exécutés sans base** (logique métier, hooks,
+- **694 tests** (Vitest) : **607 exécutés sans base** (logique métier, hooks,
   utilitaires serveur, wrappers de routes, temps réel, observabilité) et **87
   tests d'intégration** lancés dans les jobs Postgres/Redis de la CI.
 - **36 parcours E2E** (Playwright, 17 fichiers) contre un vrai Postgres : auth,
@@ -198,7 +198,7 @@ npm test
 npm run test:coverage
 npm run test:e2e
 npm run db:generate     # générer une migration
-npm run db:reset        # ⚠️ réinitialise la base (drop + migrations)
+ALLOW_DATABASE_RESET=1 npm run db:reset   # ⚠️ réinitialise la base (drop + migrations)
 npm run maintenance:purge
 npm run build && npm start
 

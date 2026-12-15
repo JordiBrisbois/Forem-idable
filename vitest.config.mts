@@ -47,7 +47,7 @@ export default defineConfig({
         "src/lib/server/offers/worker.ts",
       ],
       // A ratchet, not a target: the numbers sit just under today's measured
-      // baseline (≈ 25.0 % of lines) so they cannot silently regress, and they
+      // baseline (≈ 33 % of lines on 2026-12-15) so they cannot silently regress, and they
       // are raised as tests are added (see docs/testing.md). They are
       // deliberately not aspirational: a threshold nobody can meet gets
       // skipped, one that matches reality gets maintained.
