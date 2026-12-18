@@ -52,7 +52,7 @@ services:
       start_period: 40s
 
   postgres:
-    image: postgres:18
+    image: postgres:18.7-alpine
     restart: unless-stopped
     # GlitchTip partitions its tables; the default lock budget is too small.
     command: -c max_locks_per_transaction=512
