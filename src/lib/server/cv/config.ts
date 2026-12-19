@@ -25,6 +25,7 @@ export const cvAiConfig = {
     "",
   ),
   model: process.env.CV_AI_MODEL?.trim() || "deepseek/deepseek-v4.1-flash",
+  sessionId: process.env.CV_AI_SESSION_ID?.trim() || "",
   dailyLimit: positiveInt(process.env.CV_AI_DAILY_LIMIT, 3),
   monthlyLimit: positiveInt(process.env.CV_AI_MONTHLY_LIMIT, 15),
   timeoutMs: positiveInt(process.env.CV_AI_TIMEOUT_MS, 60_000),

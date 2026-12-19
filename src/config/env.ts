@@ -92,6 +92,7 @@ const baseServerEnvSchema = z.object({
   CV_AI_API_KEY: optionalString,
   CV_AI_BASE_URL: optionalString,
   CV_AI_MODEL: optionalString,
+  CV_AI_SESSION_ID: optionalString,
   CV_AI_DAILY_LIMIT: optionalNumber,
   CV_AI_MONTHLY_LIMIT: optionalNumber,
   CV_AI_TIMEOUT_MS: optionalNumber,

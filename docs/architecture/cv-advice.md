@@ -37,6 +37,7 @@ CV_AI_ENABLED=1
 CV_AI_API_KEY=...
 CV_AI_BASE_URL=https://api.commandcode.ai/provider/v1
 CV_AI_MODEL=deepseek/deepseek-v4.1-flash
+CV_AI_SESSION_ID=
 CV_AI_DAILY_LIMIT=3
 CV_AI_MONTHLY_LIMIT=15
 CV_AI_TIMEOUT_MS=60000
@@ -45,9 +46,12 @@ CV_AI_MAX_CV_CHARS=30000
 
 - Le fournisseur doit exposer une API compatible OpenAI
   (`POST {base_url}/chat/completions`).
-- La clé, l'URL et le modèle ne doivent **jamais** être modifiables depuis
-  l'admin ni exposés au client : un admin compromis pourrait sinon rediriger des
-  CV vers un autre endpoint.
+- Chaque requête envoie l'en-tête `CommandCode-Session-Id` : `CV_AI_SESSION_ID`
+  s'il est configuré, sinon un UUID généré pour l'analyse (réutilisé lors du
+  retry). Utile pour le fournisseur Command Code, ignoré par les autres.
+- La clé, l'URL, le modèle et l'ID de session ne doivent **jamais** être
+  modifiables depuis l'admin ni exposés au client : un admin compromis pourrait
+  sinon rediriger des CV vers un autre endpoint.
 - Les quotas sont des variables d'environnement dans ce MVP. Ils pourront
   passer en base/admin plus tard, avec un plafond global imposé par l'env.
 

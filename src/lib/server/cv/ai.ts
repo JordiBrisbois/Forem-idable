@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { logServerEvent } from "@/lib/server/observability";
 import { cvAiConfig } from "./config";
@@ -90,6 +91,7 @@ export interface CvAiOutcome {
 async function requestCompletion(
   body: Record<string, unknown>,
   withJsonMode: boolean,
+  sessionId: string,
 ): Promise<Completion> {
   const payload = {
     ...body,
@@ -103,6 +105,7 @@ async function requestCompletion(
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${cvAiConfig.apiKey}`,
+        "CommandCode-Session-Id": sessionId,
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(cvAiConfig.timeoutMs),
@@ -116,7 +119,7 @@ async function requestCompletion(
 
   if (!response.ok) {
     const canRetryWithoutJsonMode = withJsonMode && response.status === 400;
-    if (canRetryWithoutJsonMode) return requestCompletion(body, false);
+    if (canRetryWithoutJsonMode) return requestCompletion(body, false, sessionId);
     throw new CvAiError("Le fournisseur IA a refusé la requête.", "provider_error");
   }
 
@@ -188,6 +191,7 @@ ${input.cvText}
 
 Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritures.`;
 
+  const sessionId = cvAiConfig.sessionId || randomUUID();
   const completion = await requestCompletion(
     {
       model: cvAiConfig.model,
@@ -199,6 +203,7 @@ Analyse cette offre pour ce CV. Maximum 5 points forts, 5 écarts, 6 réécritur
       max_tokens: 4096,
     },
     true,
+    sessionId,
   );
 
   let parsed: unknown;

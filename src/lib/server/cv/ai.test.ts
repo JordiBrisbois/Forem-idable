@@ -120,4 +120,83 @@ describe("CV AI analysis", () => {
       }),
     ).rejects.toBeInstanceOf(CvAiError);
   });
+
+  it("sends a fresh CommandCode-Session-Id header per analysis", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify(validResult) } }],
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { analyzeCvForOffer } = await import("./ai");
+    const input = {
+      cvText: "Développeur Java",
+      offerText: "Développeur Java backend",
+      includeLetter: false,
+    };
+    await analyzeCvForOffer(input);
+    await analyzeCvForOffer(input);
+
+    const ids = fetchMock.mock.calls.map((call) => {
+      const init = call[1] as RequestInit;
+      return (init.headers as Record<string, string>)["CommandCode-Session-Id"];
+    });
+
+    expect(ids[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(ids[1]).not.toBe(ids[0]);
+  });
+
+  it("uses a configured CV_AI_SESSION_ID when provided", async () => {
+    vi.stubEnv("CV_AI_SESSION_ID", "cv-review-session-1");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: JSON.stringify(validResult) } }],
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { analyzeCvForOffer } = await import("./ai");
+    await analyzeCvForOffer({
+      cvText: "Développeur Java",
+      offerText: "Développeur Java backend",
+      includeLetter: false,
+    });
+
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect((init.headers as Record<string, string>)["CommandCode-Session-Id"]).toBe(
+      "cv-review-session-1",
+    );
+  });
+
+  it("reuses the same session ID when retrying without JSON mode", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 400 })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify(validResult) } }],
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { analyzeCvForOffer } = await import("./ai");
+    await analyzeCvForOffer({
+      cvText: "Développeur Java",
+      offerText: "Développeur Java backend",
+      includeLetter: false,
+    });
+
+    const ids = fetchMock.mock.calls.map((call) => {
+      const init = call[1] as RequestInit;
+      return (init.headers as Record<string, string>)["CommandCode-Session-Id"];
+    });
+
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBe(ids[0]);
+  });
 });
